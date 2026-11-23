@@ -1,3 +1,6 @@
+import { Prisma } from "@prisma/client";
+import { parseLines, parseTitled } from "./lines";
+
 /** Small helpers for reading dashboard forms. */
 export const str = (form: FormData, name: string, max = 300) => String(form.get(name) ?? "").trim().slice(0, max);
 export const optional = (form: FormData, name: string, max = 300) => str(form, name, max) || null;
@@ -17,4 +20,25 @@ export function safeUrl(value: string | null): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Collects the French versions typed in a dashboard form (inputs named
+ * "fr_<field>"). Empty fields are left out, so the site falls back to English.
+ */
+export function frenchFields(form: FormData, fields: { text?: readonly string[]; lines?: readonly string[]; titled?: readonly string[] }) {
+  const fr: Record<string, Prisma.InputJsonValue> = {};
+  for (const name of fields.text ?? []) {
+    const value = str(form, `fr_${name}`, 1000);
+    if (value) fr[name] = value;
+  }
+  for (const name of fields.lines ?? []) {
+    const value = parseLines(str(form, `fr_${name}`, 3000));
+    if (value.length) fr[name] = value;
+  }
+  for (const name of fields.titled ?? []) {
+    const value = parseTitled(str(form, `fr_${name}`, 8000));
+    if (value.length) fr[name] = value;
+  }
+  return Object.keys(fr).length ? fr : Prisma.JsonNull;
 }

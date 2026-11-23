@@ -1,19 +1,19 @@
-import type { Metadata } from "next";
 import { SubscribeForm } from "@/components/SubscribeForm";
+import { pageMetadata } from "@/lib/i18n/meta";
+import { getI18n } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Stay in touch",
-  description: "Hear about the next Healing & Hope Bridge outreach.",
-};
+export const generateMetadata = () => pageMetadata("stay");
 
-export default function StayInTouchPage() {
+export default async function StayInTouchPage() {
+  const { m } = await getI18n();
+  const s = m.stay;
   return (
     <section className="section pledge">
       <div className="container pledge__inner">
         <div className="pledge__copy">
-          <p className="eyebrow">Stay in touch</p>
-          <h1 className="section__title">Hear about the next outreach.</h1>
-          <p>Leave a phone number or an email and we will let you know when the next outreach is announced. Nothing else, and you can ask us to stop at any time.</p>
+          <p className="eyebrow">{s.eyebrow}</p>
+          <h1 className="section__title">{s.title}</h1>
+          <p>{s.intro}</p>
         </div>
         <SubscribeForm />
       </div>

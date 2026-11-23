@@ -1,11 +1,8 @@
-import type { Metadata } from "next";
 import { GetInvolvedSection } from "@/components/GetInvolvedSection";
+import { pageMetadata } from "@/lib/i18n/meta";
 import { INTENTS, type Intent } from "@/lib/validation";
 
-export const metadata: Metadata = {
-  title: "Get involved",
-  description: "Give blood, volunteer, or give food, clothes or cash with Healing & Hope Bridge.",
-};
+export const generateMetadata = () => pageMetadata("getInvolved");
 
 export default async function GetInvolvedPage({ searchParams }: { searchParams: Promise<{ intent?: string | string[] }> }) {
   const { intent } = await searchParams;

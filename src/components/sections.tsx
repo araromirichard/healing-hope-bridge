@@ -1,11 +1,16 @@
 import type { ProgrammeArea, VolunteerTeam } from "@prisma/client";
 import Link from "next/link";
 import { formatDate, formatTime } from "@/lib/format";
+import type { Messages } from "@/lib/i18n/en";
+import { type Locale, fill } from "@/lib/i18n/fill";
 import { type OutreachWithServices, type TitledText, titledList } from "@/lib/outreach";
 import type { Settings } from "@/lib/settings";
 import { hasBankDetails } from "@/lib/settings";
 import { Icon } from "./Icon";
 import { Reveal } from "./Reveal";
+
+/** Every section takes the visitor's messages and locale from the page. */
+type I18n = { m: Messages; locale: Locale };
 
 /** "What we do": the standing areas of the programme. */
 export function AreasGrid({ areas }: { areas: ProgrammeArea[] }) {
@@ -23,40 +28,43 @@ export function AreasGrid({ areas }: { areas: ProgrammeArea[] }) {
 }
 
 /** The specific services offered at one outreach. */
-export function ServicesGrid({ outreach }: { outreach: OutreachWithServices }) {
+export function ServicesGrid({ outreach, m }: { outreach: OutreachWithServices; m: Messages }) {
   if (outreach.services.length === 0) return null;
   return (
     <div className="services__grid">
-      {outreach.services.map((service) => (
-        <article className="services__card" key={service.id}>
-          <Icon className={`services__icon services__icon--${service.programmeArea?.icon ?? "plus"}`} name={service.programmeArea?.icon ?? "plus"} />
-          <h3 className="services__heading">{service.name}</h3>
-          <p className="services__text">{service.description}</p>
-          {(service.audience || service.provider) && (
-            <p className="services__meta">
-              {service.audience && <span>For: {service.audience}</span>}
-              {service.provider && <span>With {service.provider}</span>}
-            </p>
-          )}
-        </article>
-      ))}
+      {outreach.services.map((service) => {
+        const icon = service.programmeArea?.icon ?? "plus";
+        return (
+          <article className="services__card" key={service.id}>
+            <Icon className={`services__icon services__icon--${icon}`} name={icon} />
+            <h3 className="services__heading">{service.name}</h3>
+            <p className="services__text">{service.description}</p>
+            {(service.audience || service.provider) && (
+              <p className="services__meta">
+                {service.audience && <span>{fill(m.common.forWho, { who: service.audience })}</span>}
+                {service.provider && <span>{fill(m.common.withWho, { who: service.provider })}</span>}
+              </p>
+            )}
+          </article>
+        );
+      })}
     </div>
   );
 }
 
-export function OutreachFacts({ outreach }: { outreach: OutreachWithServices }) {
+export function OutreachFacts({ outreach, m, locale }: { outreach: OutreachWithServices } & I18n) {
   return (
     <dl className="event__list">
       <div className="event__row">
-        <dt className="event__term">Date</dt>
-        <dd className="event__value">{formatDate(outreach.startsAt)}</dd>
+        <dt className="event__term">{m.common.date}</dt>
+        <dd className="event__value">{formatDate(outreach.startsAt, locale)}</dd>
       </div>
       <div className="event__row">
-        <dt className="event__term">Time</dt>
-        <dd className="event__value">{formatTime(outreach.startsAt)}</dd>
+        <dt className="event__term">{m.common.time}</dt>
+        <dd className="event__value">{formatTime(outreach.startsAt, locale)}</dd>
       </div>
       <div className="event__row">
-        <dt className="event__term">Venue</dt>
+        <dt className="event__term">{m.common.venue}</dt>
         <dd className="event__value">
           {outreach.venueName}
           <br />
@@ -65,7 +73,7 @@ export function OutreachFacts({ outreach }: { outreach: OutreachWithServices }) 
       </div>
       {outreach.partners && (
         <div className="event__row">
-          <dt className="event__term">Partner</dt>
+          <dt className="event__term">{m.common.partner}</dt>
           <dd className="event__value">{outreach.partners}</dd>
         </div>
       )}
@@ -73,15 +81,15 @@ export function OutreachFacts({ outreach }: { outreach: OutreachWithServices }) 
   );
 }
 
-export function OutreachActions({ outreach }: { outreach: OutreachWithServices }) {
+export function OutreachActions({ outreach, m }: { outreach: OutreachWithServices; m: Messages }) {
   return (
     <div className="event__actions">
       <a className="button button--primary" href={`/outreaches/${outreach.slug}/calendar`}>
-        Add to calendar
+        {m.common.addToCalendar}
       </a>
       {outreach.mapUrl && (
         <a className="button button--outline" href={outreach.mapUrl} target="_blank" rel="noopener noreferrer">
-          Get directions
+          {m.common.directions}
         </a>
       )}
     </div>
@@ -89,14 +97,14 @@ export function OutreachActions({ outreach }: { outreach: OutreachWithServices }
 }
 
 /** Flyer on one side, headline and facts on the other. */
-export function OutreachSummary({ outreach, eyebrow, detailLink = false }: { outreach: OutreachWithServices; eyebrow: string; detailLink?: boolean }) {
+export function OutreachSummary({ outreach, eyebrow, detailLink = false, m, locale }: { outreach: OutreachWithServices; eyebrow: string; detailLink?: boolean } & I18n) {
   const others = outreach.services.slice(1).map((s) => s.name.toLowerCase());
   return (
     <div className={outreach.flyerUrl ? "container event__inner" : "container"}>
       {outreach.flyerUrl && (
         <figure className="event__flyer">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={outreach.flyerUrl} alt={`Flyer: ${outreach.title}, ${formatDate(outreach.startsAt)}`} loading="lazy" />
+          <img src={outreach.flyerUrl} alt={fill(m.common.flyerAlt, { title: outreach.title, date: formatDate(outreach.startsAt, locale) })} loading="lazy" />
         </figure>
       )}
       <div className="event__details">
@@ -107,12 +115,12 @@ export function OutreachSummary({ outreach, eyebrow, detailLink = false }: { out
             {outreach.headline && <strong>{outreach.headline}</strong>} {outreach.tagline}
           </p>
         )}
-        {others.length > 0 && <p className="event__also">Also on the day: {others.join(", ")}.</p>}
-        <OutreachFacts outreach={outreach} />
-        <OutreachActions outreach={outreach} />
+        {others.length > 0 && <p className="event__also">{fill(m.common.alsoOnDay, { list: others.join(", ") })}</p>}
+        <OutreachFacts outreach={outreach} m={m} locale={locale} />
+        <OutreachActions outreach={outreach} m={m} />
         {detailLink && (
           <p className="event__more">
-            <Link href={`/outreaches/${outreach.slug}`}>Everything about this outreach</Link>
+            <Link href={`/outreaches/${outreach.slug}`}>{m.common.everything}</Link>
           </p>
         )}
       </div>
@@ -120,13 +128,13 @@ export function OutreachSummary({ outreach, eyebrow, detailLink = false }: { out
   );
 }
 
-export function Reasons({ items, title = "Someone’s tomorrow may depend on what you give today." }: { items: TitledText[]; title?: string }) {
+export function Reasons({ items, m }: { items: TitledText[]; m: Messages }) {
   if (items.length === 0) return null;
   return (
     <section className="section why">
       <div className="container">
-        <p className="eyebrow eyebrow--light">Why it matters</p>
-        <h2 className="section__title section__title--light">{title}</h2>
+        <p className="eyebrow eyebrow--light">{m.sections.whyEyebrow}</p>
+        <h2 className="section__title section__title--light">{m.sections.whyTitle}</h2>
         <div className="why__grid">
           {items.map((item, i) => (
             <article className="why__card" key={item.title}>
@@ -142,7 +150,7 @@ export function Reasons({ items, title = "Someone’s tomorrow may depend on wha
 }
 
 /** A numbered journey: a marker for each step, joined by a line. */
-export function Steps({ items, eyebrow = "On the day", title = "What to expect, step by step." }: { items: TitledText[]; eyebrow?: string; title?: string }) {
+export function Steps({ items, eyebrow, title }: { items: TitledText[]; eyebrow: string; title: string }) {
   if (items.length === 0) return null;
   return (
     <Reveal className="section steps">
@@ -167,29 +175,27 @@ export function Steps({ items, eyebrow = "On the day", title = "What to expect, 
   );
 }
 
-export function Prepare({ eligibility, prepare, partners }: { eligibility: string[]; prepare: string[]; partners?: string | null }) {
+export function Prepare({ eligibility, prepare, partners, m }: { eligibility: string[]; prepare: string[]; partners?: string | null; m: Messages }) {
   if (eligibility.length === 0 && prepare.length === 0) return null;
   return (
     <section className="section prepare">
       <div className="container prepare__inner">
         {eligibility.length > 0 && (
           <div className="prepare__card">
-            <p className="eyebrow">Who can give blood?</p>
-            <h2 className="prepare__title">You can usually donate if you…</h2>
+            <p className="eyebrow">{m.sections.whoEyebrow}</p>
+            <h2 className="prepare__title">{m.sections.whoTitle}</h2>
             <ul className="prepare__list">
               {eligibility.map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
-            <p className="prepare__note">
-              This is a general guide. The medical team{partners ? ` from ${partners}` : ""} will confirm on the day whether you are able to donate.
-            </p>
+            <p className="prepare__note">{partners ? fill(m.sections.whoNoteFrom, { partners }) : m.sections.whoNote}</p>
           </div>
         )}
         {prepare.length > 0 && (
           <div className="prepare__card prepare__card--tint">
-            <p className="eyebrow">Before you come</p>
-            <h2 className="prepare__title">Get ready to give</h2>
+            <p className="eyebrow">{m.sections.beforeEyebrow}</p>
+            <h2 className="prepare__title">{m.sections.beforeTitle}</h2>
             <ul className="prepare__list">
               {prepare.map((line) => (
                 <li key={line}>{line}</li>
@@ -202,14 +208,14 @@ export function Prepare({ eligibility, prepare, partners }: { eligibility: strin
   );
 }
 
-export function Faq({ items }: { items: TitledText[] }) {
+export function Faq({ items, m }: { items: TitledText[]; m: Messages }) {
   if (items.length === 0) return null;
   return (
     <section className="section faq" id="faq">
       <div className="container faq__inner">
         <div>
-          <p className="eyebrow">Questions</p>
-          <h2 className="section__title">First time? Here is what people ask.</h2>
+          <p className="eyebrow">{m.sections.faqEyebrow}</p>
+          <h2 className="section__title">{m.sections.faqTitle}</h2>
         </div>
         <div className="faq__list">
           {items.map((item) => (
@@ -224,17 +230,12 @@ export function Faq({ items }: { items: TitledText[] }) {
   );
 }
 
-const GIVE_OPTIONS = [
-  { intent: "blood", title: "Blood", text: "One donation, about ten minutes, for a patient who is depending on it.", link: "Pledge to donate" },
-  { intent: "food", title: "Food items", text: "Rice, beans, garri, noodles, cooking oil, tinned food and other items that keep well.", link: "Pledge food items" },
-  { intent: "clothes", title: "Clothes", text: "New or clean, gently used clothing and shoes for adults and children.", link: "Pledge clothes" },
-] as const;
-
-export function GiveGrid({ settings, dropOffInfo }: { settings: Settings; dropOffInfo?: string | null }) {
+export function GiveGrid({ settings, dropOffInfo, m }: { settings: Settings; dropOffInfo?: string | null; m: Messages }) {
+  const hasBank = hasBankDetails(settings);
   return (
     <>
       <div className="give__grid">
-        {GIVE_OPTIONS.map((option) => (
+        {m.give.options.map((option) => (
           <article className="give__card" key={option.intent}>
             <h3 className="give__heading">{option.title}</h3>
             <p className="give__text">{option.text}</p>
@@ -244,13 +245,12 @@ export function GiveGrid({ settings, dropOffInfo }: { settings: Settings; dropOf
           </article>
         ))}
         <article className="give__card">
-          <h3 className="give__heading">Cash</h3>
+          <h3 className="give__heading">{m.give.cashTitle}</h3>
           <p className="give__text">
-            Help cover medical supplies and welfare packs.
-            {hasBankDetails(settings) ? " Give by bank transfer to the church’s account." : " Account details will be published here."}
+            {m.give.cashText} {hasBank ? m.give.cashByTransfer : m.give.cashSoon}
           </p>
           <Link className="give__link" href="/give#cash">
-            {hasBankDetails(settings) ? "See account details" : "Pledge a gift"}
+            {hasBank ? m.give.cashSee : m.give.cashPledge}
           </Link>
         </article>
       </div>
@@ -272,12 +272,12 @@ export function TeamsList({ teams }: { teams: VolunteerTeam[] }) {
   );
 }
 
-export function Quote() {
+export function Quote({ m }: { m: Messages }) {
   return (
     <section className="quote">
       <div className="container">
-        <blockquote className="quote__text">“Greater love hath no man than this, that a man lay down his life for his friends.”</blockquote>
-        <p className="quote__source">John 15:13</p>
+        <blockquote className="quote__text">{m.sections.quote}</blockquote>
+        <p className="quote__source">{m.sections.quoteSource}</p>
       </div>
     </section>
   );

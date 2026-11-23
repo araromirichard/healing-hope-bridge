@@ -1,12 +1,19 @@
 import type { OutreachService, ProgrammeArea } from "@prisma/client";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { type FrenchField, FrenchFields } from "@/components/admin/FrenchFields";
 import { OutreachForm } from "@/components/admin/OutreachForm";
 import { hasRole, requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { anonymiseOutreach, deleteService, saveService, sendOutreachMessages } from "../actions";
 
 export const metadata = { title: "Edit outreach" };
+
+const SERVICE_FRENCH: FrenchField[] = [
+  { name: "name", label: "Service", kind: "text" },
+  { name: "description", label: "Description", kind: "text" },
+  { name: "audience", label: "Who it is for", kind: "text" },
+];
 
 function ServiceForm({ outreachId, areas, service }: { outreachId: string; areas: ProgrammeArea[]; service?: OutreachService }) {
   const key = service?.id ?? "new";
@@ -63,6 +70,7 @@ function ServiceForm({ outreachId, areas, service }: { outreachId: string; areas
           <span>Show on the site</span>
         </label>
       </div>
+      <FrenchFields fields={SERVICE_FRENCH} value={service?.fr} idPrefix={`service-${key}`} />
       <div className="admin-form__actions">
         <button className="admin-button admin-button--primary" type="submit">
           {service ? "Save service" : "Add service"}

@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
+import type { Locale } from "./i18n/fill";
 
 export type TitledText = { title: string; text: string };
 
@@ -15,47 +16,88 @@ export function titledList(value: Prisma.JsonValue | null | undefined): TitledTe
   });
 }
 
+/** The text fields that can have a French version, per kind of record. */
+export const TRANSLATABLE = {
+  area: ["name", "description"],
+  team: ["name", "description"],
+  service: ["name", "description", "audience"],
+  outreach: ["title", "headline", "tagline", "description", "dropOffInfo", "reasons", "steps", "faq", "eligibility", "prepare"],
+} as const;
+
+const isEmpty = (v: unknown) => v === null || v === undefined || v === "" || (Array.isArray(v) && v.length === 0);
+
+/**
+ * Returns the record with its French text swapped in, field by field, where a
+ * French version exists. Anything not yet translated stays in English.
+ */
+export function localise<T extends { fr: Prisma.JsonValue | null }>(record: T, locale: Locale, fields: readonly string[]): T {
+  const fr = record.fr;
+  if (locale !== "fr" || !fr || typeof fr !== "object" || Array.isArray(fr)) return record;
+  const out: Record<string, unknown> = { ...record };
+  for (const field of fields) if (!isEmpty(fr[field])) out[field] = fr[field];
+  return out as T;
+}
+
 const withServices = {
   services: { where: { isVisible: true }, orderBy: { order: "asc" }, include: { programmeArea: true } },
 } satisfies Prisma.OutreachInclude;
 
 export type OutreachWithServices = Prisma.OutreachGetPayload<{ include: typeof withServices }>;
 
+function localiseOutreach<T extends OutreachWithServices>(outreach: T, locale: Locale): T {
+  return {
+    ...localise(outreach, locale, TRANSLATABLE.outreach),
+    services: outreach.services.map((service) => ({
+      ...localise(service, locale, TRANSLATABLE.service),
+      programmeArea: service.programmeArea && localise(service.programmeArea, locale, TRANSLATABLE.area),
+    })),
+  };
+}
+
 const PUBLIC = { status: { in: ["PUBLISHED", "COMPLETED"] } } satisfies Prisma.OutreachWhereInput;
 
 /** The outreach featured on the home page: the soonest one that has not ended. */
-export function getNextOutreach(now = new Date()) {
-  return db.outreach.findFirst({
-    where: { status: "PUBLISHED", endsAt: { gte: now } },
+export async function getNextOutreach(locale: Locale = "en") {
+  const outreach = await db.outreach.findFirst({
+    where: { status: "PUBLISHED", endsAt: { gte: new Date() } },
     orderBy: { startsAt: "asc" },
     include: withServices,
   });
+  return outreach && localiseOutreach(outreach, locale);
 }
 
-export function getLatestPastOutreach(now = new Date()) {
-  return db.outreach.findFirst({
-    where: { ...PUBLIC, endsAt: { lt: now } },
+export async function getLatestPastOutreach(locale: Locale = "en") {
+  const outreach = await db.outreach.findFirst({
+    where: { ...PUBLIC, endsAt: { lt: new Date() } },
     orderBy: { startsAt: "desc" },
     include: { ...withServices, stats: { orderBy: { order: "asc" } } },
   });
+  return outreach && localiseOutreach(outreach, locale);
 }
 
-export function getOutreachBySlug(slug: string) {
-  return db.outreach.findFirst({
+export async function getOutreachBySlug(slug: string, locale: Locale = "en") {
+  const outreach = await db.outreach.findFirst({
     where: { slug, ...PUBLIC },
     include: { ...withServices, stats: { orderBy: { order: "asc" } }, images: { orderBy: { order: "asc" } } },
   });
+  return outreach && localiseOutreach(outreach, locale);
 }
 
-export async function getPublicOutreaches(now = new Date()) {
-  const all = await db.outreach.findMany({ where: PUBLIC, orderBy: { startsAt: "desc" }, include: { stats: { orderBy: { order: "asc" } } } });
+export async function getPublicOutreaches(locale: Locale = "en") {
+  const now = new Date();
+  const all = (await db.outreach.findMany({ where: PUBLIC, orderBy: { startsAt: "desc" }, include: { stats: { orderBy: { order: "asc" } } } })).map((o) =>
+    localise(o, locale, TRANSLATABLE.outreach),
+  );
   return {
     upcoming: all.filter((o) => o.endsAt >= now).reverse(),
     past: all.filter((o) => o.endsAt < now),
   };
 }
 
-export const getProgrammeAreas = () => db.programmeArea.findMany({ orderBy: { order: "asc" } });
-export const getVolunteerTeams = () => db.volunteerTeam.findMany({ orderBy: { order: "asc" } });
+export const getProgrammeAreas = async (locale: Locale = "en") =>
+  (await db.programmeArea.findMany({ orderBy: { order: "asc" } })).map((area) => localise(area, locale, TRANSLATABLE.area));
+
+export const getVolunteerTeams = async (locale: Locale = "en") =>
+  (await db.volunteerTeam.findMany({ orderBy: { order: "asc" } })).map((team) => localise(team, locale, TRANSLATABLE.team));
 
 export const isOver = (outreach: { endsAt: Date }, now = new Date()) => outreach.endsAt < now;

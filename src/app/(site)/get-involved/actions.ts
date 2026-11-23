@@ -2,6 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import type { Locale } from "@/lib/i18n/fill";
+import { getI18n, translateError } from "@/lib/i18n/server";
 import { getNextOutreach } from "@/lib/outreach";
 import { formRateLimited } from "@/lib/rate-limit";
 import { recordSignup } from "@/lib/signup";
@@ -15,8 +17,9 @@ export type FormState = {
   values?: Record<string, string | string[]>;
 };
 
-const TOO_MANY = "Too many attempts from this connection. Please wait a few minutes and try again.";
-const GENERIC = "Something went wrong and your details were not saved. Please try again.";
+/** Field errors in the visitor's language. */
+const localised = (locale: Locale, errors: FieldErrors): FieldErrors =>
+  Object.fromEntries(Object.entries(errors).map(([field, message]) => [field, translateError(locale, message)]));
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "");
 
@@ -32,6 +35,8 @@ function echo(form: FormData): Record<string, string | string[]> {
 
 export async function submitGetInvolved(_prev: FormState, form: FormData): Promise<FormState> {
   const values = echo(form);
+  const { locale, m } = await getI18n();
+  const { generic: GENERIC, tooMany: TOO_MANY } = m.server;
   // "website" is a hidden field people never see; only bots fill it in.
   if (text(form, "website")) return { message: GENERIC, values };
   if (await formRateLimited("get-involved")) return { message: TOO_MANY, values };
@@ -53,13 +58,13 @@ export async function submitGetInvolved(_prev: FormState, form: FormData): Promi
     consent: form.get("consent") === "on",
     futureContact: form.get("futureContact") === "on",
   });
-  if (!parsed.success) return { errors: fieldErrors(parsed.error), message: "Please check the highlighted fields.", values };
+  if (!parsed.success) return { errors: localised(locale, fieldErrors(parsed.error)), message: m.server.check, values };
 
   // The outreach is decided on the server, never taken from the form.
   const outreach = await getNextOutreach();
   if (parsed.data.intents.includes("blood") && !outreach) {
     return {
-      errors: { intents: "There is no blood donation drive open for pledges right now. You can still volunteer or give, and we will let you know about the next one." },
+      errors: { intents: m.server.noBloodDrive },
       values,
     };
   }
@@ -76,6 +81,8 @@ export async function submitGetInvolved(_prev: FormState, form: FormData): Promi
 
 export async function submitEnquiry(_prev: FormState, form: FormData): Promise<FormState> {
   const values = echo(form);
+  const { locale, m } = await getI18n();
+  const { generic: GENERIC, tooMany: TOO_MANY } = m.server;
   if (text(form, "website")) return { message: GENERIC, values };
   if (await formRateLimited("enquiry", 5)) return { message: TOO_MANY, values };
 
@@ -88,7 +95,7 @@ export async function submitEnquiry(_prev: FormState, form: FormData): Promise<F
     supportType: text(form, "supportType"),
     message: text(form, "message"),
   });
-  if (!parsed.success) return { errors: fieldErrors(parsed.error), message: "Please check the highlighted fields.", values };
+  if (!parsed.success) return { errors: localised(locale, fieldErrors(parsed.error)), message: m.server.check, values };
 
   try {
     await db.enquiry.create({ data: parsed.data });
@@ -96,16 +103,18 @@ export async function submitEnquiry(_prev: FormState, form: FormData): Promise<F
     console.error("Enquiry failed", error);
     return { message: GENERIC, values };
   }
-  return { success: true, message: "Thank you. Your message has reached the team and someone will reply to you." };
+  return { success: true, message: m.server.enquirySent };
 }
 
 export async function submitSubscribe(_prev: FormState, form: FormData): Promise<FormState> {
   const values = echo(form);
+  const { locale, m } = await getI18n();
+  const { generic: GENERIC, tooMany: TOO_MANY } = m.server;
   if (text(form, "website")) return { message: GENERIC, values };
   if (await formRateLimited("subscribe", 5)) return { message: TOO_MANY, values };
 
   const parsed = subscribeSchema.safeParse({ contact: text(form, "contact"), consent: form.get("consent") === "on" });
-  if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
+  if (!parsed.success) return { errors: localised(locale, fieldErrors(parsed.error)), values };
 
   try {
     await db.subscriber.upsert({
@@ -118,5 +127,5 @@ export async function submitSubscribe(_prev: FormState, form: FormData): Promise
     return { message: GENERIC, values };
   }
   // Same answer whether or not they were already on the list.
-  return { success: true, message: "Thank you. We will let you know when the next outreach is announced." };
+  return { success: true, message: m.server.subscribed };
 }

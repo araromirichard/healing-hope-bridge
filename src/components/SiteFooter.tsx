@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { fill } from "@/lib/i18n/fill";
+import { getI18n } from "@/lib/i18n/server";
 import { getSettings } from "@/lib/settings";
 import { CHURCH_NAME } from "@/lib/site";
 import { Brand } from "./Brand";
 
 export async function SiteFooter() {
-  const s = await getSettings();
+  const [s, { m }] = await Promise.all([getSettings(), getI18n()]);
   const socials = [
     ["Facebook", s.facebookUrl],
     ["Instagram", s.instagramUrl],
@@ -17,10 +19,10 @@ export async function SiteFooter() {
       <div className="container site-footer__inner">
         <div className="site-footer__brand">
           <Brand footer href={null} />
-          <p className="site-footer__text">An outreach of {CHURCH_NAME}.</p>
+          <p className="site-footer__text">{fill(m.footer.outreachOf, { church: CHURCH_NAME })}</p>
         </div>
         <div>
-          <h2 className="site-footer__heading">Find us</h2>
+          <h2 className="site-footer__heading">{m.footer.findUs}</h2>
           <p className="site-footer__text">
             Check-point B/Stop, Lekki-Epe Expressway,
             <br />
@@ -35,7 +37,7 @@ export async function SiteFooter() {
           )}
         </div>
         <div>
-          <h2 className="site-footer__heading">Follow</h2>
+          <h2 className="site-footer__heading">{m.footer.follow}</h2>
           <p className="site-footer__text">
             {socials.map(([name, url], i) => (
               <span key={name}>
@@ -63,10 +65,10 @@ export async function SiteFooter() {
           © {new Date().getFullYear()} Healing &amp; Hope Bridge · {CHURCH_NAME}
         </p>
         <p className="site-footer__links">
-          <Link href="/contact">Contact</Link>
-          <Link href="/partner">Partner with us</Link>
-          <Link href="/stay-in-touch">Stay in touch</Link>
-          <Link href="/privacy">Privacy</Link>
+          <Link href="/contact">{m.footer.contact}</Link>
+          <Link href="/partner">{m.footer.partner}</Link>
+          <Link href="/stay-in-touch">{m.footer.stay}</Link>
+          <Link href="/privacy">{m.footer.privacy}</Link>
         </p>
       </div>
     </footer>

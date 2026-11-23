@@ -1,12 +1,26 @@
 import type { Outreach } from "@prisma/client";
 import { saveOutreach } from "@/app/admin/(panel)/outreaches/actions";
 import { formatTitled } from "@/lib/lines";
+import { type FrenchField, FrenchFields } from "./FrenchFields";
 import { titledList } from "@/lib/outreach";
 import { TIME_ZONE } from "@/lib/site";
 
 const lagos = (d: Date, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, ...options }).format(d);
 const dateValue = (d?: Date) => (d ? lagos(d, {}) : "");
 const timeValue = (d?: Date) => (d ? lagos(d, { hour: "2-digit", minute: "2-digit", hour12: false }).replace(/^24/, "00") : "");
+
+const FRENCH: FrenchField[] = [
+  { name: "title", label: "Title", kind: "text" },
+  { name: "headline", label: "Headline", kind: "text" },
+  { name: "tagline", label: "Tagline", kind: "text" },
+  { name: "description", label: "Short description", kind: "long" },
+  { name: "dropOffInfo", label: "Where and when to bring food and clothes", kind: "text" },
+  { name: "reasons", label: "Why it matters (Title | Text per line)", kind: "titled" },
+  { name: "steps", label: "What to expect on the day (Title | Text per line)", kind: "titled" },
+  { name: "eligibility", label: "Who can give blood (one per line)", kind: "lines" },
+  { name: "prepare", label: "Before you come (one per line)", kind: "lines" },
+  { name: "faq", label: "Questions and answers (Question | Answer per line)", kind: "titled" },
+];
 
 function Field({ name, label, hint, half, children }: { name: string; label: string; hint?: string; half?: boolean; children: React.ReactNode }) {
   return (
@@ -93,6 +107,8 @@ export function OutreachForm({ outreach }: { outreach?: Outreach }) {
       <Field name="faq" label="Questions and answers" hint="One per line, as: Question | Answer">
         <textarea className="field__input" id="faq" name="faq" rows={6} defaultValue={formatTitled(titledList(o?.faq))} />
       </Field>
+
+      <FrenchFields fields={FRENCH} value={o?.fr} idPrefix="outreach" />
 
       <div className="admin-form__actions">
         <button className="admin-button admin-button--primary" type="submit">
