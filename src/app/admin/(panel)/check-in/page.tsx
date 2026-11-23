@@ -1,0 +1,138 @@
+import { OutreachPicker } from "@/components/admin/OutreachPicker";
+import { DONOR_STATUS_LABELS, peopleWhere, pickOutreach } from "@/lib/admin";
+import { requireAdmin } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { formatTime } from "@/lib/format";
+import { displayPhone } from "@/lib/phone";
+import { WalkInForm } from "./WalkInForm";
+import { checkIn, setDonorStatus, setServed } from "./actions";
+
+export const metadata = { title: "Check-in" };
+
+const OUTCOMES = ["DONATED", "DEFERRED", "NO_SHOW"] as const;
+
+export default async function CheckInPage({ searchParams }: { searchParams: Promise<{ outreach?: string; q?: string }> }) {
+  await requireAdmin("DESK");
+  const params = await searchParams;
+  const { outreaches, selected } = await pickOutreach(params.outreach);
+  const q = (params.q ?? "").slice(0, 100);
+
+  if (!selected) {
+    return (
+      <>
+        <header className="admin-head">
+          <h1 className="admin-head__title">Check-in</h1>
+        </header>
+        <p className="notice notice--info">No outreach has been set up yet.</p>
+      </>
+    );
+  }
+
+  const outreachId = selected.id;
+  const [participations, expected, arrived, donated] = await Promise.all([
+    db.participation.findMany({
+      where: { outreachId, person: peopleWhere({ q }) },
+      include: { person: true, assignedTeam: true },
+      // Without a search, show who is still expected first.
+      orderBy: q ? { person: { fullName: "asc" } } : [{ checkedInAt: { sort: "desc", nulls: "first" } }, { createdAt: "desc" }],
+      take: 30,
+    }),
+    db.participation.count({ where: { outreachId } }),
+    db.participation.count({ where: { outreachId, checkedInAt: { not: null } } }),
+    db.participation.count({ where: { outreachId, donorStatus: "DONATED" } }),
+  ]);
+
+  return (
+    <>
+      <header className="admin-head">
+        <div>
+          <h1 className="admin-head__title">Check-in</h1>
+          <p className="admin-head__sub">{selected.title}</p>
+        </div>
+        <OutreachPicker outreaches={outreaches} selectedId={outreachId} />
+      </header>
+
+      <div className="admin-stats">
+        <div className="admin-stats__tile">
+          <span className="admin-stats__value">{expected}</span>
+          <span className="admin-stats__label">Signed up</span>
+        </div>
+        <div className="admin-stats__tile admin-stats__tile--accent">
+          <span className="admin-stats__value">{arrived}</span>
+          <span className="admin-stats__label">Checked in</span>
+        </div>
+        <div className="admin-stats__tile">
+          <span className="admin-stats__value">{donated}</span>
+          <span className="admin-stats__label">Donated</span>
+        </div>
+      </div>
+
+      <form className="admin-filters" method="get">
+        <input type="hidden" name="outreach" value={outreachId} />
+        <div className="field field--grow">
+          <label className="field__label" htmlFor="q">
+            Find someone
+          </label>
+          <input className="field__input" id="q" name="q" type="search" placeholder="Name, phone or reference" defaultValue={q} autoFocus />
+        </div>
+        <button className="admin-button admin-button--primary" type="submit">
+          Search
+        </button>
+      </form>
+
+      <div className="checkin__list">
+        {participations.length === 0 && <p className="notice notice--info">{q ? "No one matches. Add them as a walk-in below." : "No one has signed up for this outreach yet."}</p>}
+        {participations.map((p) => (
+          <article className="checkin__person" key={p.id}>
+            <div>
+              <span className="checkin__name">{p.person.fullName}</span>{" "}
+              {p.isDonor && <span className={p.donorStatus === "DONATED" ? "admin-badge admin-badge--green" : "admin-badge admin-badge--red"}>Donor · {DONOR_STATUS_LABELS[p.donorStatus]}</span>}
+              {p.isVolunteer && <span className="admin-badge admin-badge--navy">Volunteer{p.assignedTeam ? ` · ${p.assignedTeam.name}` : ""}</span>}
+              {p.isWalkIn && <span className="admin-badge">Walk-in</span>}
+              <div className="checkin__meta">
+                {displayPhone(p.person.phone)} · {p.person.reference}
+                {p.isDonor && ` · Blood group: ${p.person.bloodGroup ?? "not sure"}`}
+                {p.checkedInAt && ` · Arrived ${formatTime(p.checkedInAt)}`}
+              </div>
+            </div>
+            <div className="admin-button__group checkin__actions">
+              <form action={checkIn}>
+                <input type="hidden" name="participationId" value={p.id} />
+                {p.checkedInAt && <input type="hidden" name="undo" value="1" />}
+                <button className={p.checkedInAt ? "admin-button admin-button--on" : "admin-button admin-button--primary"} type="submit">
+                  {p.checkedInAt ? "Checked in ✓ (undo)" : "Check in"}
+                </button>
+              </form>
+              {p.isDonor &&
+                OUTCOMES.map((status) => (
+                  <form action={setDonorStatus} key={status}>
+                    <input type="hidden" name="participationId" value={p.id} />
+                    <input type="hidden" name="status" value={p.donorStatus === status ? "ATTENDED" : status} />
+                    <button className={p.donorStatus === status ? "admin-button admin-button--on" : "admin-button"} type="submit">
+                      {DONOR_STATUS_LABELS[status]}
+                      {p.donorStatus === status ? " ✓" : ""}
+                    </button>
+                  </form>
+                ))}
+              {p.isVolunteer && (
+                <form action={setServed}>
+                  <input type="hidden" name="participationId" value={p.id} />
+                  <input type="hidden" name="served" value={p.served ? "0" : "1"} />
+                  <button className={p.served ? "admin-button admin-button--on" : "admin-button"} type="submit">
+                    {p.served ? "Served ✓" : "Mark served"}
+                  </button>
+                </form>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <section className="admin-card checkin__walkin">
+        <h2 className="admin-card__title">Add a walk-in</h2>
+        <p className="admin-card__hint">For someone who came without signing up. If their phone number is already on record, their existing details are used.</p>
+        <WalkInForm outreachId={outreachId} />
+      </section>
+    </>
+  );
+}
