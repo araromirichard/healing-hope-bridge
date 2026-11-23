@@ -15,10 +15,35 @@ const HANGERS = [
   [228, 119], [256, 98], [284, 87], [300, 85], [316, 87], [344, 98], [372, 119],
 ];
 
-/** A line-drawn bridge: three arches over water, the middle one hung with cables. */
+// A faint city behind the bridge, in two layers for depth: [x, width, height].
+const FAR_BUILDINGS = [
+  [10, 34, 70], [48, 26, 95], [78, 40, 60], [122, 22, 120], [148, 36, 84], [190, 30, 104], [224, 44, 66], [272, 24, 138],
+  [300, 34, 92], [338, 28, 116], [370, 42, 74], [416, 26, 128], [446, 36, 88], [486, 30, 108], [520, 40, 68], [564, 28, 96],
+];
+const NEAR_BUILDINGS = [
+  [0, 30, 48], [34, 22, 62], [96, 30, 52], [160, 24, 72], [250, 26, 56], [322, 22, 78], [398, 30, 50], [470, 24, 70], [545, 34, 54],
+];
+const GROUND = 200;
+
+/** A line-drawn bridge over water, with a faint city skyline behind it. */
 function Bridge() {
   return (
     <svg className="admin-login__bridge" viewBox="0 0 600 230" aria-hidden="true" preserveAspectRatio="xMidYMax meet">
+      <g className="admin-login__city" fill="currentColor" stroke="none">
+        <g opacity=".22">
+          {FAR_BUILDINGS.map(([x, w, h]) => (
+            <rect key={x} x={x} y={GROUND - h} width={w} height={h} />
+          ))}
+          {/* masts on the two tallest towers */}
+          <rect x="283" y="46" width="2" height="16" />
+          <rect x="428" y="58" width="2" height="14" />
+        </g>
+        <g opacity=".34">
+          {NEAR_BUILDINGS.map(([x, w, h]) => (
+            <rect key={x} x={x} y={GROUND - h} width={w} height={h} />
+          ))}
+        </g>
+      </g>
       <g fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2">
         <path className="admin-login__bridge-arch" d="M20 150 Q110 50 200 150" />
         <path className="admin-login__bridge-arch" d="M200 150 Q300 20 400 150" />

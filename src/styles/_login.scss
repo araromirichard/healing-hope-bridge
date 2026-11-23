@@ -40,6 +40,8 @@ $ease: cubic-bezier(.22, .61, .36, 1);
 // The bridge sits along the bottom edge, behind the text.
 .admin-login__bridge { position: absolute; left: -4%; right: -4%; bottom: 0; width: 108%; z-index: -1; color: rgba(255, 255, 255, .38); pointer-events: none; }
 .admin-login__bridge-water { opacity: .55; }
+// The city is fainter than the bridge, so the bridge stays the subject.
+.admin-login__city { opacity: .5; }
 
 /* ---------- right: the form ---------- */
 .admin-login__panel { display: grid; place-items: center; padding: clamp(1.5rem, 4vw, 3rem); background: var(--sky-soft); }
@@ -71,6 +73,9 @@ $ease: cubic-bezier(.22, .61, .36, 1);
   .admin-login__bridge-hanger { animation-delay: 1.3s; animation-duration: .9s; }
   @keyframes login-draw { to { stroke-dashoffset: 0; } }
   .admin-login__bridge-water { animation: login-water 7s ease-in-out infinite alternate; }
+  // The city fades up behind the bridge once it is drawn.
+  .admin-login__city { animation: login-city 1.8s ease 1s both; }
+  @keyframes login-city { from { opacity: 0; transform: translateY(8px); } to { opacity: .5; transform: none; } }
   @keyframes login-water { to { transform: translateX(-14px); } }
 }
 
