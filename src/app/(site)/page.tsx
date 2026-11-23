@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Countdown } from "@/components/Countdown";
+import { GetInvolvedSection } from "@/components/GetInvolvedSection";
 import { NextOutreachCard } from "@/components/NextOutreachCard";
 import { AreasGrid, Faq, GiveGrid, OutreachSummary, Prepare, Quote, Reasons, Steps, TeamsList, titledList } from "@/components/sections";
 import { formatDate } from "@/lib/format";
@@ -137,6 +138,8 @@ export default async function HomePage() {
       </section>
 
       <Quote />
+
+      <GetInvolvedSection />
 
       {featured && <Faq items={titledList(featured.faq)} />}
     </>
