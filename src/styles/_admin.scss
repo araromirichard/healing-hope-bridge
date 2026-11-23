@@ -145,3 +145,10 @@
 .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 1.5rem; }
 .admin-table__wrap--gap { margin: 1.25rem 0 1.5rem; }
 .checkin__walkin { margin-top: 1.5rem; }
+
+.admin-card__subtitle { font-weight: 800; color: var(--charcoal); margin: 1.5rem 0 .75rem; }
+.admin-card--gap { margin-top: 1.5rem; }
+.service-form { padding: 1rem 0 1.25rem; border-bottom: 1px solid var(--line); }
+.service-form:last-of-type { border-bottom: 0; }
+.admin-table__message { white-space: pre-wrap; }
+.admin-list { columns: 3 220px; font-size: .92rem; color: var(--charcoal); }

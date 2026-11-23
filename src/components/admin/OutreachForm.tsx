@@ -1,0 +1,104 @@
+import type { Outreach } from "@prisma/client";
+import { saveOutreach } from "@/app/admin/(panel)/outreaches/actions";
+import { formatTitled } from "@/lib/lines";
+import { titledList } from "@/lib/outreach";
+import { TIME_ZONE } from "@/lib/site";
+
+const lagos = (d: Date, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, ...options }).format(d);
+const dateValue = (d?: Date) => (d ? lagos(d, {}) : "");
+const timeValue = (d?: Date) => (d ? lagos(d, { hour: "2-digit", minute: "2-digit", hour12: false }).replace(/^24/, "00") : "");
+
+function Field({ name, label, hint, half, children }: { name: string; label: string; hint?: string; half?: boolean; children: React.ReactNode }) {
+  return (
+    <div className={half ? "field field--half" : "field"}>
+      <label className="field__label" htmlFor={name}>
+        {label}
+      </label>
+      {children}
+      {hint && <p className="field__hint">{hint}</p>}
+    </div>
+  );
+}
+
+export function OutreachForm({ outreach }: { outreach?: Outreach }) {
+  const o = outreach;
+  return (
+    <form className="admin-form" action={saveOutreach}>
+      {o && <input type="hidden" name="id" value={o.id} />}
+
+      <Field name="title" label="Title" half>
+        <input className="field__input" id="title" name="title" defaultValue={o?.title} required />
+      </Field>
+      <Field name="slug" label="Web address" hint="Letters, numbers and dashes. Leave empty to build it from the title." half>
+        <input className="field__input" id="slug" name="slug" defaultValue={o?.slug} placeholder="blood-donation-drive-december-2026" />
+      </Field>
+      <Field name="headline" label="Headline" hint="The big line on the flyer, for example “Every drop saves a life!”" half>
+        <input className="field__input" id="headline" name="headline" defaultValue={o?.headline ?? ""} />
+      </Field>
+      <Field name="tagline" label="Tagline" half>
+        <input className="field__input" id="tagline" name="tagline" defaultValue={o?.tagline ?? ""} />
+      </Field>
+      <Field name="description" label="Short description">
+        <textarea className="field__input" id="description" name="description" rows={3} defaultValue={o?.description} required />
+      </Field>
+
+      <Field name="date" label="Date" half>
+        <input className="field__input" id="date" name="date" type="date" defaultValue={dateValue(o?.startsAt)} required />
+      </Field>
+      <Field name="status" label="Status" hint="Drafts are never shown on the public site." half>
+        <select className="field__input" id="status" name="status" defaultValue={o?.status ?? "DRAFT"}>
+          <option value="DRAFT">Draft</option>
+          <option value="PUBLISHED">Published</option>
+          <option value="COMPLETED">Completed</option>
+        </select>
+      </Field>
+      <Field name="startTime" label="Start time (Lagos)" half>
+        <input className="field__input" id="startTime" name="startTime" type="time" defaultValue={timeValue(o?.startsAt)} required />
+      </Field>
+      <Field name="endTime" label="End time (Lagos)" half>
+        <input className="field__input" id="endTime" name="endTime" type="time" defaultValue={timeValue(o?.endsAt)} required />
+      </Field>
+
+      <Field name="venueName" label="Venue" half>
+        <input className="field__input" id="venueName" name="venueName" defaultValue={o?.venueName ?? "Church of God Mission Int’l, Living Springs"} required />
+      </Field>
+      <Field name="partners" label="Partner(s)" half>
+        <input className="field__input" id="partners" name="partners" defaultValue={o?.partners ?? ""} />
+      </Field>
+      <Field name="address" label="Address">
+        <input className="field__input" id="address" name="address" defaultValue={o?.address ?? "Check-point B/Stop, Lekki-Epe Expressway, Ogidan, Sangotedo, Lagos"} required />
+      </Field>
+      <Field name="mapUrl" label="Map link" half>
+        <input className="field__input" id="mapUrl" name="mapUrl" type="url" defaultValue={o?.mapUrl ?? ""} />
+      </Field>
+      <Field name="flyerUrl" label="Flyer image link" hint="A link to the flyer image (https://…), or a file in the site’s public folder such as /flyer.jpg." half>
+        <input className="field__input" id="flyerUrl" name="flyerUrl" defaultValue={o?.flyerUrl ?? ""} />
+      </Field>
+      <Field name="dropOffInfo" label="Where and when to bring food and clothes">
+        <input className="field__input" id="dropOffInfo" name="dropOffInfo" defaultValue={o?.dropOffInfo ?? ""} />
+      </Field>
+
+      <Field name="reasons" label="Why it matters" hint="One per line, as: Title | Text">
+        <textarea className="field__input" id="reasons" name="reasons" rows={4} defaultValue={formatTitled(titledList(o?.reasons))} />
+      </Field>
+      <Field name="steps" label="What to expect on the day" hint="One step per line, as: Title | Text">
+        <textarea className="field__input" id="steps" name="steps" rows={4} defaultValue={formatTitled(titledList(o?.steps))} />
+      </Field>
+      <Field name="eligibility" label="Who can give blood" hint="One per line. Leave empty if there is no blood drive." half>
+        <textarea className="field__input" id="eligibility" name="eligibility" rows={5} defaultValue={o?.eligibility.join("\n")} />
+      </Field>
+      <Field name="prepare" label="Before you come" hint="One per line." half>
+        <textarea className="field__input" id="prepare" name="prepare" rows={5} defaultValue={o?.prepare.join("\n")} />
+      </Field>
+      <Field name="faq" label="Questions and answers" hint="One per line, as: Question | Answer">
+        <textarea className="field__input" id="faq" name="faq" rows={6} defaultValue={formatTitled(titledList(o?.faq))} />
+      </Field>
+
+      <div className="admin-form__actions">
+        <button className="admin-button admin-button--primary" type="submit">
+          {o ? "Save outreach" : "Create outreach"}
+        </button>
+      </div>
+    </form>
+  );
+}
