@@ -250,14 +250,26 @@ model ImpactStat {
 }
 
 model GalleryImage {
-  id         String   @id @default(cuid())
+  id         String            @id @default(cuid())
   outreachId String
   url        String
   caption    String?
-  order      Int      @default(0)
-  outreach   Outreach @relation(fields: [outreachId], references: [id], onDelete: Cascade)
+  order      Int               @default(0)
+  file       GalleryImageFile?
+  outreach   Outreach          @relation(fields: [outreachId], references: [id], onDelete: Cascade)
 
   @@index([outreachId])
+}
+
+/// The bytes of an uploaded photo, kept apart from GalleryImage so that
+/// listing photos never loads the files themselves.
+model GalleryImageFile {
+  imageId  String       @id
+  data     Bytes
+  mimeType String
+  width    Int
+  height   Int
+  image    GalleryImage @relation(fields: [imageId], references: [id], onDelete: Cascade)
 }
 
 model MessageLog {

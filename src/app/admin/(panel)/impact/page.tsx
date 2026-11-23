@@ -3,7 +3,9 @@ import { OutreachPicker } from "@/components/admin/OutreachPicker";
 import { pickOutreach } from "@/lib/admin";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { addImage, deleteImage, deleteStat, fillFromRecords, saveStat } from "./actions";
+import { MAX_PHOTOS_PER_OUTREACH } from "@/lib/images";
+import { PhotoUploader } from "./PhotoUploader";
+import { addImage, deleteImage, deleteStat, fillFromRecords, saveCaption, saveStat } from "./actions";
 
 export const metadata = { title: "Results and photos" };
 
@@ -44,7 +46,7 @@ export default async function ImpactAdminPage({ searchParams }: { searchParams: 
 
       {params.error && <p className="notice">{params.error}</p>}
       {params.saved && <p className="notice notice--success">Saved.</p>}
-      {!over && <p className="notice notice--info">This outreach has not ended. Results and photos appear on the site once it has.</p>}
+      {!over && <p className="notice notice--info">This outreach has not ended. You can add results and photos now; they appear on the site once it has.</p>}
 
       <section className="admin-card">
         <h2 className="admin-card__title">Headline figures</h2>
@@ -113,47 +115,68 @@ export default async function ImpactAdminPage({ searchParams }: { searchParams: 
         </form>
       </section>
 
-      <section className="admin-card">
+      <section className="admin-card" id="photos">
         <h2 className="admin-card__title">Photos</h2>
-        <p className="admin-card__hint">Paste a link to each photo (https://…). Only use photos people have agreed to appear in, and never photos taken inside a health check or counselling area.</p>
+        <p className="admin-card__hint">
+          {images.length} of {MAX_PHOTOS_PER_OUTREACH} photos. Only use photos people have agreed to appear in, and never photos taken inside a health check or
+          counselling area. Location and camera details are removed from each photo automatically.
+        </p>
+
+        <PhotoUploader outreachId={outreachId} />
+
         {images.length > 0 && (
           <div className="gallery gallery--admin">
             {images.map((image) => (
               <figure className="gallery__item" key={image.id}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={image.url} alt={image.caption ?? ""} loading="lazy" />
-                <figcaption className="gallery__caption">{image.caption}</figcaption>
-                <form action={deleteImage}>
+                <form className="uploader__caption" action={saveCaption}>
                   <input type="hidden" name="outreachId" value={outreachId} />
                   <input type="hidden" name="id" value={image.id} />
-                  <button className="admin-button admin-button--danger" type="submit">
-                    Remove
-                  </button>
+                  <label className="visually-hidden" htmlFor={`caption-${image.id}`}>
+                    Caption
+                  </label>
+                  <input className="field__input" id={`caption-${image.id}`} name="caption" defaultValue={image.caption ?? ""} placeholder="Caption (also read out by screen readers)" />
+                  <label className="visually-hidden" htmlFor={`photo-order-${image.id}`}>
+                    Position
+                  </label>
+                  <input className="field__input uploader__order" id={`photo-order-${image.id}`} name="order" type="number" defaultValue={image.order} title="Position: lower numbers show first" />
+                  <div className="admin-button__group">
+                    <button className="admin-button" type="submit">
+                      Save
+                    </button>
+                    <button className="admin-button admin-button--danger" type="submit" formAction={deleteImage} formNoValidate>
+                      Remove
+                    </button>
+                  </div>
                 </form>
               </figure>
             ))}
           </div>
         )}
-        <h3 className="admin-card__subtitle">Add a photo</h3>
-        <form className="admin-form admin-form--inline" action={addImage}>
-          <input type="hidden" name="outreachId" value={outreachId} />
-          <div className="field field--grow">
-            <label className="field__label" htmlFor="url">
-              Photo link
-            </label>
-            <input className="field__input" id="url" name="url" type="url" placeholder="https://" required />
-          </div>
-          <div className="field field--grow">
-            <label className="field__label" htmlFor="caption">
-              Caption <span className="field__optional">(also read out by screen readers)</span>
-            </label>
-            <input className="field__input" id="caption" name="caption" />
-          </div>
-          <input type="hidden" name="order" value={images.length} />
-          <button className="admin-button admin-button--primary" type="submit">
-            Add photo
-          </button>
-        </form>
+
+        <details className="uploader__link">
+          <summary>Add a photo by link instead</summary>
+          <form className="admin-form admin-form--inline" action={addImage}>
+            <input type="hidden" name="outreachId" value={outreachId} />
+            <div className="field field--grow">
+              <label className="field__label" htmlFor="url">
+                Photo link
+              </label>
+              <input className="field__input" id="url" name="url" type="url" placeholder="https://" required />
+            </div>
+            <div className="field field--grow">
+              <label className="field__label" htmlFor="caption">
+                Caption
+              </label>
+              <input className="field__input" id="caption" name="caption" />
+            </div>
+            <input type="hidden" name="order" value={images.length} />
+            <button className="admin-button" type="submit">
+              Add by link
+            </button>
+          </form>
+        </details>
       </section>
     </>
   );
