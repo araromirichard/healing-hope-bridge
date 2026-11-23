@@ -126,6 +126,8 @@ model VolunteerTeam {
 model Person {
   id            String   @id @default(cuid())
   fullName      String
+  /// Short code shown to the person and used at the desk, e.g. HHB-4F7KQ2.
+  reference     String   @unique
   phone         String   @unique
   email         String?
   bloodGroup    String?
@@ -146,7 +148,6 @@ model Participation {
   id             String         @id @default(cuid())
   personId       String
   outreachId     String
-  reference      String         @unique
   isDonor        Boolean        @default(false)
   isVolunteer    Boolean        @default(false)
   firstTimeDonor Boolean?

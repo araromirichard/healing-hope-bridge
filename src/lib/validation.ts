@@ -1,0 +1,134 @@
+import { z } from "zod";
+import { normalisePhone } from "./phone";
+
+export const INTENTS = ["blood", "volunteer", "food", "clothes", "cash"] as const;
+export type Intent = (typeof INTENTS)[number];
+
+export const INTENT_LABELS: Record<Intent, string> = {
+  blood: "Donate blood",
+  volunteer: "Volunteer",
+  food: "Give food items",
+  clothes: "Give clothes",
+  cash: "Give cash",
+};
+
+export const BLOOD_GROUPS = ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"] as const;
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Please keep this under ${max} characters.`)
+    .transform((v) => v || null);
+
+const phone = z
+  .string()
+  .trim()
+  .min(1, "Please enter your phone number.")
+  .transform((value, ctx) => {
+    const normalised = normalisePhone(value);
+    if (!normalised) {
+      ctx.addIssue({ code: "custom", message: "Please enter a valid Nigerian phone number, for example 0803 123 4567." });
+      return z.NEVER;
+    }
+    return normalised;
+  });
+
+const optionalEmail = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(200)
+  .refine((v) => v === "" || z.email().safeParse(v).success, "Please enter a valid email address.")
+  .transform((v) => v || null);
+
+export const getInvolvedSchema = z.object({
+  fullName: z.string().trim().min(2, "Please enter your full name.").max(120, "That name is too long."),
+  phone,
+  email: optionalEmail,
+  intents: z.array(z.enum(INTENTS)).min(1, "Please choose at least one way to take part."),
+  bloodGroup: z
+    .string()
+    .transform((v) => v || null)
+    .refine((v) => v === null || (BLOOD_GROUPS as readonly string[]).includes(v), "Please pick a blood group from the list."),
+  firstTimeDonor: z.enum(["yes", "no", ""]).transform((v) => (v === "" ? null : v === "yes")),
+  teamId: optionalText(40),
+  isHealthProfessional: z.boolean(),
+  profession: optionalText(120),
+  note: optionalText(500),
+  foodDetails: optionalText(500),
+  clothesDetails: optionalText(500),
+  cashAmount: z
+    .string()
+    .trim()
+    .transform((value, ctx) => {
+      if (value === "") return null;
+      const amount = Number(value.replace(/[,\s₦]/g, ""));
+      if (!Number.isInteger(amount) || amount <= 0 || amount > 1_000_000_000) {
+        ctx.addIssue({ code: "custom", message: "Please enter the amount in naira, numbers only." });
+        return z.NEVER;
+      }
+      return amount;
+    }),
+  consent: z.literal(true, "Please tick the box so we can keep your details."),
+  futureContact: z.boolean(),
+});
+
+export type GetInvolvedInput = z.infer<typeof getInvolvedSchema>;
+
+export const enquirySchema = z
+  .object({
+    kind: z.enum(["PARTNER", "CONTACT"]),
+    name: z.string().trim().min(2, "Please enter your name.").max(120),
+    organisation: optionalText(160),
+    phone: z
+      .string()
+      .trim()
+      .transform((value, ctx) => {
+        if (value === "") return null;
+        const normalised = normalisePhone(value);
+        if (!normalised) {
+          ctx.addIssue({ code: "custom", message: "Please enter a valid Nigerian phone number." });
+          return z.NEVER;
+        }
+        return normalised;
+      }),
+    email: optionalEmail,
+    supportType: optionalText(120),
+    message: z.string().trim().min(10, "Please tell us a little more.").max(2000, "Please keep your message under 2000 characters."),
+  })
+  .refine((v) => v.phone || v.email, { path: ["phone"], message: "Please give a phone number or an email so we can reply." });
+
+/** "Tell me about the next outreach": a phone number or an email address. */
+export const subscribeSchema = z.object({
+  contact: z
+    .string()
+    .trim()
+    .min(1, "Please enter a phone number or an email address.")
+    .transform((value, ctx) => {
+      if (value.includes("@")) {
+        if (z.email().safeParse(value).success) return value.toLowerCase();
+        ctx.addIssue({ code: "custom", message: "Please enter a valid email address." });
+        return z.NEVER;
+      }
+      const normalised = normalisePhone(value);
+      if (!normalised) {
+        ctx.addIssue({ code: "custom", message: "Please enter a valid phone number or email address." });
+        return z.NEVER;
+      }
+      return normalised;
+    }),
+  consent: z.literal(true, "Please tick the box so we can contact you."),
+});
+
+export type FieldErrors = Record<string, string>;
+
+/** First message per field, keyed by field name. */
+export function fieldErrors(error: z.ZodError): FieldErrors {
+  const out: FieldErrors = {};
+  for (const issue of error.issues) {
+    const key = String(issue.path[0] ?? "form");
+    out[key] ??= issue.message;
+  }
+  return out;
+}

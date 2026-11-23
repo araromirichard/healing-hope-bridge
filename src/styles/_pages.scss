@@ -117,3 +117,41 @@
   .bank { grid-template-columns: 1fr; }
   .bank__row { grid-template-columns: 1fr; gap: .1rem; }
 }
+
+/* ---------- form extras ---------- */
+textarea.field__input { resize: vertical; min-height: 4.5rem; }
+.field__hint { font-size: .85rem; color: var(--muted); margin-top: .4rem; }
+.field__hint a { color: var(--red); font-weight: 600; }
+.field__check {
+  display: flex; align-items: flex-start; gap: .7rem; font-size: .93rem; color: var(--charcoal); cursor: pointer;
+
+  & + & { margin-top: .7rem; }
+  input { flex: none; width: 1.15rem; height: 1.15rem; margin-top: .2rem; accent-color: var(--red); }
+  a { color: var(--red); font-weight: 600; }
+}
+/* Honeypot: off-screen rather than display:none, which some bots skip. */
+.field__trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.pledge__notice { grid-column: 1 / -1; }
+.pledge__form .notice { grid-column: 1 / -1; }
+.button:disabled { opacity: .6; cursor: progress; transform: none; }
+
+/* ---------- thank you ---------- */
+.thanks {
+  &__inner { max-width: 760px; }
+  &__reference { display: inline-grid; gap: .2rem; margin-top: 2rem; padding: 1.25rem 1.75rem; background: var(--charcoal); color: var(--white); border-radius: var(--radius); }
+  &__reference-label { font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #c9ced4; }
+  &__reference-code { font-family: var(--font-display); font-weight: 700; font-size: 2.6rem; line-height: 1; letter-spacing: .06em; }
+  &__steps { display: grid; gap: 1.25rem; margin-top: 2.5rem; }
+  &__step { border-top: 3px solid var(--red); padding-top: 1rem; color: var(--muted); }
+  &__step-title { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: 1.5rem; color: var(--charcoal); margin-bottom: .3rem; }
+  &__step strong { color: var(--charcoal); letter-spacing: .04em; }
+}
+
+/* ---------- contact ---------- */
+.contact__list {
+  display: grid; gap: 1.1rem; margin-top: .5rem; font-size: 1rem;
+
+  dt { font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--navy); }
+  dd { color: var(--charcoal); font-weight: 600; }
+  a { color: var(--red); }
+}
