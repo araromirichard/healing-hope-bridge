@@ -97,6 +97,16 @@ These are built up to the point where an outside service or a decision is needed
 - **Rate limiting** is in memory, which suits a single server instance. Use a shared store if the site runs on several.
 - **CI.** An example workflow is in [`docs/ci.example.yml`](docs/ci.example.yml).
 
+## Deployment
+
+The site runs on Vercel (project `healing-hope-bridge`) with a Neon Postgres database attached through the Vercel Marketplace, both on free plans.
+
+- Live address: https://healing-hope-bridge.vercel.app
+- Deploy: `vercel deploy --prod` from this folder. The build runs `prisma migrate deploy` first, so database changes go out with the code.
+- Settings on Vercel: `DATABASE_URL` and `DATABASE_URL_UNPOOLED` (set by Neon), `SESSION_SECRET`, `NEXT_PUBLIC_SITE_URL`.
+- The database is in US East, next to Vercel's default region. Both can be moved to Europe later to be nearer Lagos.
+- Deploys are run by hand. To deploy on every push, connect the GitHub repository in the Vercel project's Git settings.
+
 ## Before launch
 
 1. Set contact details, social links and the church's official account details under **Admin → Settings**.
