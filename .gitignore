@@ -11,3 +11,5 @@ coverage
 .vercel
 .env*
 !.env.example
+# The outline copy that includes login details stays on this machine only.
+docs/*-with-login.*
