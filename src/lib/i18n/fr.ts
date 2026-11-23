@@ -99,6 +99,18 @@ export const fr: Messages = {
     whatNote: "Chaque campagne réunit tout cela en un même lieu.",
     whatNoteLink: "La prochaine aura lieu le {date}.",
     giveTitle: "Tout le monde ne peut pas donner son sang. Chacun peut donner quelque chose.",
+    photos: {
+      eyebrow: "Photos",
+      teaserTitle: "Revenez bientôt.",
+      teaserText: "Les photos de {title} seront publiées ici après le {date}. Venez, et faites partie de l’histoire.",
+      teaserNoNext: "Les photos de nos campagnes seront publiées ici.",
+      frame: "Bientôt",
+      cta: "Prévenez-moi quand elles sont en ligne",
+      galleryTitle: "Notre dernière campagne en images.",
+      galleryText: "Quelques moments de {title}.",
+      seeAll: "Voir toutes les photos",
+      photoAlt: "Photo de {title}",
+    },
     volEyebrow: "Devenir bénévole",
     volTitle: "Prêtez main-forte.",
     volText:
