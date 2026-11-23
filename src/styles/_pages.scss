@@ -36,3 +36,84 @@
   &--info { border-color: var(--navy); background: #f1f5ff; }
   &--success { border-color: #1b8a4b; background: #effaf3; }
 }
+
+/* ---------- home extras ---------- */
+.hero__notice { margin-top: clamp(2rem, 4vw, 3rem); }
+.hero__notice a, .notice a { color: var(--red); font-weight: 700; }
+.about__pillars--stacked { grid-template-columns: 1fr; margin-top: 0; padding-top: 0; border-top: 0; align-content: start; }
+.services__meta { display: grid; gap: .15rem; margin-top: .9rem; font-size: .82rem; font-weight: 600; color: var(--navy); }
+.event--top { padding-top: clamp(2.5rem, 6vw, 4rem); }
+.event__flyer img { aspect-ratio: auto; }
+.event__more { margin-top: 1.25rem; }
+.event__more a { color: var(--red); font-weight: 700; }
+.site-footer a { color: inherit; }
+.site-footer__text--gap { margin-top: .8rem; }
+.site-footer__bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem 2rem; }
+.site-footer__links { display: flex; flex-wrap: wrap; gap: 1.25rem; }
+
+/* ---------- call to action band ---------- */
+.cta { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 2rem; }
+.cta__actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+
+/* ---------- outreach list ---------- */
+.outreach-card {
+  display: grid; gap: .35rem; padding: 1.75rem; background: var(--white); border: 1px solid var(--line);
+  border-radius: var(--radius); text-decoration: none; transition: transform .2s, border-color .2s;
+
+  &:hover { transform: translateY(-3px); border-color: var(--charcoal); }
+  &__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem; margin-top: 1rem; }
+  &__date { font-size: .74rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--navy); }
+  &__title { font-family: var(--font-display); font-weight: 800; text-transform: uppercase; font-size: 2.1rem; line-height: 1; color: var(--charcoal); }
+  &__place { color: var(--muted); font-weight: 600; }
+  &__stats { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin-top: .6rem; font-size: .9rem; color: var(--muted); }
+  &__stats strong { color: var(--charcoal); }
+  &__link { margin-top: .8rem; font-weight: 700; font-size: .93rem; color: var(--red); }
+  &__link::after { content: " \2192"; }
+}
+
+/* ---------- impact ---------- */
+.impact {
+  background: var(--navy); color: var(--white);
+
+  &__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 2rem; margin-top: 3rem; }
+  &__stat { border-top: 3px solid rgba(255, 255, 255, .35); padding-top: 1rem; display: grid; gap: .2rem; }
+  &__value { font-family: var(--font-display); font-weight: 800; font-size: clamp(3rem, 7vw, 4.5rem); line-height: 1; }
+  &__label { font-size: .95rem; color: #c9d8ff; }
+  &__outreach { margin-top: 3.5rem; }
+  &__outreach-title { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: 1.6rem; color: var(--charcoal); }
+}
+
+.gallery {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; margin-top: 1rem;
+
+  &__item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
+  &__caption { font-size: .85rem; color: var(--muted); margin-top: .4rem; }
+}
+
+/* ---------- cash giving ---------- */
+.give__needed { margin-top: 3rem; padding: 1.75rem; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); max-width: 560px; }
+.give__needed-title { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: 1.5rem; color: var(--charcoal); }
+
+.bank {
+  display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 6vw, 5rem); align-items: start;
+
+  &__card { background: var(--sky-soft); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(1.5rem, 4vw, 2.25rem); }
+  &__row { display: grid; grid-template-columns: 9rem 1fr; gap: 1rem; padding: .9rem 0; border-bottom: 1px solid var(--line); }
+  &__row dt { font-size: .74rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--navy); padding-top: .25rem; }
+  &__row dd { font-weight: 700; color: var(--charcoal); }
+  &__number { font-size: 1.3rem; letter-spacing: .04em; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+  &__note { margin-top: 1.25rem; font-size: .93rem; color: var(--muted); }
+  &__note a { color: var(--red); font-weight: 700; }
+}
+
+.copy-button {
+  font: 700 .78rem/1 var(--font-body); letter-spacing: .04em; padding: .45rem .8rem; border-radius: 999px;
+  border: 1.5px solid var(--charcoal); background: transparent; color: var(--charcoal); cursor: pointer;
+
+  &:hover { background: var(--charcoal); color: var(--white); }
+}
+
+@media (max-width: 760px) {
+  .bank { grid-template-columns: 1fr; }
+  .bank__row { grid-template-columns: 1fr; gap: .1rem; }
+}
