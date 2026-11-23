@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Healing & Hope Bridge: Website Concept, PRD and FRD</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Cormorant+Garamond:wght@700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --red:#c8141f; --red-deep:#9c0d16; --charcoal:#3f4144; --ink:#1d2430; --muted:#5b6472; --navy:#1b3a8f; --blue:#1c96e8; --sky:#e3edf5; --soft:#f3f7fa; --line:#d8e1e9; }
+  @page { size: A4; margin: 17mm 16mm 18mm; @bottom-left { content: "Healing & Hope Bridge · Website Concept, PRD and FRD"; font: 500 7.5pt "Plus Jakarta Sans", sans-serif; color: #8791a0; } @bottom-right { content: counter(page); font: 600 8pt "Plus Jakarta Sans", sans-serif; color: #8791a0; } }
+  @page :first { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font: 400 9.1pt/1.48 "Plus Jakarta Sans", sans-serif; color: var(--ink); }
+  h1, h2, h3, h4, p, ul, ol, figure { margin: 0; }
+  h1, h2, .cover__title { font-family: "Barlow Condensed", sans-serif; text-transform: uppercase; font-weight: 700; color: var(--charcoal); line-height: 1; }
+
+  /* cover */
+  .cover { height: 297mm; padding: 22mm 20mm; background: linear-gradient(180deg, #cfe0ee, var(--sky) 45%, var(--soft)); display: flex; flex-direction: column; break-after: page; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand__church { width: 60px; height: 60px; border-radius: 50%; background: var(--blue); overflow: hidden; }
+  .brand__church img { width: 100%; height: 100%; transform: scale(1.3); }
+  .brand__divider { width: 1px; height: 44px; background: #a9b8c6; }
+  .brand__wordmark { font: 700 17pt/.82 "Cormorant Garamond", serif; color: var(--navy); }
+  .cover__body { margin-top: auto; }
+  .cover__kicker { font: 700 9pt "Plus Jakarta Sans"; letter-spacing: .16em; text-transform: uppercase; color: var(--red); }
+  .cover__title { font-size: 68pt; font-weight: 800; line-height: .88; margin: 10px 0 16px; }
+  .cover__title span { color: var(--red); }
+  .cover__sub { font-size: 13pt; font-weight: 600; color: var(--charcoal); max-width: 120mm; }
+  .cover__meta { margin-top: 26mm; display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 12mm; font-size: 8.5pt; }
+  .cover__meta b { display: block; font-size: 7pt; letter-spacing: .14em; text-transform: uppercase; color: var(--navy); }
+
+  /* sections */
+  .part { break-before: page; }
+  .part__label { font: 700 8pt "Plus Jakarta Sans"; letter-spacing: .16em; text-transform: uppercase; color: var(--red); }
+  h1 { font-size: 30pt; margin: 4px 0 6mm; padding-bottom: 4mm; border-bottom: 2.5px solid var(--charcoal); }
+  h2 { font-size: 14.5pt; margin: 5.5mm 0 2mm; break-after: avoid; }
+  h3 { font: 700 10pt "Plus Jakarta Sans"; color: var(--charcoal); margin: 4mm 0 1.5mm; break-after: avoid; }
+  p + p { margin-top: 2mm; }
+  ul, ol { padding-left: 4.5mm; }
+  li { margin: .5mm 0; }
+  li::marker { color: var(--red); }
+  .lead { font-size: 11pt; color: var(--muted); max-width: 150mm; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 7mm; }
+  .cols--3 { grid-template-columns: repeat(3, 1fr); gap: 5mm; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 4mm; break-inside: avoid; }
+  .card--tint { background: var(--soft); }
+  .card h3 { margin-top: 0; }
+  .note { background: #fff5f5; border-left: 3px solid var(--red); padding: 3mm 4mm; margin-top: 4mm; font-size: 9pt; break-inside: avoid; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 8.3pt; margin-top: 2mm; }
+  th { text-align: left; font: 700 7pt "Plus Jakarta Sans"; letter-spacing: .1em; text-transform: uppercase; color: var(--navy); border-bottom: 1.5px solid var(--charcoal); padding: 1.8mm 2mm 1.8mm 0; }
+  td { vertical-align: top; padding: 1.45mm 2mm 1.45mm 0; border-bottom: 1px solid var(--line); }
+  tr { break-inside: avoid; }
+  td:first-child { font-weight: 700; color: var(--charcoal); white-space: nowrap; }
+  .tag { display: inline-block; font: 700 6.8pt "Plus Jakarta Sans"; letter-spacing: .06em; padding: .5mm 1.8mm; border-radius: 99px; background: var(--charcoal); color: #fff; }
+  .tag--2 { background: var(--navy); } .tag--3 { background: #8791a0; }
+  code { font: 500 8.2pt ui-monospace, Menlo, monospace; background: var(--soft); padding: 0 1mm; border-radius: 3px; }
+
+  /* concept shots */
+  .shot { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; break-inside: avoid; }
+  .shot img { display: block; width: 100%; }
+  .shot__cap { font-size: 7.6pt; color: var(--muted); margin-top: 1.5mm; }
+  .crop { position: relative; overflow: hidden; }
+  .crop img { position: absolute; left: 0; width: 100%; }
+  .swatches { display: flex; gap: 3mm; margin-top: 2mm; }
+  .swatch { flex: 1; font-size: 7.4pt; color: var(--muted); }
+  .swatch i { display: block; height: 11mm; border-radius: 6px; margin-bottom: 1mm; border: 1px solid rgba(0,0,0,.06); }
+
+  .steps { counter-reset: s; list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1.2mm 7mm; }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 9mm 1fr; margin: 0; break-inside: avoid; padding-top: 1.5mm; border-top: 1px solid var(--line); }
+  .steps li::before { content: counter(s, decimal-leading-zero); font: 800 15pt/1 "Barlow Condensed"; color: var(--red); }
+  .steps b { display: block; color: var(--charcoal); }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="brand">
+    <span class="brand__church"><img src="../public/church-logo.png" alt=""></span>
+    <span class="brand__divider"></span>
+    <span class="brand__wordmark">Healing&amp;<br>Hope<br>Bridge</span>
+  </div>
+  <div class="cover__body">
+    <p class="cover__kicker">Outreach website · Project brief</p>
+    <p class="cover__title">Concept,<br><span>PRD</span> &amp; FRD</p>
+    <p class="cover__sub">A full-stack Next.js website for Healing &amp; Hope Bridge, the ongoing community welfare outreach of Church of God Mission Int’l, Living Springs.</p>
+    <div class="cover__meta">
+      <div><b>Version</b>0.3 draft for review</div>
+      <div><b>Date</b>23 November 2026</div>
+      <div><b>Next outreach</b>19 December 2026</div>
+      <div><b>Stack</b>Next.js (full stack)</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 1: CONCEPT ============ -->
+<section class="part">
+  <p class="part__label">Part 1</p>
+  <h1>Concept</h1>
+  <p class="lead">Healing &amp; Hope Bridge is a continuing welfare programme, not a single event: health checks, blood donation, counselling, and food and clothing for families. The website is its permanent home. It explains the programme, features whichever outreach is next, keeps the record of those already held, and gives people a way to receive care, give or serve all year.</p>
+
+  <h2>The idea</h2>
+  <div class="cols">
+    <div>
+      <p>The site takes its look directly from the flyer, so that the printed flyer, the WhatsApp broadcast and the website feel like the same campaign: the pale sky background, tall condensed headline, deep red and charcoal, and the blood drop as the single hero image.</p>
+      <p>The structure follows the reference site (ewclifecheck.org): a strong event hero, a short “who we are”, the reasons to take part, the event facts, and clear ways to get involved. Where that site is built around sponsors and many years of impact numbers, this one is built around a neighbour on a phone deciding whether to come.</p>
+      <p>The programme leads and the outreach follows. The home page is about Healing &amp; Hope Bridge; the 19 December blood donation drive appears as the next outreach, and will later sit among past ones when the following outreach takes its place.</p>
+    </div>
+    <div>
+      <h3>Design principles</h3>
+      <ul>
+        <li><b>Two logos, always together.</b> Living Springs and Healing &amp; Hope Bridge sit side by side in the header and footer.</li>
+        <li><b>Phone first.</b> Most visitors arrive from a WhatsApp or Instagram link on mobile data. Pages stay light and fast.</li>
+        <li><b>Reassure, then ask.</b> Answer “is it safe, does it hurt, can I give?” before the sign-up form.</li>
+        <li><b>Something for everyone to give.</b> Blood, food items, clothes, cash or time.</li>
+        <li><b>A programme, not an event.</b> Nothing on the site expires after an outreach. The next one is added from the dashboard and the last one becomes part of the record.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Homepage concept (working prototype)</h2>
+  <figure class="shot" style="width:128mm"><img src="img/hero.png" alt="Homepage hero concept"></figure>
+  <p class="shot__cap">Header with both logos, the programme’s purpose, and the next outreach featured in a card with a live countdown. This is a real, working static prototype, not a mock-up.</p>
+
+  <div style="break-inside:avoid">
+  <h2>Visual language</h2>
+  <div class="swatches">
+    <div class="swatch"><i style="background:#c8141f"></i>Lifeblood red<br>#C8141F</div>
+    <div class="swatch"><i style="background:#9c0d16"></i>Deep red<br>#9C0D16</div>
+    <div class="swatch"><i style="background:#3f4144"></i>Charcoal<br>#3F4144</div>
+    <div class="swatch"><i style="background:#1b3a8f"></i>Bridge navy<br>#1B3A8F</div>
+    <div class="swatch"><i style="background:#1c96e8"></i>Springs blue<br>#1C96E8</div>
+    <div class="swatch"><i style="background:#e3edf5"></i>Sky<br>#E3EDF5</div>
+  </div>
+  <p style="margin-top:3mm"><b>Type:</b> Barlow Condensed (headlines, as on the flyer), Plus Jakarta Sans (reading text), Cormorant Garamond (the Healing &amp; Hope Bridge wordmark and scripture).</p>
+  </div>
+</section>
+
+<section>
+  <h2>Page sections</h2>
+  <div class="cols">
+    <div>
+      <figure class="shot"><div class="crop" style="height:42mm"><img src="img/full.png" style="top:-102mm" alt=""></div></figure>
+      <p class="shot__cap">What we do: the four standing areas of the programme.</p>
+    </div>
+    <div>
+      <figure class="shot"><div class="crop" style="height:42mm"><img src="img/full.png" style="top:-152mm" alt=""></div></figure>
+      <p class="shot__cap">Next outreach: the 19 December blood donation drive, with its flyer and details.</p>
+    </div>
+    <div>
+      <figure class="shot"><div class="crop" style="height:33mm"><img src="img/full.png" style="top:-343mm" alt=""></div></figure>
+      <p class="shot__cap">Ways to give, open all year: blood, food items, clothes and cash.</p>
+    </div>
+    <div>
+      <figure class="shot"><div class="crop" style="height:33mm"><img src="img/full.png" style="top:-391mm" alt=""></div></figure>
+      <p class="shot__cap">Be a volunteer: join for one outreach or stay on the team.</p>
+    </div>
+  </div>
+  <p style="margin-top:2mm">The page also carries the reasons to give blood, the four steps of donating, who can give blood, a scripture band, one “Get involved” form for donors, givers and volunteers, and first-timer questions.</p>
+
+  <h2>What “full stack” adds to the prototype</h2>
+  <div class="cols cols--3">
+    <div class="card card--tint"><h3>A real sign-up</h3>Blood pledges, volunteer sign-ups and gifts of food, clothes or cash are saved to a database, and each person gets a confirmation with a reference.</div>
+    <div class="card card--tint"><h3>A team dashboard</h3>The outreach team logs in to see who is coming and what has been pledged, export lists, and check people in on the day.</div>
+    <div class="card card--tint"><h3>A site that lasts</h3>Each new outreach is added from the dashboard, past ones stay on the site with their numbers and photos, and volunteers and givers stay on the team in between.</div>
+  </div>
+  <div class="note"><b>Content status.</b> Date, time, venue and the blood drive come from the flyer. The eye check, breast examination, counselling, food, clothes and cash giving come from the brief given on 23 November. The home page headline “A bridge to healing &amp; hope” is a suggestion. The wording for each service, the volunteer teams, the suggested food items, the donor eligibility guide and the FAQ answers are draft copy and need sign-off from the church and its medical partners before launch. The Healing &amp; Hope Bridge wordmark is typeset to match the flyer; the original logo file should replace it when available.</div>
+</section>
+
+<!-- ============ PART 2: PRD ============ -->
+<section class="part">
+  <p class="part__label">Part 2</p>
+  <h1>Product Requirements (PRD)</h1>
+
+  <h2 style="margin-top:0">1. Background and problem</h2>
+  <p>Healing &amp; Hope Bridge is the outreach programme of Church of God Mission Int’l, Living Springs. It is a continuing welfare programme for the community around the church, not a single event. Its work is carried out through outreaches, and through giving and volunteering in between. The programme covers:</p>
+  <ul>
+    <li><b>Blood donation</b> drives with hospital partners.</li>
+    <li><b>Health checks</b> for residents: eye checks, breast examinations, and other services still to be confirmed.</li>
+    <li><b>Counselling</b> for anyone who needs someone to talk to.</li>
+    <li><b>Welfare giving</b>: food items, clothes and cash, collected from those who can give for those in need.</li>
+    <li><b>Volunteers</b> from the church and the community who carry the work.</li>
+  </ul>
+  <p style="margin-top:2mm">The next outreach is on Saturday 19 December 2026 at 8am at the church (Check-point B/Stop, Lekki-Epe Expressway, Ogidan, Sangotedo, Lagos). It centres on a blood donation drive in collaboration with Ibeju-Lekki General Hospital, alongside the other services.</p>
+  <p>Today the programme is visible only through the flyer for that one day. A flyer cannot show everything Healing &amp; Hope Bridge does, cannot tell the team who and what to expect, and is gone once the day is over. The programme needs a permanent home that outlives each outreach.</p>
+
+  <h2>2. Goals</h2>
+  <div class="cols">
+    <ul>
+      <li>Give Healing &amp; Hope Bridge a permanent home that does not expire after an outreach.</li>
+      <li>Show the community everything the programme offers, so more people come to be cared for.</li>
+      <li>Give every flyer and social post, for every outreach, one link to send people to.</li>
+      <li>Turn visitors into blood donors, volunteers and givers of food, clothes and cash.</li>
+    </ul>
+    <ul>
+      <li>Keep volunteers and givers connected between outreaches, so each one starts with a team.</li>
+      <li>Give the team an accurate picture of people and gifts before each outreach.</li>
+      <li>Build a public record of impact, outreach after outreach.</li>
+      <li>Let the team set up the next outreach without a developer.</li>
+    </ul>
+  </div>
+
+  <h2>3. Who it is for</h2>
+  <table>
+    <tr><th style="width:27%">Audience</th><th>What they need</th><th style="width:30%">How the site serves them</th></tr>
+    <tr><td>Resident</td><td>What is on offer, is it for me, when and where?</td><td>Home, services, event page, FAQ</td></tr>
+    <tr><td>Blood donor</td><td>Is it safe, does it hurt, can I give?</td><td>Eligibility, steps, FAQ, pledge</td></tr>
+    <tr><td>Giver (food, clothes, cash)</td><td>What is needed, where to bring it, how to send money safely</td><td>Ways to give, gift pledge, account details</td></tr>
+    <tr><td>Volunteer</td><td>What roles exist and how to join one</td><td>Be a Volunteer section and sign-up</td></tr>
+    <tr><td>Outreach coordinator</td><td>Numbers, names and contacts; what has been pledged and received</td><td>Admin dashboard, export</td></tr>
+    <tr><td>Registration desk (event day)</td><td>Find a person quickly on a phone and mark them present</td><td>Check-in screen</td></tr>
+    <tr><td>Medical partners</td><td>Expected numbers ahead of the day</td><td>Summary shared by the coordinator</td></tr>
+    <tr><td>Partner or sponsor</td><td>Who to talk to about supporting an outreach</td><td>Partner enquiry form</td></tr>
+  </table>
+
+  <div style="break-inside:avoid">
+  <h2>4. Scope by phase</h2>
+  <table>
+    <tr><th style="width:24%">Phase</th><th>Included</th><th style="width:22%">Target</th></tr>
+    <tr><td><span class="tag">P1</span> Launch</td><td>Public site: home (programme first), about, what we do, next outreach, ways to give, Be a Volunteer, FAQ, contact. Built from the start to hold many outreaches. One sign-up for blood donors, volunteers and gifts of food, clothes or cash, saved to the database. Account details for cash giving. Confirmation message. Admin login, lists, search and CSV export.</td><td>Live by 30 Nov 2026</td></tr>
+    <tr><td><span class="tag tag--2">P2</span> Outreach ready</td><td>Reminder the day before. Event-day check-in and walk-in entry. Marking gifts as received. Volunteer team assignment. Partner enquiry form. Services and site settings managed in the dashboard.</td><td>Live by 12 Dec 2026</td></tr>
+    <tr><td><span class="tag tag--3">P3</span> Between outreaches</td><td>Past outreaches with numbers and photo gallery. Thank-you messages. “Tell me about the next outreach” updates. Inviting standing volunteers to the next outreach. Optional: request-for-support form, online card payment.</td><td>January 2027</td></tr>
+  </table>
+  </div>
+
+  <h3>Out of scope</h3>
+  <p>Storing screening results, examination findings, counselling notes or any clinical record (these stay with the medical team and counsellors). Booking individual appointments for health checks. A general church website (sermons, service times, membership). A native mobile app. Online card payments in phases 1 and 2 (cash gifts go by bank transfer or in person).</p>
+
+  <h2>5. Success measures</h2>
+  <table>
+    <tr><th style="width:36%">Measure</th><th>How it is measured</th><th style="width:22%">Target</th></tr>
+    <tr><td>Blood donor pledges and units</td><td>Donor sign-ups; units entered after the event</td><td>Set with the hospital</td></tr>
+    <tr><td>People served</td><td>Headcount per service, entered by the coordinator</td><td>Set by outreach team</td></tr>
+    <tr><td>Volunteers</td><td>Sign-ups, and those who served on the day</td><td>Set by outreach team</td></tr>
+    <tr><td>Gifts</td><td>Food and clothes pledged and received; cash recorded by the church</td><td>Set by outreach team</td></tr>
+    <tr><td>Staying involved</td><td>Volunteers and givers who take part in more than one outreach</td><td>From the second outreach</td></tr>
+    <tr><td>Show-up rate</td><td>Checked-in ÷ signed up</td><td>Baseline at first event</td></tr>
+    <tr><td>Mobile speed</td><td>Largest Contentful Paint on a mid-range Android, 4G</td><td>Under 2.5 seconds</td></tr>
+  </table>
+
+  <h2>6. Key user journeys</h2>
+  <div class="cols">
+    <div class="card"><h3>Resident</h3>Sees the flyer or a WhatsApp link → reads what is on offer → adds the date to their calendar → comes on the day for an eye check, breast examination or counselling. No sign-up needed.</div>
+    <div class="card"><h3>Blood donor</h3>Reads why and who can give → pledges with name and phone → gets a confirmation and a reminder → arrives, is checked in, donates → receives a thank-you.</div>
+    <div class="card"><h3>Giver</h3>Opens Ways to give → pledges food or clothes and sees where to bring them, or copies the account details to send cash → the team marks the gift received and says thank you.</div>
+    <div class="card"><h3>Volunteer</h3>Opens Be a Volunteer → picks a team → gets a confirmation → the coordinator assigns and briefs them → serves on the day.</div>
+  </div>
+  <p style="margin-top:2mm"><b>Coordinator:</b> logs in → sees donors, volunteers and gifts at a glance → searches, filters and exports → on the day desk volunteers check people in → afterwards enters the numbers and uploads photos.</p>
+
+  <h2>7. Constraints, assumptions and risks</h2>
+  <table>
+    <tr><th style="width:26%">Item</th><th>Detail</th></tr>
+    <tr><td>Timeline</td><td>26 days from this draft to the next outreach. Phase 1 must stay small to launch with enough time to promote it.</td></tr>
+    <tr><td>Privacy</td><td>Names, phone numbers and blood group are personal data (blood group is health data) under the Nigeria Data Protection Act 2023. Collect the minimum, with clear consent, and restrict access. The site does not record who attends a breast examination, counselling or any other service.</td></tr>
+    <tr><td>Trust in cash giving</td><td>Account details must be the church’s official account, supplied in writing by the church, and shown the same way everywhere. Gifts are recorded by the church’s own finance process, not by the website.</td></tr>
+    <tr><td>Medical accuracy</td><td>Service descriptions, eligibility and FAQ wording must be approved by the medical partners. The site never tells anyone they are, or are not, fit to donate.</td></tr>
+    <tr><td>Connectivity</td><td>Visitors and desk volunteers may be on slow mobile data. Pages must be light, and check-in must tolerate a weak signal.</td></tr>
+    <tr><td>Messaging cost</td><td>SMS and WhatsApp messages cost money per message; email is close to free but many people will not give an email. Channel is an open decision.</td></tr>
+    <tr><td>Running cost</td><td>Assumed to fit free or low-cost tiers for hosting and database at this traffic level, plus the domain name.</td></tr>
+  </table>
+
+  <h2>8. Decisions needed from the church</h2>
+  <ol class="cols" style="display:grid">
+    <div>
+      <li>How often outreaches are held, and whether earlier ones should be shown on the site.</li>
+      <li>Full list of what the programme offers beyond eye checks, breast examination and counselling, and who provides each (including who the counsellors are).</li>
+      <li>Whether people may ask for counselling or welfare help through the site between outreaches.</li>
+      <li>Whether all services are free, and whether any need a limit on numbers.</li>
+      <li>Official bank account details for cash gifts.</li>
+      <li>Where and when food and clothes can be dropped off, and which items are most needed.</li>
+      <li>Volunteer teams, and who leads volunteers.</li>
+      <li>Domain name for the site.</li>
+    </div>
+    <div>
+      <li>Contact phone, WhatsApp number and email to publish.</li>
+      <li>Confirmation and reminder channel: SMS, WhatsApp, email, or on-screen only for phase 1.</li>
+      <li>Who gets dashboard access, and in which role.</li>
+      <li>Event end time.</li>
+      <li>Original Healing &amp; Hope Bridge logo file and any photos.</li>
+      <li>Medical sign-off on service, eligibility and FAQ text.</li>
+    </div>
+  </ol>
+</section>
+
+<!-- ============ PART 3: FRD ============ -->
+<section class="part">
+  <p class="part__label">Part 3</p>
+  <h1>Functional Requirements (FRD)</h1>
+
+  <h2 style="margin-top:0">1. System overview</h2>
+  <p>A single Next.js application serves the public site, the admin dashboard and the server logic. There is no separate backend service.</p>
+  <p>The programme is permanent and outreaches are records within it. The site works with no upcoming outreach, with one, or with several, and people, volunteers and gifts are kept across outreaches.</p>
+  <table>
+    <tr><th style="width:24%">Layer</th><th style="width:34%">Choice</th><th>Why</th></tr>
+    <tr><td>Framework</td><td>Next.js (App Router), TypeScript</td><td>Server-rendered pages for speed and sharing previews; server actions and route handlers for the backend.</td></tr>
+    <tr><td>Database</td><td>PostgreSQL (managed) with Prisma</td><td>Relational data, typed queries, versioned migrations.</td></tr>
+    <tr><td>Auth</td><td>Auth.js, admin users only</td><td>Public visitors never need an account.</td></tr>
+    <tr><td>Validation</td><td>Zod, shared by client and server</td><td>One set of rules; the server always re-validates.</td></tr>
+    <tr><td>Styling</td><td>SCSS modules, BEM naming, no Tailwind</td><td>Carries over the prototype styles directly.</td></tr>
+    <tr><td>Media</td><td>Object storage for flyers and gallery</td><td>Images resized and served through <code>next/image</code>.</td></tr>
+    <tr><td>Messaging</td><td>Provider behind one interface (email first; SMS or WhatsApp pluggable)</td><td>Channel can change without touching the forms.</td></tr>
+    <tr><td>Hosting</td><td>Vercel, or any Node host / Docker</td><td>Automatic deploys from Git, preview links for review.</td></tr>
+  </table>
+
+  <h2>2. Sitemap and routes</h2>
+  <div class="cols">
+    <table>
+      <tr><th>Public route</th><th>Page</th></tr>
+      <tr><td><code>/</code></td><td>Home: the programme, next outreach featured</td></tr>
+      <tr><td><code>/about</code>, <code>/what-we-do</code></td><td>The programme and its areas</td></tr>
+      <tr><td><code>/outreaches</code></td><td>Upcoming and past outreaches</td></tr>
+      <tr><td><code>/outreaches/[slug]</code></td><td>One outreach: details, sign-up, results</td></tr>
+      <tr><td><code>/give</code></td><td>Blood, food, clothes, cash</td></tr>
+      <tr><td><code>/volunteer</code></td><td>Teams and volunteer sign-up</td></tr>
+      <tr><td><code>/partner</code></td><td>Partner enquiry (P2)</td></tr>
+      <tr><td><code>/impact</code></td><td>Totals across outreaches (P3)</td></tr>
+      <tr><td><code>/contact</code>, <code>/privacy</code></td><td>Contact, privacy notice</td></tr>
+    </table>
+    <table>
+      <tr><th>Admin route</th><th>Page</th></tr>
+      <tr><td><code>/admin/login</code></td><td>Sign in</td></tr>
+      <tr><td><code>/admin</code></td><td>Dashboard summary</td></tr>
+      <tr><td><code>/admin/people</code></td><td>Donors and volunteers</td></tr>
+      <tr><td><code>/admin/gifts</code></td><td>Food, clothes, cash pledges</td></tr>
+      <tr><td><code>/admin/check-in</code></td><td>Event-day desk screen (P2)</td></tr>
+      <tr><td><code>/admin/outreaches</code></td><td>Outreaches, programme areas</td></tr>
+      <tr><td><code>/admin/enquiries</code></td><td>Partner and contact messages</td></tr>
+      <tr><td><code>/admin/impact</code></td><td>Stats and gallery (P3)</td></tr>
+      <tr><td><code>/admin/settings</code></td><td>Contacts, socials, users</td></tr>
+    </table>
+  </div>
+
+  <div style="break-inside:avoid">
+  <h2>3. Roles and permissions</h2>
+  <table>
+    <tr><th style="width:20%">Role</th><th>Can do</th></tr>
+    <tr><td>Visitor</td><td>View public pages; submit blood pledge, volunteer, gift, partner and contact forms. No account.</td></tr>
+    <tr><td>Desk</td><td>Search registrations for the current event, mark check-in status, add walk-ins. Cannot export or delete.</td></tr>
+    <tr><td>Coordinator</td><td>Everything Desk can do, plus view all data, export, assign volunteers, mark gifts received, edit events, services, impact, gallery and enquiries.</td></tr>
+    <tr><td>Owner</td><td>Everything Coordinator can do, plus manage admin users, site settings and data deletion.</td></tr>
+  </table>
+  </div>
+
+  <h2>4. Functional requirements</h2>
+  <h3>A. Public site</h3>
+  <table>
+    <tr><th style="width:9%">ID</th><th style="width:21%">Requirement</th><th>Behaviour and acceptance criteria</th><th style="width:7%">Phase</th></tr>
+    <tr><td>FR-01</td><td>Dual-logo header</td><td>Living Springs and Healing &amp; Hope Bridge logos appear side by side in the header and footer of every page, at all screen sizes.</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>FR-02</td><td>Home page</td><td>Leads with the programme: what Healing &amp; Hope Bridge is and a “Get involved” button. The next published outreach is featured in a card (title, date, time, area). Followed by about, what we do, the next outreach in detail, ways to give, Be a Volunteer, sign-up form and FAQ.</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>FR-03</td><td>Countdown</td><td>Counts down to the next published outreach in Lagos time, and reads “Happening now” during it. When no outreach is upcoming, the home page shows the most recent one with its results and an invitation to stay in touch, give or volunteer.</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>FR-04</td><td>Event detail</td><td>Date, time, venue with full address, partner, flyer image. “Add to calendar” downloads an .ics file; “Get directions” opens the venue in a maps app.</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>FR-09</td><td>What we do</td><td>The programme has standing areas (health checks, blood donation, counselling, welfare support) shown on the home page all year. Each outreach lists the specific services it offers under those areas (for example eye check, breast examination) with a description, who it is for and the provider. Areas and services are managed from the dashboard.</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>FR-05</td><td>Eligibility and FAQ</td><td>Content is editable per event and always carries the note that the hospital team makes the final decision on the day.</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>FR-06</td><td>Sharing</td><td>Each page has a title, description and preview image so links show the flyer when shared on WhatsApp, Facebook, X and Instagram. Share button uses the phone’s share sheet, or copies the link.</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>FR-07</td><td>Outreaches list</td><td>Lists published outreaches split into upcoming and past, each with its own page. Past ones keep their details and gain results. Drafts are never visible publicly.</td><td><span class="tag tag--2">P2</span></td></tr>
+    <tr><td>FR-08</td><td>Impact page</td><td>Running totals across all outreaches, and per completed outreach: headline figures (for example units collected, donors, volunteers) and a photo gallery.</td><td><span class="tag tag--3">P3</span></td></tr>
+  </table>
+
+  <h3>B. Sign-up and enquiries</h3>
+  <table>
+    <tr><th style="width:9%">ID</th><th style="width:21%">Requirement</th><th>Behaviour and acceptance criteria</th><th style="width:7%">Phase</th></tr>
+    <tr><td>FR-10</td><td>Get involved form</td><td>One form for every way of taking part. Fields: full name (required), phone (required, Nigerian format normalised to +234), email (optional), and “I want to” with one or more of: donate blood, volunteer, give food items, give clothes, give cash. Further fields appear only for what was chosen (FR-40 to FR-43). Errors show beside each field.</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>FR-11</td><td>Consent</td><td>A required checkbox confirms consent to store the details and be contacted about this outreach, with a link to the privacy notice. A second, optional tick allows contact about future outreaches. The time of consent is stored.</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>FR-12</td><td>Duplicates</td><td>One person record per phone number, linked to each outreach they take part in. A repeat submission updates the existing record and shows the same confirmation, without revealing the earlier details.</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>FR-13</td><td>Confirmation</td><td>After a successful sign-up the visitor sees a thank-you page with a short reference (for example HHB-4F7K), the event facts, next steps for what they chose (preparation tips, drop-off point, account details), and calendar and share buttons.</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>FR-14</td><td>Confirmation message</td><td>A confirmation is sent on the configured channel. A failed send is logged and never blocks the registration.</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>FR-15</td><td>Spam protection</td><td>Hidden honeypot field and per-IP rate limit on all public forms. Blocked requests receive a generic error.</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>FR-16</td><td>Closing sign-ups</td><td>Sign-ups close automatically at the event end time; the form is replaced by a clear message. Cash giving can stay open.</td><td><span class="tag tag--2">P2</span></td></tr>
+    <tr><td>FR-17</td><td>Partner enquiry</td><td>Organisation, contact name, phone, email, kind of support, message. Saved to the dashboard and notified to the coordinator.</td><td><span class="tag tag--2">P2</span></td></tr>
+    <tr><td>FR-18</td><td>Reminder and thank-you</td><td>Reminder sent the day before to pledged people. Thank-you sent after the event to those marked as donated or attended.</td><td><span class="tag tag--2">P2</span> <span class="tag tag--3">P3</span></td></tr>
+    <tr><td>FR-19</td><td>Stay in touch</td><td>Anyone can ask to be told about future outreaches by leaving a phone number or email, with consent, and can opt out at any time.</td><td><span class="tag tag--2">P2</span></td></tr>
+  </table>
+
+  <h3>C. Giving and volunteering</h3>
+  <table>
+    <tr><th style="width:9%">ID</th><th style="width:21%">Requirement</th><th>Behaviour and acceptance criteria</th><th style="width:7%">Phase</th></tr>
+    <tr><td>FR-40</td><td>Blood donor details</td><td>When “donate blood” is chosen: blood group (optional, “Not sure” default) and first-time donor (yes/no).</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>FR-41</td><td>Volunteer sign-up</td><td>When “volunteer” is chosen: preferred team from the list set for the event, whether the person is a health professional (and their field), and any note. The Be a Volunteer section lists the teams with a short description of each.</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>FR-42</td><td>Food and clothes pledge</td><td>When food or clothes is chosen: what is being given and a rough quantity (free text). The confirmation shows the drop-off point and times.</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>FR-43</td><td>Cash giving</td><td>Ways to give shows the church’s official account name, bank and number with a copy button, and a suggested transfer narration (for example “HHB”). A visitor may optionally leave their name and the amount sent so the team can say thank you. No card details are ever collected in phases 1 and 2.</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>FR-44</td><td>Most-needed list</td><td>The coordinator can publish a short list of most-needed items, shown under food and clothes.</td><td><span class="tag tag--2">P2</span></td></tr>
+    <tr><td>FR-45</td><td>Online payment</td><td>Optional: pay by card or bank transfer through a payment provider (Paystack), with a receipt. Only if the church decides to accept online payments.</td><td><span class="tag tag--3">P3</span></td></tr>
+    <tr><td>FR-46</td><td>Standing team</td><td>Volunteers and givers belong to the programme, not to one outreach. Those who agreed to future contact stay on the list, and the coordinator can invite them to the next outreach.</td><td><span class="tag tag--3">P3</span></td></tr>
+    <tr><td>FR-47</td><td>Request support</td><td>Optional: a confidential form to ask for counselling or welfare help between outreaches, visible only to named team members. Only if the church decides to offer this.</td><td><span class="tag tag--3">P3</span></td></tr>
+  </table>
+
+  <h3>D. Admin dashboard</h3>
+  <table>
+    <tr><th style="width:9%">ID</th><th style="width:21%">Requirement</th><th>Behaviour and acceptance criteria</th><th style="width:7%">Phase</th></tr>
+    <tr><td>FR-20</td><td>Sign in</td><td>Admin users sign in with email and password. All <code>/admin</code> routes and admin actions reject unauthenticated or under-privileged requests on the server. Sessions expire.</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>FR-21</td><td>Summary</td><td>For the selected outreach, with totals across all outreaches: blood donors, first-time donors, breakdown by blood group, volunteers by team, gifts pledged and received by category, sign-ups per day.</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>FR-22</td><td>People list</td><td>Paginated table with search by name, phone or reference, and filters by how they are taking part, team and status.</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>FR-23</td><td>Export</td><td>Coordinator and Owner can download the filtered list as CSV. Every export is written to the audit log.</td><td><span class="tag">P1</span></td></tr>
+    <tr><td>FR-31</td><td>Volunteers</td><td>Coordinator assigns each volunteer to a team and can mark who served on the day. Health professionals can be filtered.</td><td><span class="tag tag--2">P2</span></td></tr>
+    <tr><td>FR-32</td><td>Gifts</td><td>List of food, clothes and cash pledges with status (pledged, received). Coordinator marks items received and can add gifts brought without a pledge.</td><td><span class="tag tag--2">P2</span></td></tr>
+    <tr><td>FR-24</td><td>Check-in</td><td>Phone-friendly screen: search, then one tap to set status (attended, donated, deferred). Shows a running count for the day.</td><td><span class="tag tag--2">P2</span></td></tr>
+    <tr><td>FR-25</td><td>Walk-ins</td><td>Desk can add a person who did not pledge, with the same fields and consent, marked as a walk-in.</td><td><span class="tag tag--2">P2</span></td></tr>
+    <tr><td>FR-26</td><td>Outreach management</td><td>Create and edit outreaches: title, slug, dates, venue, partners, flyer, description, services, volunteer teams, eligibility, FAQ, drop-off details, status (draft, published, completed). The next upcoming outreach is featured on the home page automatically.</td><td><span class="tag tag--2">P2</span></td></tr>
+    <tr><td>FR-27</td><td>Impact and gallery</td><td>Enter headline figures (for example units of blood, people seen per service, families supported, volunteers) and upload captioned photos for a completed event.</td><td><span class="tag tag--3">P3</span></td></tr>
+    <tr><td>FR-28</td><td>Settings and users</td><td>Owner manages contact details, social links, account details for cash giving, and admin users with roles.</td><td><span class="tag tag--2">P2</span></td></tr>
+    <tr><td>FR-29</td><td>Data removal</td><td>Owner can delete a person’s registration on request, and anonymise all registrations for an event after a set retention period.</td><td><span class="tag tag--2">P2</span></td></tr>
+    <tr><td>FR-30</td><td>Audit log</td><td>Records who signed in, exported, edited an event, changed a status or deleted data, and when.</td><td><span class="tag tag--2">P2</span></td></tr>
+  </table>
+
+  <h2>5. Data model</h2>
+  <table>
+    <tr><th style="width:19%">Entity</th><th>Key fields</th></tr>
+    <tr><td>ProgrammeArea</td><td>id, name, description, icon, order (standing areas: health checks, blood donation, counselling, welfare support)</td></tr>
+    <tr><td>Outreach</td><td>id, slug, title, tagline, description, startsAt, endsAt, venueName, address, mapUrl, flyerUrl, partners, eligibility, faq, dropOffInfo, status</td></tr>
+    <tr><td>OutreachService</td><td>id, outreachId, programmeAreaId, name, description, audience, provider, order, isVisible</td></tr>
+    <tr><td>VolunteerTeam</td><td>id, name, description, order</td></tr>
+    <tr><td>Person</td><td>id, fullName, phone (unique), email, bloodGroup, consentAt, futureContactConsent, createdAt</td></tr>
+    <tr><td>Participation</td><td>id, personId, outreachId, reference, isDonor, firstTimeDonor, donorStatus (pledged, attended, donated, deferred, no-show), isWalkIn. Unique on personId + outreachId.</td></tr>
+    <tr><td>Volunteer</td><td>id, personId, preferredTeamId, isHealthProfessional, profession, note; per outreach: assignedTeamId, served</td></tr>
+    <tr><td>Gift</td><td>id, personId (optional), outreachId (optional), category (food, clothes, cash), description, quantity, amount (cash, optional), status (pledged, received), receivedAt</td></tr>
+    <tr><td>Enquiry</td><td>id, kind (partner, contact), organisation, name, phone, email, message, status, createdAt</td></tr>
+    <tr><td>AdminUser</td><td>id, name, email, passwordHash, role (owner, coordinator, desk), lastLoginAt</td></tr>
+    <tr><td>ImpactStat</td><td>id, outreachId, label, value, order</td></tr>
+    <tr><td>GalleryImage</td><td>id, outreachId, url, caption, order</td></tr>
+    <tr><td>MessageLog</td><td>id, personId, channel, template, status, sentAt</td></tr>
+    <tr><td>AuditLog</td><td>id, adminUserId, action, entity, entityId, createdAt</td></tr>
+    <tr><td>SiteSetting</td><td>key, value (contact phone, WhatsApp, email, social links, bank account name, bank, account number)</td></tr>
+  </table>
+
+  <h2>6. Non-functional requirements</h2>
+  <table>
+    <tr><th style="width:19%">Area</th><th>Requirement</th></tr>
+    <tr><td>Performance</td><td>Public pages are server-rendered and cached. Largest Contentful Paint under 2.5s on mid-range Android over 4G. Home page under 600KB on first load. Images served in modern formats at the right size.</td></tr>
+    <tr><td>Mobile</td><td>Fully usable from 320px wide. Tap targets at least 44px. Forms use the right phone keyboards.</td></tr>
+    <tr><td>Accessibility</td><td>WCAG 2.1 AA: colour contrast, keyboard access, labelled fields, visible focus, reduced-motion respected.</td></tr>
+    <tr><td>Security</td><td>HTTPS only. Passwords hashed. Server-side validation and authorisation on every action. Parameterised queries. Rate limiting. Secrets in environment variables, never in the repository.</td></tr>
+    <tr><td>Privacy</td><td>Minimum data collected, explicit consent, published privacy notice, role-based access, deletion on request, retention period agreed with the church. No clinical or counselling data stored, and no record of who attended which service.</td></tr>
+    <tr><td>Reliability</td><td>Managed database with daily backups. Message failures never lose a registration. Error monitoring on the server.</td></tr>
+    <tr><td>SEO and sharing</td><td>Unique titles and descriptions, share images, sitemap, and event structured data so the drive can appear as an event in search.</td></tr>
+    <tr><td>Quality</td><td>Unit tests for validation and server actions, end-to-end tests for the sign-up, giving and check-in journeys, run automatically before every deploy.</td></tr>
+  </table>
+</section>
+
+<!-- ============ PART 4: PROCESS ============ -->
+<section class="part">
+  <p class="part__label">Part 4</p>
+  <h1>Delivery process</h1>
+
+  <h2>Steps</h2>
+  <ol class="steps">
+    <li><span><b>Review and sign-off</b>Church reviews this brief, answers the open decisions and approves the concept.</span></li>
+    <li><span><b>Project setup</b>Next.js project, repository, database, environments, automatic preview deploys.</span></li>
+    <li><span><b>Design system</b>Move the prototype’s colours, type and components into reusable SCSS modules.</span></li>
+    <li><span><b>Data layer</b>Schema and migrations for events, services, people, gifts and admin users; seed this outreach.</span></li>
+    <li><span><b>Public pages</b>Home, about, services, ways to give, volunteer, event, FAQ, contact and privacy, from the database.</span></li>
+    <li><span><b>Sign-up flow</b>Get involved form for donors, volunteers and gifts; validation, confirmation page and message.</span></li>
+    <li><span><b>Admin dashboard</b>Sign in, summary, people and gifts lists, search and export.</span></li>
+    <li><span><b>Testing</b>Automated tests, real-phone checks on slow data, accessibility pass, content proofread.</span></li>
+    <li><span><b>Launch (P1)</b>Connect the domain, go live, add the link and a QR code to the flyer and social posts.</span></li>
+    <li><span><b>Event readiness (P2)</b>Reminders, check-in, walk-ins, gifts received, volunteer teams; a walkthrough for the desk.</span></li>
+    <li><span><b>Event day</b>Check-in at the desk; on-call support for any issue.</span></li>
+    <li><span><b>Between outreaches (P3)</b>Thank-yous, results and photos published; team kept in touch; next outreach set up.</span></li>
+  </ol>
+
+  <h2>Timeline</h2>
+  <table>
+    <tr><th style="width:26%">Dates</th><th style="width:20%">Milestone</th><th>Outcome</th></tr>
+    <tr><td>23 to 25 Nov</td><td>Sign-off</td><td>Brief approved, decisions answered, content and logo files received.</td></tr>
+    <tr><td>25 to 30 Nov</td><td>Build P1</td><td>Public site, sign-up for donors, volunteers and gifts, and basic dashboard on a preview link, then live.</td></tr>
+    <tr><td>1 to 12 Dec</td><td>Promote + build P2</td><td>Site link in all publicity. Reminders, check-in, gifts, volunteer teams and enquiries added.</td></tr>
+    <tr><td>13 to 18 Dec</td><td>Freeze and rehearse</td><td>No new features. Desk volunteers trained. Reminder goes out on 18 Dec.</td></tr>
+    <tr><td>Sat 19 Dec, 8am</td><td>Outreach day</td><td>Check-in live at the venue.</td></tr>
+    <tr><td>January 2027</td><td>P3</td><td>Results and gallery for December, thank-you messages, stay-in-touch updates.</td></tr>
+    <tr><td>Every outreach after</td><td>Repeat</td><td>Added from the dashboard and promoted with the same link. No rebuild.</td></tr>
+  </table>
+
+  <div class="note" style="margin-top:3mm"><b>What is needed to start.</b> Approval of this brief, the answers in PRD section 8, the original logo file, and medically approved wording. Phase 1 development can begin while content is being confirmed.</div>
+</section>
+
+</body>
+</html>

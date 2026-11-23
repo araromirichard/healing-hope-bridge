@@ -1,0 +1,16 @@
+# Local development database only. Production uses a managed Postgres.
+services:
+  db:
+    image: postgres:17
+    container_name: hhb-db
+    environment:
+      POSTGRES_USER: hhb
+      POSTGRES_PASSWORD: hhb_local
+      POSTGRES_DB: hhb
+    ports:
+      - "5434:5432"
+    volumes:
+      - hhb-db-data:/var/lib/postgresql/data
+
+volumes:
+  hhb-db-data:

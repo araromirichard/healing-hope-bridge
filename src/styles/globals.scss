@@ -1,0 +1,4 @@
+// Global styles. BEM blocks, one partial per area. No utility classes, no Tailwind.
+@use "site"; // design tokens, shared pieces and the home page blocks (from the approved prototype)
+@use "pages"; // inner public pages
+@use "admin"; // dashboard
