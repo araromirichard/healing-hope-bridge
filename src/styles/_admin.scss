@@ -141,3 +141,5 @@
   .admin-form { grid-template-columns: 1fr; }
   .admin-form .field--half { grid-column: 1 / -1; }
 }
+
+.admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 1.5rem; }
