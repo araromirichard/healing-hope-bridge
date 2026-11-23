@@ -2,6 +2,7 @@
 @use "site"; // design tokens, shared pieces and the home page blocks (from the approved prototype)
 @use "pages"; // inner public pages
 @use "lang"; // language switch
+@use "photos"; // photo teaser and preview on the home page
 @use "steps"; // the numbered journey ("What to expect", "How it works")
 @use "admin"; // dashboard
 @use "responsive"; // phone, tablet and desktop adjustments; loaded last

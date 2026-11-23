@@ -98,6 +98,18 @@ export const en = {
     whatNote: "Every outreach brings these together in one place.",
     whatNoteLink: "The next one is on {date}.",
     giveTitle: "Not everyone can give blood. Everyone can give something.",
+    photos: {
+      eyebrow: "Photos",
+      teaserTitle: "Watch this space.",
+      teaserText: "Photos from {title} will be shared here after {date}. Come along and be part of the story.",
+      teaserNoNext: "Photos from our outreaches will be shared here.",
+      frame: "Coming soon",
+      cta: "Tell me when they’re up",
+      galleryTitle: "From our last outreach.",
+      galleryText: "Moments from {title}.",
+      seeAll: "See all the photos",
+      photoAlt: "Photo from {title}",
+    },
     volEyebrow: "Be a volunteer",
     volTitle: "Lend your hands.",
     volText:

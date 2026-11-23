@@ -1,0 +1,45 @@
+// Home page photos: three frames, pinned up slightly askew. Empty with a
+// "coming soon" note before the outreach; filled with real photos after it.
+
+$ease: cubic-bezier(.22, .61, .36, 1);
+
+.photos__inner { display: grid; grid-template-columns: 1fr 1.25fr; gap: clamp(2rem, 6vw, 5rem); align-items: center; }
+.photos__copy { display: grid; gap: 1.1rem; justify-items: start; font-size: 1.06rem; color: var(--muted); }
+.photos .eyebrow { color: var(--teal-deep); }
+
+.photos__frames { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; padding: 1rem 0; }
+.photos__frame {
+  aspect-ratio: 4 / 5; margin: 0; display: grid; place-content: center; justify-items: center; gap: .6rem;
+  background: var(--teal-soft); color: var(--teal-deep);
+  border: 8px solid var(--white); border-radius: 6px; box-shadow: 0 18px 34px -20px rgba(29, 36, 48, .5);
+  transition: transform .5s $ease, box-shadow .5s $ease;
+
+  &:nth-child(1) { transform: rotate(-4deg) translateY(6px); }
+  &:nth-child(2) { transform: rotate(2deg) translateY(-10px); background: #e3edf8; color: var(--brand-blue); }
+  &:nth-child(3) { transform: rotate(5deg) translateY(8px); }
+  &:hover { transform: rotate(0) translateY(-6px); box-shadow: 0 26px 44px -22px rgba(29, 36, 48, .55); }
+}
+.photos__frame--filled { overflow: hidden; padding: 0; }
+.photos__frame--filled img { width: 100%; height: 100%; object-fit: cover; }
+.photos__camera { width: 44px; height: 44px; }
+.photos__soon { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 1.05rem; }
+
+// Frames drop into place one after another when scrolled to.
+@media (prefers-reduced-motion: no-preference) {
+  .photos__frame { transition: transform .7s $ease, box-shadow .5s $ease, opacity .6s $ease; }
+  .photos__frame:nth-child(2) { transition-delay: .12s; }
+  .photos__frame:nth-child(3) { transition-delay: .24s; }
+  .photos__frame:hover { transition-delay: 0s; }
+  .photos[data-reveal="pending"] .photos__frame { opacity: 0; transform: translateY(40px) rotate(0); }
+}
+
+@media (max-width: 820px) {
+  .photos__inner { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .photos__frames { gap: .6rem; }
+  .photos__frame { border-width: 5px; }
+  .photos__camera { width: 30px; height: 30px; }
+  .photos__soon { font-size: .8rem; }
+  .photos__copy .button { width: 100%; }
+}

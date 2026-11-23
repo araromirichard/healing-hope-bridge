@@ -1,23 +1,47 @@
 // Language switch: a globe and EN | FR.
 // In the bar on desktop; a full-width row inside the menu on phone and tablet.
 
+$ease: cubic-bezier(.22, .61, .36, 1);
+$option: 2.5rem; // both options are the same width, so the pill can slide
+
 .lang-toggle { display: inline-flex; align-items: center; gap: .4rem; color: var(--charcoal); }
 .lang-toggle__icon { width: 20px; height: 20px; flex: none; color: var(--teal-deep); }
 .lang-toggle__label { display: none; }
-.lang-toggle__options { display: inline-flex; border: 1.5px solid var(--line); border-radius: 999px; padding: 2px; background: var(--white); }
+
+.lang-toggle__options { position: relative; display: inline-flex; border: 1.5px solid var(--line); border-radius: 999px; padding: 2px; background: var(--white); }
+// The pill that slides behind the chosen language.
+.lang-toggle__thumb {
+  position: absolute; top: 2px; bottom: 2px; left: 2px; width: $option; border-radius: 999px; background: var(--teal-deep);
+  transition: transform .4s $ease;
+}
+.lang-toggle__options--fr .lang-toggle__thumb { transform: translateX(100%); }
+
 .lang-toggle__option {
-  font: 700 .78rem/1 var(--font-body); letter-spacing: .04em; color: var(--muted);
-  padding: .4rem .6rem; border: 0; border-radius: 999px; background: none; cursor: pointer;
-  transition: background-color .25s, color .25s;
+  position: relative; width: $option; font: 700 .78rem/1 var(--font-body); letter-spacing: .04em; color: var(--muted);
+  padding: .45rem 0; border: 0; border-radius: 999px; background: none; cursor: pointer; text-align: center;
+  transition: color .3s $ease;
 
   &:hover { color: var(--charcoal); }
-  &--current, &--current:hover { background: var(--teal-deep); color: var(--white); cursor: default; }
-  &:disabled { opacity: .7; }
+  &--current, &--current:hover { color: var(--white); cursor: default; }
+}
+
+/* ---------- the change of language itself ---------- */
+// The text fades out, changes, and fades back in. The header keeps its
+// logos and the switch steady; only the words move.
+main, .site-footer, .site-nav__link, .site-nav__cta, .lang-toggle__label { transition: opacity .22s ease; }
+html[data-lang-switching] {
+  main, .site-footer, .site-nav__link, .site-nav__cta, .lang-toggle__label { opacity: 0; }
 }
 
 @media (max-width: 1080px) {
+  $option-large: 3.25rem;
   .lang-toggle { display: flex; justify-content: flex-start; gap: .7rem; padding: 1rem 0; border-bottom: 1px solid var(--line); }
   .lang-toggle__icon { width: 24px; height: 24px; }
   .lang-toggle__label { display: inline; font-size: 1.05rem; font-weight: 600; margin-right: auto; }
-  .lang-toggle__option { padding: .65rem 1rem; font-size: .9rem; min-width: 48px; }
+  .lang-toggle__thumb { width: $option-large; }
+  .lang-toggle__option { width: $option-large; padding: .7rem 0; font-size: .9rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lang-toggle__thumb, main, .site-footer, .site-nav__link, .site-nav__cta { transition: none; }
 }
