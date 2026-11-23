@@ -6,7 +6,7 @@
 
 /* ---------- logos ---------- */
 .brand { gap: .75rem; min-width: 0; }
-.brand__hhb { height: 46px; width: auto; flex: none; }
+.brand__hhb { height: 54px; width: auto; flex: none; }
 // The footer is dark, so the blue logo is shown in white there.
 .brand--footer .brand__hhb { filter: brightness(0) invert(1); }
 
@@ -85,9 +85,9 @@ body { overflow-x: clip; }
   .section { padding: 3.25rem 0; }
 
   .brand { gap: .55rem; }
-  .brand__church { width: 44px; height: 44px; }
+  .brand__church { width: 48px; height: 48px; }
   .brand__divider { height: 32px; }
-  .brand__hhb { height: 36px; }
+  .brand__hhb { height: 40px; }
 
   .hero { padding-top: 2rem; }
   .hero__also { font-size: 1.02rem; }
@@ -128,8 +128,8 @@ body { overflow-x: clip; }
     flex-direction: row; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; padding: .75rem 1rem;
     border-right: 0; border-bottom: 1px solid var(--line);
   }
-  .admin__side .brand__church { width: 40px; height: 40px; }
-  .admin__side .brand__hhb { height: 32px; }
+  .admin__side .brand__church { width: 44px; height: 44px; }
+  .admin__side .brand__hhb { height: 36px; }
   .admin__side .brand__divider { height: 28px; }
   // The menu becomes one row that scrolls sideways under the logos.
   .admin__nav { display: flex; flex-wrap: nowrap; gap: .25rem; order: 3; flex: 1 1 100%; min-width: 0; max-width: 100%; overflow-x: auto; padding-bottom: .25rem; scrollbar-width: thin; }

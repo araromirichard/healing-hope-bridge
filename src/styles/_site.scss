@@ -88,10 +88,11 @@ a { color: inherit; }
 /* ---------- brand (two logos side by side) ---------- */
 .brand { display: inline-flex; align-items: center; gap: .85rem; text-decoration: none; }
 .brand__church {
-  flex: none; width: 56px; height: 56px; border-radius: 50%; overflow: hidden;
+  flex: none; width: 64px; height: 64px; border-radius: 50%; overflow: hidden;
   background: var(--blue); display: grid; place-items: center;
 }
-.brand__church img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.3); }
+// The file is cropped to the full badge, ring text included, so it is shown whole.
+.brand__church img { width: 100%; height: 100%; object-fit: contain; }
 .brand__divider { width: 1px; height: 40px; background: #b9c6d2; }
 .brand--footer .brand--footer .brand__divider { background: rgba(255, 255, 255, .3); }
 

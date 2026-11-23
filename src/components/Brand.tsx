@@ -6,10 +6,10 @@ export function Brand({ footer = false, href = "/" }: { footer?: boolean; href?:
   const content = (
     <>
       <span className="brand__church">
-        <Image src="/church-logo.png" alt="Church of God Mission Int'l, Living Springs" width={56} height={56} priority={!footer} />
+        <Image src="/church-logo.png" alt="Church of God Mission Int'l, Living Springs" width={128} height={128} priority={!footer} />
       </span>
       <span className="brand__divider" aria-hidden="true" />
-      <Image className="brand__hhb" src="/hhb-logo.png" alt="Healing & Hope Bridge: a mega medical outreach" width={1048} height={447} sizes="140px" priority={!footer} />
+      <Image className="brand__hhb" src="/hhb-logo.png" alt="Healing & Hope Bridge: a mega medical outreach" width={262} height={112} priority={!footer} />
     </>
   );
   const className = footer ? "brand brand--footer" : "brand";
