@@ -52,7 +52,7 @@ export default async function ImpactAdminPage({ searchParams }: { searchParams: 
         <h2 className="admin-card__title">Headline figures</h2>
         <p className="admin-card__hint">For example units of blood, people seen for eye checks, families supported, volunteers. Shown on the outreach page and added into the Impact totals.</p>
         {stats.map((stat) => (
-          <form className="admin-form admin-form--inline service-form" action={saveStat} key={stat.id}>
+          <form className="admin-form admin-form--inline service-form stat-row" action={saveStat} key={stat.id}>
             <input type="hidden" name="outreachId" value={outreachId} />
             <input type="hidden" name="id" value={stat.id} />
             <div className="field field--grow">
@@ -73,16 +73,18 @@ export default async function ImpactAdminPage({ searchParams }: { searchParams: 
               </label>
               <input className="field__input" id={`order-${stat.id}`} name="order" type="number" defaultValue={stat.order} />
             </div>
-            <button className="admin-button" type="submit">
-              Save
-            </button>
-            <button className="admin-button admin-button--danger" type="submit" formAction={deleteStat} formNoValidate>
-              Remove
-            </button>
+            <div className="stat-row__actions">
+              <button className="admin-button" type="submit">
+                Save
+              </button>
+              <button className="admin-button admin-button--danger" type="submit" formAction={deleteStat} formNoValidate>
+                Remove
+              </button>
+            </div>
           </form>
         ))}
         <h3 className="admin-card__subtitle">Add a figure</h3>
-        <form className="admin-form admin-form--inline" action={saveStat}>
+        <form className="admin-form admin-form--inline stat-row" action={saveStat}>
           <input type="hidden" name="outreachId" value={outreachId} />
           <div className="field field--grow">
             <label className="field__label" htmlFor="label-new">
@@ -102,9 +104,11 @@ export default async function ImpactAdminPage({ searchParams }: { searchParams: 
             </label>
             <input className="field__input" id="order-new" name="order" type="number" defaultValue={stats.length} />
           </div>
-          <button className="admin-button admin-button--primary" type="submit">
-            Add
-          </button>
+          <div className="stat-row__actions">
+            <button className="admin-button admin-button--primary" type="submit">
+              Add
+            </button>
+          </div>
         </form>
         <form className="admin-card__footer" action={fillFromRecords}>
           <input type="hidden" name="outreachId" value={outreachId} />
