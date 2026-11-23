@@ -1,0 +1,160 @@
+// Responsive pass. Three ranges are designed for:
+//   phone   up to 640px
+//   tablet  641px to 1080px
+//   desktop 1081px and up (wider container from 1500px)
+// Loaded last so it settles any earlier rule.
+
+/* ---------- logos ---------- */
+.brand { gap: .75rem; min-width: 0; }
+.brand__hhb { height: 46px; width: auto; flex: none; }
+// The footer is dark, so the blue logo is shown in white there.
+.brand--footer .brand__hhb { filter: brightness(0) invert(1); }
+
+/* ---------- guards against sideways scrolling ---------- */
+html { -webkit-text-size-adjust: 100%; }
+body { overflow-x: clip; }
+.admin-table td, .prose, .contact__list dd, .site-footer__text { overflow-wrap: anywhere; }
+.hero__title-line { white-space: normal; text-wrap: balance; }
+
+/* ---------- comfortable touch targets ---------- */
+.nav-toggle { min-width: 44px; min-height: 44px; }
+@media (pointer: coarse) {
+  .admin-button { padding: .8rem 1rem; font-size: .88rem; }
+  .copy-button { padding: .7rem 1rem; }
+  .admin__nav-link { padding: .75rem .9rem; }
+  .field__check { padding: .25rem 0; }
+  .field__check input { width: 1.35rem; height: 1.35rem; }
+}
+
+/* ---------- large desktop ---------- */
+@media (min-width: 1500px) {
+  .container { width: min(100% - 2.5rem, 1280px); }
+}
+
+/* ---------- desktop hero sizing: two columns ---------- */
+@media (min-width: 1081px) {
+  .hero__title { font-size: clamp(3.6rem, 6.3vw, 6rem); }
+}
+
+/* ---------- tablet and below: menu button, stacked hero ---------- */
+@media (max-width: 1080px) {
+  .nav-toggle { display: block; }
+  .site-nav {
+    position: absolute; top: var(--header-h); left: 0; right: 0; display: none;
+    flex-direction: column; align-items: stretch; gap: 0;
+    background: var(--white); border-bottom: 1px solid var(--line);
+    padding: .5rem 1.25rem 1.25rem; max-height: calc(100dvh - var(--header-h)); overflow-y: auto;
+    box-shadow: 0 24px 40px -24px rgba(29, 36, 48, .35);
+  }
+  .site-nav--open { display: flex; }
+  .site-nav__link { padding: .95rem 0; border-bottom: 1px solid var(--line); font-size: 1.05rem; }
+  .site-nav__cta { margin-top: 1rem; }
+  .nav-toggle[aria-expanded="true"] .nav-toggle__bar:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .nav-toggle[aria-expanded="true"] .nav-toggle__bar:nth-child(2) { opacity: 0; }
+  .nav-toggle[aria-expanded="true"] .nav-toggle__bar:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+  .hero__inner { grid-template-columns: 1fr; gap: 2.5rem; }
+  .hero__title { font-size: clamp(2.5rem, 12vw, 6rem); }
+  // On a tablet the outreach card lies on its side to use the width.
+  .hero__next { max-width: none; justify-self: stretch; display: grid; grid-template-columns: 240px 1fr; align-items: center; }
+  .hero__next-art { height: 100%; min-height: 220px; }
+  .hero__next-art .hero__seal { width: 190px; height: 190px; }
+  .hero__drop { width: 82px; }
+
+  .services__grid, .give__grid, .why__grid, .steps__list { grid-template-columns: repeat(2, 1fr); }
+  .why__card:first-child { padding-left: 1.5rem; }
+  .countdown { grid-template-columns: 1fr; }
+  .countdown__partner { max-width: none; }
+  .countdown__partner strong { display: inline; }
+  .about__inner, .volunteer__inner, .pledge__inner, .faq__inner, .bank { gap: 2.5rem; }
+}
+
+/* ---------- small tablet: single-column sections ---------- */
+@media (max-width: 820px) {
+  .about__inner, .event__inner, .prepare__inner, .pledge__inner, .faq__inner, .volunteer__inner, .bank { grid-template-columns: 1fr; }
+  .event__flyer { max-width: 440px; }
+  .site-footer__inner { grid-template-columns: 1fr 1fr; }
+  .site-footer__brand { grid-column: 1 / -1; }
+  .cta { align-items: start; }
+}
+
+/* ---------- phone ---------- */
+@media (max-width: 640px) {
+  :root { --header-h: 64px; }
+  .container { width: min(100% - 2rem, 1140px); }
+  .section { padding: 3.25rem 0; }
+
+  .brand { gap: .55rem; }
+  .brand__church { width: 44px; height: 44px; }
+  .brand__divider { height: 32px; }
+  .brand__hhb { height: 36px; }
+
+  .hero { padding-top: 2rem; }
+  .hero__also { font-size: 1.02rem; }
+  .hero__actions .button, .page-hero__actions .button, .cta__actions .button, .event__actions .button, .event__actions a { width: 100%; }
+  .hero__next { grid-template-columns: 1fr; }
+  .hero__next-art { min-height: 0; height: 200px; }
+  .hero__next-art .hero__seal { width: 170px; height: 170px; }
+  .hero__drop { width: 74px; }
+
+  .countdown { padding: 1.25rem; gap: 1rem; }
+  .countdown__grid { justify-content: space-between; gap: .5rem; }
+
+  .services__grid, .give__grid, .why__grid, .steps__list, .volunteer__teams, .about__pillars { grid-template-columns: 1fr; }
+  .why__card, .why__card:first-child { padding: 1.5rem 0; }
+  .why__grid { background: none; }
+  .why__card { border-top: 1px solid rgba(255, 255, 255, .22); background: none; }
+  .why__heading { margin-top: 1rem; }
+  .give__grid { gap: 1.75rem; }
+
+  .event__row, .bank__row { grid-template-columns: 1fr; gap: .15rem; }
+  .pledge__form { padding: 1.25rem; }
+  .field--half { grid-column: 1 / -1; }
+  .choice__option span { padding: .7rem 1rem; }
+  .faq__answer { padding-right: 0; }
+  .thanks__reference-code { font-size: 2.1rem; }
+
+  .site-footer__inner { grid-template-columns: 1fr; gap: 2rem; }
+  .site-footer__bottom { flex-direction: column; }
+  .outreach-card__grid, .gallery { grid-template-columns: 1fr; }
+  .impact__grid { grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+}
+
+/* ---------- dashboard ---------- */
+@media (max-width: 1080px) {
+  .admin { grid-template-columns: minmax(0, 1fr); }
+  .admin__side {
+    position: sticky; top: 0; z-index: 20; height: auto; overflow: visible; min-width: 0;
+    flex-direction: row; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; padding: .75rem 1rem;
+    border-right: 0; border-bottom: 1px solid var(--line);
+  }
+  .admin__side .brand__church { width: 40px; height: 40px; }
+  .admin__side .brand__hhb { height: 32px; }
+  .admin__side .brand__divider { height: 28px; }
+  // The menu becomes one row that scrolls sideways under the logos.
+  .admin__nav { display: flex; flex-wrap: nowrap; gap: .25rem; order: 3; flex: 1 1 100%; min-width: 0; max-width: 100%; overflow-x: auto; padding-bottom: .25rem; scrollbar-width: thin; }
+  .admin__nav-link { white-space: nowrap; flex: none; }
+  .admin__user { margin: 0 0 0 auto; padding: 0; border: 0; display: flex; align-items: center; gap: .75rem; }
+  .admin__user-role, .admin__site-link { display: none; }
+  .admin__logout { margin: 0; }
+  .admin-form { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 640px) {
+  .admin__main { padding: 1rem; }
+  .admin__user-name { display: none; }
+  .admin-head__title { font-size: 2rem; }
+  .admin-card { padding: 1.1rem; }
+  .admin-stats { grid-template-columns: 1fr 1fr; gap: .75rem; }
+  .admin-stats__value { font-size: 2.2rem; }
+  .admin-form { grid-template-columns: 1fr; }
+  .admin-form .field--half { grid-column: 1 / -1; }
+  .admin-form--inline .field, .admin-filters .field { flex: 1 1 100%; }
+  .admin-form--inline > .admin-button, .admin-filters > .admin-button { width: 100%; }
+  .admin-bars__row { grid-template-columns: 5.5rem 1fr 2rem; }
+  .admin-table { font-size: .88rem; }
+  .admin-table th, .admin-table td { padding: .7rem .75rem; }
+  .checkin__actions > form { flex: 1 1 calc(50% - .35rem); }
+  .checkin__actions .admin-button { width: 100%; }
+  .admin-login__card { padding: 1.5rem; }
+}

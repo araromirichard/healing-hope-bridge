@@ -131,17 +131,6 @@
   &__actions .admin-button { padding: .8rem 1rem; font-size: .9rem; }
 }
 
-@media (max-width: 860px) {
-  .admin { grid-template-columns: 1fr; }
-  .admin__side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 1rem; }
-  .admin__nav { display: flex; flex-wrap: wrap; gap: .25rem; order: 3; width: 100%; }
-  .admin__user { margin: 0 0 0 auto; padding: 0; border: 0; grid-auto-flow: column; align-items: center; gap: .75rem; }
-  .admin__user-role, .admin__site-link { display: none; }
-  .admin__logout { margin: 0; }
-  .admin-form { grid-template-columns: 1fr; }
-  .admin-form .field--half { grid-column: 1 / -1; }
-}
-
 .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 1.5rem; }
 .admin-table__wrap--gap { margin: 1.25rem 0 1.5rem; }
 .checkin__walkin { margin-top: 1.5rem; }

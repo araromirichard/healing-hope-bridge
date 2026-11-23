@@ -113,11 +113,6 @@
   &:hover { background: var(--charcoal); color: var(--white); }
 }
 
-@media (max-width: 760px) {
-  .bank { grid-template-columns: 1fr; }
-  .bank__row { grid-template-columns: 1fr; gap: .1rem; }
-}
-
 /* ---------- form extras ---------- */
 textarea.field__input { resize: vertical; min-height: 4.5rem; }
 .field__hint { font-size: .85rem; color: var(--muted); margin-top: .4rem; }
