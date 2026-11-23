@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Healing & Hope Bridge: Site Outline</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --red:#c8141f; --charcoal:#3f4144; --ink:#1d2430; --muted:#5b6472; --navy:#0b4a99; --teal:#0a7374; --teal-soft:#e2f3f1; --sky:#e3edf5; --soft:#f3f7fa; --line:#d8e1e9; }
+  @page { size: A4; margin: 16mm 15mm 17mm; @bottom-left { content: "Healing & Hope Bridge · Site outline"; font: 500 7.5pt "Plus Jakarta Sans", sans-serif; color: #8791a0; } @bottom-right { content: counter(page); font: 600 8pt "Plus Jakarta Sans", sans-serif; color: #8791a0; } }
+  @page :first { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font: 400 9.2pt/1.5 "Plus Jakarta Sans", sans-serif; color: var(--ink); }
+  h1, h2, h3, p, ul, figure { margin: 0; }
+  h1, h2, .cover__title { font-family: "Barlow Condensed", sans-serif; text-transform: uppercase; font-weight: 700; color: var(--charcoal); line-height: 1; }
+
+  .cover { height: 297mm; padding: 22mm 20mm; background: linear-gradient(180deg, #cfe0ee, var(--sky) 45%, var(--soft)); display: flex; flex-direction: column; break-after: page; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand__church { width: 64px; height: 64px; border-radius: 50%; background: #1c96e8; overflow: hidden; }
+  .brand__church img { width: 100%; height: 100%; }
+  .brand__divider { width: 1px; height: 46px; background: #a9b8c6; }
+  .brand__hhb { height: 56px; }
+  .cover__body { margin-top: auto; }
+  .cover__kicker { font: 700 9pt "Plus Jakarta Sans"; letter-spacing: .16em; text-transform: uppercase; color: var(--red); }
+  .cover__title { font-size: 62pt; font-weight: 800; line-height: .9; margin: 10px 0 16px; }
+  .cover__title span { color: var(--red); }
+  .cover__sub { font-size: 13pt; font-weight: 600; color: var(--charcoal); max-width: 125mm; }
+  .cover__meta { margin-top: 24mm; display: flex; gap: 12mm; font-size: 8.5pt; }
+  .cover__meta b { display: block; font-size: 7pt; letter-spacing: .14em; text-transform: uppercase; color: var(--navy); }
+
+  .part { break-before: page; }
+  .part__label { font: 700 8pt "Plus Jakarta Sans"; letter-spacing: .16em; text-transform: uppercase; color: var(--red); }
+  h1 { font-size: 30pt; margin: 4px 0 5mm; padding-bottom: 4mm; border-bottom: 2.5px solid var(--charcoal); }
+  h2 { font-size: 14.5pt; margin: 6mm 0 2.2mm; break-after: avoid; }
+  h3 { font: 700 10pt "Plus Jakarta Sans"; color: var(--charcoal); margin: 0 0 1mm; }
+  p + p { margin-top: 2mm; }
+  ul { padding-left: 4.5mm; }
+  li { margin: .6mm 0; }
+  li::marker { color: var(--red); }
+  .lead { font-size: 11pt; color: var(--muted); max-width: 155mm; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .cols--3 { grid-template-columns: repeat(3, 1fr); gap: 5mm; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 4mm; break-inside: avoid; }
+  .card--tint { background: var(--soft); }
+  .card--teal { background: var(--teal-soft); border-color: transparent; }
+  .note { background: #fff5f5; border-left: 3px solid var(--red); padding: 3mm 4mm; margin-top: 4mm; font-size: 8.8pt; break-inside: avoid; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 8.4pt; margin-top: 2mm; }
+  th { text-align: left; font: 700 7pt "Plus Jakarta Sans"; letter-spacing: .1em; text-transform: uppercase; color: var(--navy); border-bottom: 1.5px solid var(--charcoal); padding: 1.8mm 2mm 1.8mm 0; }
+  td { vertical-align: top; padding: 1.5mm 2mm 1.5mm 0; border-bottom: 1px solid var(--line); }
+  tr { break-inside: avoid; }
+  td:first-child { font-weight: 700; color: var(--charcoal); white-space: nowrap; }
+  code { font: 500 8pt ui-monospace, Menlo, monospace; background: var(--soft); padding: 0 1mm; border-radius: 3px; }
+  .yes { color: #14693a; font-weight: 700; }
+  .no { color: #a0a8b3; }
+
+  .shot { break-inside: avoid; margin-top: 3mm; }
+  .shot img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 6px; }
+  .shot figcaption { font-size: 7.8pt; color: var(--muted); margin-top: 1.5mm; }
+  .shot figcaption b { color: var(--charcoal); }
+  .shot--crop { --h: 70mm; }
+  .shot--crop .frame { height: var(--h); overflow: hidden; border: 1px solid var(--line); border-radius: 6px; }
+  .shot--crop .frame img { border: 0; border-radius: 0; }
+  .phones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; }
+  .phones .frame { height: 84mm; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="brand">
+    <span class="brand__church"><img src="../public/church-logo.png" alt=""></span>
+    <span class="brand__divider"></span>
+    <img class="brand__hhb" src="../public/hhb-logo.png" alt="Healing & Hope Bridge">
+  </div>
+  <div class="cover__body">
+    <p class="cover__kicker">Website · What has been built</p>
+    <p class="cover__title">Client side<br>&amp; <span>back office</span></p>
+    <p class="cover__sub">An outline of the Healing &amp; Hope Bridge website as it stands: what visitors see and can do, and what the outreach team can do behind it.</p>
+    <div class="cover__meta">
+      <div><b>Date</b>23 November 2026</div>
+      <div><b>Status</b>Built and tested locally, not yet live</div>
+      <div><b>Languages</b>English and French</div>
+      <div><b>Next outreach</b>19 December 2026</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ AT A GLANCE ============ -->
+<section class="part">
+  <p class="part__label">Overview</p>
+  <h1>At a glance</h1>
+  <p class="lead">One website with two sides. The public side tells the community what Healing &amp; Hope Bridge does and lets people take part. The back office is where the outreach team sees who is coming, runs the day, and keeps the site up to date without a developer.</p>
+
+  <div class="cols" style="margin-top:6mm">
+    <div class="card card--tint">
+      <h3>Client side (the public website)</h3>
+      <ul>
+        <li>13 pages, in English and French</li>
+        <li>Programme first, with the next outreach featured and a live countdown</li>
+        <li>One sign-up form for blood donors, volunteers and gifts of food, clothes or cash</li>
+        <li>Works on phone, tablet and desktop</li>
+        <li>Photos section that fills in after each outreach</li>
+      </ul>
+    </div>
+    <div class="card card--teal">
+      <h3>Back office (the team dashboard)</h3>
+      <ul>
+        <li>13 screens behind a team sign-in, with three roles</li>
+        <li>Live numbers for each outreach</li>
+        <li>Check-in and walk-ins on the day, built for phones</li>
+        <li>People, volunteers and gifts, with search and CSV export</li>
+        <li>Outreaches, services, photos, settings and logins managed by the team</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>How the two sides connect</h2>
+  <table>
+    <tr><th style="width:34%">A visitor…</th><th style="width:33%">…which the site records as</th><th>The team then…</th></tr>
+    <tr><td>Pledges to give blood</td><td>A person, linked to the outreach, with a reference code</td><td>Sees them on the dashboard, checks them in, records donated or deferred</td></tr>
+    <tr><td>Signs up to volunteer</td><td>A standing volunteer, kept across outreaches</td><td>Assigns a team, marks who served, invites them to the next outreach</td></tr>
+    <tr><td>Pledges food, clothes or cash</td><td>A gift with status “pledged”</td><td>Marks it received, or records gifts brought on the day</td></tr>
+    <tr><td>Sends a message or partner enquiry</td><td>An enquiry marked “new”</td><td>Replies and marks it handled</td></tr>
+    <tr><td>Asks to stay in touch</td><td>A contact with consent</td><td>Sees the list when announcing the next outreach</td></tr>
+    <tr><td>Reads an outreach page</td><td>Nothing: no sign-up needed for health checks or counselling</td><td>Edits that page’s details, services, results and photos</td></tr>
+  </table>
+
+  <h2>Built with</h2>
+  <p>Next.js (one application for both sides), PostgreSQL database, TypeScript. Code is in a private GitHub repository, <code>araromirichard/healing-hope-bridge</code>, with each feature on its own branch. 55 automated tests cover validation, languages, roles, exports and photo handling.</p>
+
+  <div class="note"><b>About the screenshots.</b> Names, phone numbers and enquiries shown in the back-office screens are fictional sample data added for this document and removed afterwards. Contact details and bank details are empty because the church has not supplied them yet.</div>
+</section>
+
+<!-- ============ CLIENT SIDE ============ -->
+<section class="part">
+  <p class="part__label">Part 1</p>
+  <h1>Client side</h1>
+  <p class="lead">What a member of the community sees. Every page is available in English and French, and adapts to phone, tablet and desktop.</p>
+
+  <h2>Pages</h2>
+  <table>
+    <tr><th style="width:24%">Page</th><th>What it is for</th></tr>
+    <tr><td>Home</td><td>The programme, the next outreach with countdown, what we do, steps on the day, who can give blood, ways to give, volunteering, photos, sign-up form and questions.</td></tr>
+    <tr><td>About</td><td>What Healing &amp; Hope Bridge is and who it is for.</td></tr>
+    <tr><td>What we do</td><td>The four standing areas: health checks, blood donation, counselling, welfare support. Lists the services at the next outreach.</td></tr>
+    <tr><td>Outreaches</td><td>Upcoming and past outreaches.</td></tr>
+    <tr><td>An outreach</td><td>Flyer, date, time, venue, partner, services, add to calendar, directions. After the day: results and photo gallery.</td></tr>
+    <tr><td>Ways to give</td><td>Blood, food items, clothes, cash. Bank details for cash gifts once the church has set them, with a copy button.</td></tr>
+    <tr><td>Volunteer</td><td>The teams and how volunteering works.</td></tr>
+    <tr><td>Get involved</td><td>The sign-up form.</td></tr>
+    <tr><td>Thank you</td><td>Confirmation with the person’s reference code and next steps for what they chose.</td></tr>
+    <tr><td>Impact</td><td>Figures added up across all outreaches.</td></tr>
+    <tr><td>Contact, Partner with us</td><td>Message forms that reach the dashboard.</td></tr>
+    <tr><td>Stay in touch</td><td>Leave a phone number or email to hear about the next outreach.</td></tr>
+    <tr><td>Privacy</td><td>What is collected and why.</td></tr>
+  </table>
+
+  <h2>Home page</h2>
+  <div class="pair">
+    <figure class="shot"><img src="outline/pub-home.png" alt=""><figcaption><b>English.</b> Both logos, the programme headline, the next outreach card, and the countdown.</figcaption></figure>
+    <figure class="shot"><img src="outline/pub-home-fr.png" alt=""><figcaption><b>French.</b> Same page after choosing FR on the globe switch. The choice is remembered.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2 style="break-before:page; margin-top:0">Sections of the home page</h2>
+  <div class="pair">
+    <figure class="shot"><img src="outline/pub-what.png" alt=""><figcaption><b>What we do.</b> The four standing areas of the programme. The team can edit these.</figcaption></figure>
+    <figure class="shot"><img src="outline/pub-steps.png" alt=""><figcaption><b>What to expect.</b> A timeline of the day. Markers and line animate in as the visitor scrolls to it.</figcaption></figure>
+  </div>
+  <div class="pair">
+    <figure class="shot"><img src="outline/pub-give.png" alt=""><figcaption><b>Ways to give.</b> Each option leads to the sign-up form with that choice already ticked.</figcaption></figure>
+    <figure class="shot"><img src="outline/pub-volunteer.png" alt=""><figcaption><b>Be a volunteer.</b> The teams people can join.</figcaption></figure>
+  </div>
+  <div class="pair">
+    <figure class="shot"><img src="outline/pub-photos.png" alt=""><figcaption><b>Photos.</b> Before an outreach it says to watch this space. After it, the latest three photos uploaded by the team appear here automatically.</figcaption></figure>
+    <figure class="shot shot--crop" style="--h:52mm"><div class="frame"><img src="outline/pub-outreach.png" alt=""></div><figcaption><b>An outreach page.</b> Flyer, date, time, venue, partner, calendar download and directions, followed by the services on the day.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2 style="break-before:page; margin-top:0">Signing up</h2>
+  <div class="pair">
+    <figure class="shot shot--crop" style="--h:104mm"><div class="frame"><img src="outline/pub-form.png" alt=""></div><figcaption><b>Get involved.</b> One form. Ticking a choice reveals only the questions for it, such as blood group or preferred team.</figcaption></figure>
+    <div>
+      <div class="card card--tint">
+        <h3>What the form does</h3>
+        <ul>
+          <li>Accepts any mix of: donate blood, volunteer, give food, clothes or cash</li>
+          <li>Checks the phone number is a valid Nigerian number</li>
+          <li>Requires consent; contact about future outreaches is a separate, optional tick</li>
+          <li>Keeps one record per phone number, so signing up twice updates rather than duplicates</li>
+          <li>Gives a reference code such as HHB-4F7KQ2</li>
+          <li>Blocks spam with a hidden field and a limit on repeated attempts</li>
+          <li>Shows errors beside each field, in the visitor’s language</li>
+        </ul>
+      </div>
+      <figure class="shot"><img src="outline/pub-givepage.png" alt=""><figcaption><b>Cash giving.</b> Shows “coming soon” until the church’s account details are entered in Settings. No card details are ever collected.</figcaption></figure>
+    </div>
+  </div>
+
+  <h2>On a phone</h2>
+  <div class="phones">
+    <figure class="shot shot--crop"><div class="frame"><img src="outline/pub-mobile-home.png" alt=""></div><figcaption><b>Home.</b></figcaption></figure>
+    <figure class="shot shot--crop"><div class="frame"><img src="outline/pub-mobile-menu.png" alt=""></div><figcaption><b>Menu,</b> with the language switch inside it.</figcaption></figure>
+    <figure class="shot shot--crop"><div class="frame"><img src="outline/pub-mobile-steps.png" alt=""></div><figcaption><b>Steps</b> become a vertical timeline.</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============ BACK OFFICE ============ -->
+<section class="part">
+  <p class="part__label">Part 2</p>
+  <h1>Back office</h1>
+  <p class="lead">The team dashboard, at <code>/admin</code>. Each person has their own login, and what they can see depends on their role. The dashboard is in English.</p>
+
+  <h2>Roles</h2>
+  <table>
+    <tr><th style="width:34%">Can do</th><th style="width:22%">Desk</th><th style="width:22%">Coordinator</th><th>Owner</th></tr>
+    <tr><td>See dashboard numbers</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+    <tr><td>Check people in, add walk-ins</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+    <tr><td>See and export people</td><td class="no">No</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+    <tr><td>Volunteers, gifts, enquiries</td><td class="no">No</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+    <tr><td>Edit outreaches, services, results, photos</td><td class="no">No</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+    <tr><td>Settings and bank details</td><td class="no">No</td><td class="no">No</td><td class="yes">Yes</td></tr>
+    <tr><td>Team logins, activity log</td><td class="no">No</td><td class="no">No</td><td class="yes">Yes</td></tr>
+    <tr><td>Delete a person, anonymise an outreach</td><td class="no">No</td><td class="no">No</td><td class="yes">Yes</td></tr>
+  </table>
+
+  <h2>Dashboard</h2>
+  <figure class="shot shot--crop" style="--h:100mm; width:88%"><div class="frame"><img src="outline/adm-dashboard.png" alt=""></div><figcaption><b>Dashboard.</b> For the chosen outreach: donors pledged, first-timers, volunteers, check-ins, donors by blood group, volunteers by team, gifts, and sign-ups per day. Programme totals are below.</figcaption></figure>
+</section>
+
+<section>
+  <h2 style="break-before:page; margin-top:0">On the day</h2>
+  <div style="display:grid; grid-template-columns: 2.1fr 1fr; gap:5mm">
+    <figure class="shot shot--crop" style="--h:104mm"><div class="frame"><img src="outline/adm-checkin.png" alt=""></div><figcaption><b>Check-in.</b> Search by name, phone or reference. One tap to check in, then donated, deferred or no-show. Volunteers are marked as served.</figcaption></figure>
+    <figure class="shot shot--crop" style="--h:104mm"><div class="frame"><img src="outline/adm-checkin-mobile.png" alt=""></div><figcaption><b>On a phone,</b> for the registration desk.</figcaption></figure>
+  </div>
+  <p style="margin-top:3mm">Below the list is an <b>Add a walk-in</b> form for people who arrive without signing up. The desk confirms the person agreed to their details being kept.</p>
+
+  <h2>People</h2>
+  <figure class="shot shot--crop" style="--h:92mm"><div class="frame"><img src="outline/adm-people.png" alt=""></div><figcaption><b>People.</b> Search and filter by outreach, role and donor status. <b>Download CSV</b> exports the filtered list; every export is logged.</figcaption></figure>
+</section>
+
+<section>
+  <h2 style="break-before:page; margin-top:0">Volunteers and gifts</h2>
+  <figure class="shot shot--crop" style="--h:62mm"><div class="frame"><img src="outline/adm-volunteers.png" alt=""></div><figcaption><b>Volunteers.</b> Assign each to a team. Standing volunteers who agreed to future contact can be added to a new outreach in one click.</figcaption></figure>
+  <figure class="shot shot--crop" style="--h:64mm"><div class="frame"><img src="outline/adm-gifts.png" alt=""></div><figcaption><b>Gifts.</b> Food, clothes and cash pledges. Mark each received, or record a gift brought in without a pledge.</figcaption></figure>
+
+  <h2>Enquiries</h2>
+  <figure class="shot shot--crop" style="--h:46mm"><div class="frame"><img src="outline/adm-enquiries.png" alt=""></div><figcaption><b>Enquiries.</b> Contact and partner messages from the site, and the list of people who asked to stay in touch.</figcaption></figure>
+</section>
+
+<section>
+  <h2 style="break-before:page; margin-top:0">Keeping the site up to date</h2>
+  <figure class="shot shot--crop" style="--h:38mm"><div class="frame"><img src="outline/adm-outreaches.png" alt=""></div><figcaption><b>Outreaches.</b> Create the next one as a draft, publish when ready. The soonest published outreach is featured on the home page automatically.</figcaption></figure>
+  <div class="pair">
+    <figure class="shot shot--crop" style="--h:62mm"><div class="frame"><img src="outline/adm-outreach-edit.png" alt=""></div><figcaption><b>Edit an outreach.</b> Details, services, eligibility, questions, a French version, reminder and thank-you messages.</figcaption></figure>
+    <figure class="shot shot--crop" style="--h:62mm"><div class="frame"><img src="outline/adm-programme.png" alt=""></div><figcaption><b>Programme.</b> The “What we do” areas and the volunteer teams, each with an optional French version.</figcaption></figure>
+  </div>
+
+  <h2>Results and photos</h2>
+  <figure class="shot shot--crop" style="--h:62mm; width:82%"><div class="frame"><img src="outline/adm-results.png" alt=""></div><figcaption><b>Photos.</b> Choose several from a phone or computer. Each is resized, compressed, and stripped of location details. Headline figures for the Impact page are entered on the same screen.</figcaption></figure>
+</section>
+
+<section>
+  <h2 style="break-before:page; margin-top:0">Owner screens</h2>
+  <div class="pair">
+    <figure class="shot shot--crop" style="--h:84mm"><div class="frame"><img src="outline/adm-settings.png" alt=""></div><figcaption><b>Settings.</b> Contact details, social links, the church’s bank account for cash gifts, and most-needed items.</figcaption></figure>
+    <figure class="shot shot--crop" style="--h:84mm"><div class="frame"><img src="outline/adm-users.png" alt=""></div><figcaption><b>Team logins.</b> Add a login, set a role, reset a password, deactivate. One active Owner is always kept.</figcaption></figure>
+  </div>
+  <div class="pair">
+    <figure class="shot"><img src="outline/adm-audit.png" alt=""><figcaption><b>Activity log.</b> Who signed in, exported, edited or removed something, and the messages recorded.</figcaption></figure>
+    <figure class="shot"><img src="outline/adm-login.png" alt=""><figcaption><b>Team sign-in.</b> Repeated wrong attempts are slowed down and logged.</figcaption></figure>
+  </div>
+</section>
+
+<!-- ============ BEHIND THE SCENES ============ -->
+<section class="part">
+  <p class="part__label">Part 3</p>
+  <h1>Behind both sides</h1>
+
+  <div class="cols cols--3">
+    <div class="card"><h3>People’s details</h3><ul><li>Consent required and time-stamped</li><li>No record of who attends a health check or counselling</li><li>No clinical notes, no card details</li><li>Owners can delete a person on request</li></ul></div>
+    <div class="card"><h3>Languages</h3><ul><li>English by default, French by switch</li><li>Fixed text translated in full</li><li>Team content has optional French fields</li><li>Untranslated content falls back to English</li></ul></div>
+    <div class="card"><h3>Safety</h3><ul><li>Every dashboard page and action checks the login and role</li><li>Uploads accepted by content, not file name</li><li>Exports guarded against spreadsheet formulas</li><li>Sign-ins, exports and deletions are logged</li></ul></div>
+  </div>
+
+  <h2>Not connected yet</h2>
+  <table>
+    <tr><th style="width:26%">Item</th><th>Where it stands</th><th style="width:30%">What it needs</th></tr>
+    <tr><td>Going live</td><td>Runs on a development computer only.</td><td>Hosting, a database and a domain name.</td></tr>
+    <tr><td>Messages to people</td><td>Confirmations, reminders and thank-yous are recorded but not sent.</td><td>A choice of SMS, WhatsApp or email provider.</td></tr>
+    <tr><td>Contact and bank details</td><td>Empty. Cash giving shows “coming soon”.</td><td>The church’s details, entered in Settings.</td></tr>
+    <tr><td>Flyer upload</td><td>A flyer is set by link. Gallery photos do upload.</td><td>A small addition if wanted.</td></tr>
+    <tr><td>Online card payment</td><td>Not built.</td><td>The church’s decision.</td></tr>
+    <tr><td>“Request support” form</td><td>Not built.</td><td>The church’s decision.</td></tr>
+  </table>
+
+  <h2>To review before launch</h2>
+  <div class="cols">
+    <ul>
+      <li>French wording, by a French speaker</li>
+      <li>Service descriptions, donor eligibility and FAQ, by the medical partners</li>
+      <li>Privacy notice, by the church</li>
+    </ul>
+    <ul>
+      <li>“Outreach” wording: the logo says “A Mega Medical Outreach”, the site says “community welfare outreach”</li>
+      <li>Volunteer team names and the suggested food items</li>
+      <li>Whether services are free, so the site can say so</li>
+    </ul>
+  </div>
+</section>
+
+</body>
+</html>
