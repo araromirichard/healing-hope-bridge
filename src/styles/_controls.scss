@@ -1,0 +1,97 @@
+// Form controls: one height, one baseline.
+//
+// Text fields, selects and the buttons beside them share a single height, so a
+// row of controls always lines up top and bottom. Selects get their own arrow
+// with proper spacing instead of the browser's, which hugs the edge.
+
+$chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6' fill='none' stroke='%233f4144' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+/* ---------- selects, everywhere ---------- */
+select.field__input {
+  appearance: none; -webkit-appearance: none;
+  background-image: $chevron; background-repeat: no-repeat; background-position: right 1rem center; background-size: 1rem;
+  padding-right: 2.75rem; cursor: pointer; text-overflow: ellipsis;
+}
+
+/* ---------- tick boxes line up with the fields above them ---------- */
+.field__check input { margin: .2rem 0 0; }
+
+/* ---------- dashboard ---------- */
+.admin, .admin-login {
+  --control-h: 46px;
+}
+
+// Every single-line control in the dashboard is the same height.
+.admin .field__input:not(textarea) { height: var(--control-h); padding-block: 0; line-height: normal; }
+.admin .field__label { margin-bottom: .4rem; line-height: 1.3; }
+
+.admin-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  min-height: 40px; padding: 0 1rem; line-height: 1; font-size: .88rem;
+}
+
+// A row of fields with its action button: labels on top, controls on one line,
+// the button exactly as tall as the fields and flush with their bottom edge.
+.admin-filters, .admin-form--inline { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; }
+.admin-filters .field, .admin-form--inline .field { margin: 0; }
+.admin-filters .field__input, .admin-form--inline .field__input { height: var(--control-h); padding-inline: .9rem; font-size: 1rem; }
+.admin-filters select.field__input, .admin-form--inline select.field__input { padding-right: 2.6rem; }
+.admin-filters .field__label, .admin-form--inline .field__label { font-size: .82rem; }
+.admin-filters .admin-button, .admin-form--inline .admin-button { height: var(--control-h); min-height: var(--control-h); padding-inline: 1.25rem; font-size: .92rem; flex: none; }
+
+// The page header: title on the left, its picker on the right, sharing a baseline at the bottom.
+.admin-head { align-items: flex-end; }
+.admin-head .admin-form--inline { flex-wrap: nowrap; }
+.admin-head .admin-form--inline .field { flex: 0 1 340px; min-width: 0; }
+.admin-head__actions { align-items: center; }
+// Filter tabs under a heading keep clear of the card below.
+p.admin-head__actions { margin-bottom: 1.25rem; }
+.admin-head > .admin-button { height: var(--control-h); }
+
+// Inside table cells and cards the same rule holds at a slightly smaller size.
+.admin-table .admin-form--inline { --control-h: 40px; flex-wrap: nowrap; gap: .5rem; }
+.admin-table .admin-form--inline .field__input { min-width: 11rem; font-size: .92rem; }
+.admin-table td { vertical-align: middle; }
+.admin-table .admin-button { min-height: 36px; }
+
+// Stacked forms: the action row lines up with the fields' left edge.
+.admin-form__actions { align-items: center; gap: .75rem; margin-top: .25rem; }
+.admin-form__actions .admin-button { height: var(--control-h); min-height: var(--control-h); padding-inline: 1.4rem; }
+
+// Check-in: every action on a person is the same size, in one row.
+.checkin__actions { align-items: stretch; gap: .5rem; }
+.checkin__actions .admin-button { height: 44px; min-height: 44px; padding-inline: 1.1rem; }
+
+// Photo captions: caption, position and buttons share the control height.
+.uploader__caption { --control-h: 40px; align-items: center; }
+.uploader__caption .field__input { height: var(--control-h); }
+
+@media (max-width: 640px) {
+  .admin-head .admin-form--inline { flex-wrap: wrap; }
+  .admin-head .admin-form--inline .field { flex: 1 1 100%; }
+  .admin-table .admin-form--inline { flex-wrap: wrap; }
+}
+
+// On a phone the header's picker takes the full width, like the rows below it.
+@media (max-width: 640px) {
+  .admin-head > * { flex: 1 1 100%; }
+  .admin-head > .admin-button { width: 100%; }
+}
+
+// Rows that repeat (headline figures) use fixed columns, so every row's fields
+// and buttons sit directly under the row above.
+.stat-row { display: grid; grid-template-columns: minmax(0, 1fr) 10rem 7rem 12.5rem; align-items: end; gap: .75rem; }
+// Each field takes its own column (dashboard forms otherwise give a field the full width).
+.admin-form.stat-row .field { grid-column: auto; }
+.stat-row__actions { display: flex; gap: .5rem; }
+.stat-row__actions .admin-button { flex: 1; }
+@media (max-width: 640px) {
+  .stat-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .admin-form.stat-row > .field:first-of-type, .stat-row__actions { grid-column: 1 / -1; }
+}
+
+// The outreach filter needs room for a full outreach name.
+.admin-filters .field:first-child { flex: 0 1 290px; }
+
+// A notice above a card or table keeps its distance.
+.admin__main > .notice { margin-bottom: 1.25rem; }
