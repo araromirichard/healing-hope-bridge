@@ -9,5 +9,4 @@ export const NAV_LINKS = [
   { href: "/outreaches", label: "Outreaches" },
   { href: "/give", label: "Ways to give" },
   { href: "/volunteer", label: "Volunteer" },
-  { href: "/impact", label: "Impact" },
 ] as const;
