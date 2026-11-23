@@ -5,6 +5,7 @@ import { type OutreachWithServices, type TitledText, titledList } from "@/lib/ou
 import type { Settings } from "@/lib/settings";
 import { hasBankDetails } from "@/lib/settings";
 import { Icon } from "./Icon";
+import { Reveal } from "./Reveal";
 
 /** "What we do": the standing areas of the programme. */
 export function AreasGrid({ areas }: { areas: ProgrammeArea[] }) {
@@ -12,7 +13,7 @@ export function AreasGrid({ areas }: { areas: ProgrammeArea[] }) {
     <div className="services__grid">
       {areas.map((area) => (
         <article className="services__card" key={area.id}>
-          <Icon className="services__icon" name={area.icon} />
+          <Icon className={`services__icon services__icon--${area.icon}`} name={area.icon} />
           <h3 className="services__heading">{area.name}</h3>
           <p className="services__text">{area.description}</p>
         </article>
@@ -28,7 +29,7 @@ export function ServicesGrid({ outreach }: { outreach: OutreachWithServices }) {
     <div className="services__grid">
       {outreach.services.map((service) => (
         <article className="services__card" key={service.id}>
-          <Icon className="services__icon" name={service.programmeArea?.icon ?? "plus"} />
+          <Icon className={`services__icon services__icon--${service.programmeArea?.icon ?? "plus"}`} name={service.programmeArea?.icon ?? "plus"} />
           <h3 className="services__heading">{service.name}</h3>
           <p className="services__text">{service.description}</p>
           {(service.audience || service.provider) && (
@@ -140,23 +141,29 @@ export function Reasons({ items, title = "Someone’s tomorrow may depend on wha
   );
 }
 
-export function Steps({ items }: { items: TitledText[] }) {
+/** A numbered journey: a marker for each step, joined by a line. */
+export function Steps({ items, eyebrow = "On the day", title = "What to expect, step by step." }: { items: TitledText[]; eyebrow?: string; title?: string }) {
   if (items.length === 0) return null;
   return (
-    <section className="section steps">
+    <Reveal className="section steps">
       <div className="container">
-        <p className="eyebrow">On the day</p>
-        <h2 className="section__title">What to expect, step by step.</h2>
+        <p className="eyebrow">{eyebrow}</p>
+        <h2 className="section__title">{title}</h2>
         <ol className="steps__list">
-          {items.map((item) => (
+          {items.map((item, i) => (
             <li className="steps__item" key={item.title}>
-              <h3 className="steps__heading">{item.title}</h3>
-              <p className="steps__text">{item.text}</p>
+              <span className="steps__marker" aria-hidden="true">
+                <span className="steps__number">{i + 1}</span>
+              </span>
+              <div className="steps__body">
+                <h3 className="steps__heading">{item.title}</h3>
+                <p className="steps__text">{item.text}</p>
+              </div>
             </li>
           ))}
         </ol>
       </div>
-    </section>
+    </Reveal>
   );
 }
 

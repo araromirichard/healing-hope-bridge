@@ -1,0 +1,88 @@
+// The numbered journey: one marker per step, joined by a line that fills in
+// from teal to blue as the section is scrolled to. Side by side on desktop, a vertical
+// timeline on tablet and phone. Works for any number of steps.
+
+$ease: cubic-bezier(.22, .61, .36, 1);
+$rail: #cfd9e2;
+$marker: 60px;
+
+.steps { background: var(--sky-soft); }
+
+.steps__list { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1.5rem; margin-top: 3.5rem; }
+
+.steps__item { display: flex; flex-direction: column; min-width: 0; }
+@for $i from 1 through 8 {
+  .steps__item:nth-child(#{$i}) { --n: #{$i - 1}; }
+}
+
+/* ---------- marker and connecting line ---------- */
+.steps__marker { display: flex; align-items: center; margin-bottom: 1.25rem; }
+.steps__number {
+  flex: none; width: $marker; height: $marker; border-radius: 50%; display: grid; place-items: center;
+  background: var(--white); border: 2px solid var(--teal); color: var(--teal-deep);
+  font-family: var(--font-display); font-weight: 800; font-size: 1.75rem; line-height: 1;
+  box-shadow: 0 0 0 6px var(--sky-soft); // keeps the line from touching the ring
+  transition: background-color .3s $ease, color .3s $ease, transform .5s $ease;
+}
+// The line runs from this marker to the next one, across the gap between columns.
+.steps__marker::after {
+  content: ""; flex: 1; height: 2px; margin: 0 -.9rem 0 .6rem; border-radius: 2px;
+  background: linear-gradient(90deg, var(--teal), var(--blue)) left / 100% 100% no-repeat, $rail;
+}
+.steps__item:last-child .steps__marker::after { display: none; }
+// The last step is the destination, so its marker is filled.
+.steps__item:last-child .steps__number { background: var(--brand-blue); border-color: var(--brand-blue); color: var(--white); }
+
+/* ---------- the step itself ---------- */
+.steps__body {
+  flex: 1; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 1.5rem 1.4rem 1.6rem;
+  transition: transform .4s $ease, box-shadow .4s $ease, border-color .4s $ease;
+}
+.steps__heading { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: 1.55rem; line-height: 1.05; color: var(--charcoal); }
+.steps__text { margin-top: .55rem; font-size: .97rem; color: var(--muted); }
+
+.steps__item:hover .steps__body { transform: translateY(-5px); border-color: transparent; box-shadow: 0 22px 40px -24px rgba(29, 36, 48, .4); }
+.steps__item:hover .steps__number { background: var(--teal); border-color: var(--teal); color: var(--white); }
+.steps__item:last-child:hover .steps__number { background: var(--brand-blue); border-color: var(--brand-blue); }
+
+/* ---------- arriving: markers pop, line draws, cards rise, one after another ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .steps__item { transition: opacity .7s $ease calc(var(--n, 0) * .16s), transform .7s $ease calc(var(--n, 0) * .16s); }
+  .steps__number { transition: background-color .3s $ease, color .3s $ease, transform .55s $ease calc(var(--n, 0) * .16s); }
+  .steps__marker::after { transition: background-size .7s $ease calc(var(--n, 0) * .16s + .3s); }
+
+  .steps[data-reveal="pending"] {
+    .steps__item { opacity: 0; transform: translateY(26px); }
+    .steps__number { transform: scale(.6); }
+    .steps__marker::after { background-size: 0% 100%, auto; }
+  }
+}
+
+/* ---------- tablet and phone: a vertical timeline ---------- */
+@media (max-width: 900px) {
+  .steps__list { grid-auto-flow: row; gap: 0; margin-top: 2.5rem; }
+  .steps__item { flex-direction: row; gap: 1.1rem; }
+  .steps__marker { flex-direction: column; align-items: center; margin-bottom: 0; }
+  .steps__marker::after {
+    width: 2px; height: auto; min-height: 1.25rem; margin: .6rem 0;
+    background: linear-gradient(180deg, var(--teal), var(--blue)) top / 100% 100% no-repeat, $rail;
+  }
+  .steps__body { margin-bottom: 1.25rem; }
+  .steps__item:last-child .steps__body { margin-bottom: 0; }
+  .steps__item:hover .steps__body { transform: none; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .steps[data-reveal="pending"] .steps__marker::after { background-size: 100% 0%, auto; }
+  }
+}
+
+@media (max-width: 640px) {
+  $marker-small: 48px;
+  .steps__number { width: $marker-small; height: $marker-small; font-size: 1.45rem; box-shadow: 0 0 0 4px var(--sky-soft); }
+  .steps__item { gap: .9rem; }
+  .steps__body { padding: 1.15rem 1.1rem 1.25rem; }
+  .steps__heading { font-size: 1.35rem; }
+}
+
+.steps .eyebrow { color: var(--teal-deep); }

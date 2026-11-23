@@ -61,7 +61,7 @@ body { overflow-x: clip; }
   .hero__next-art .hero__seal { width: 190px; height: 190px; }
   .hero__drop { width: 82px; }
 
-  .services__grid, .give__grid, .why__grid, .steps__list { grid-template-columns: repeat(2, 1fr); }
+  .services__grid, .give__grid, .why__grid { grid-template-columns: repeat(2, 1fr); }
   .why__card:first-child { padding-left: 1.5rem; }
   .countdown { grid-template-columns: 1fr; }
   .countdown__partner { max-width: none; }
@@ -100,7 +100,7 @@ body { overflow-x: clip; }
   .countdown { padding: 1.25rem; gap: 1rem; }
   .countdown__grid { justify-content: space-between; gap: .5rem; }
 
-  .services__grid, .give__grid, .why__grid, .steps__list, .volunteer__teams, .about__pillars { grid-template-columns: 1fr; }
+  .services__grid, .give__grid, .why__grid, .volunteer__teams, .about__pillars { grid-template-columns: 1fr; }
   .why__card, .why__card:first-child { padding: 1.5rem 0; }
   .why__grid { background: none; }
   .why__card { border-top: 1px solid rgba(255, 255, 255, .22); background: none; }
