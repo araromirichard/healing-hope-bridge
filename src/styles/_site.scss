@@ -7,6 +7,11 @@
   --muted: #5b6472;
   --navy: #1b3a8f;
   --blue: #1c96e8;
+  // Teal and blue, from the two logos. Red stays for the blood drive and the main buttons.
+  --brand-blue: #0b4a99; // the Healing & Hope Bridge masthead
+  --teal: #0e9a94;
+  --teal-deep: #0a7374;
+  --teal-soft: #e2f3f1;
   --sky: #e3edf5;
   --sky-soft: #f3f7fa;
   --line: #d8e1e9;
@@ -212,21 +217,11 @@ a { color: inherit; }
 .event__sub { font-weight: 500; font-size: .95rem; color: var(--muted); }
 .event__actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
 
-/* ---------- steps ---------- */
-.steps__list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; margin-top: 3rem; counter-reset: step; }
-.steps__item { counter-increment: step; border-top: 3px solid var(--charcoal); padding-top: 1.25rem; }
-.steps__item::before {
-  content: counter(step); font-family: var(--font-display); font-weight: 800;
-  font-size: 3.5rem; line-height: 1; color: var(--red);
-}
-.steps__heading { font-size: 1.1rem; font-weight: 800; color: var(--charcoal); margin: .6rem 0 .35rem; }
-.steps__text { font-size: .95rem; color: var(--muted); }
-
 /* ---------- prepare ---------- */
 .prepare { padding-top: 0; }
 .prepare__inner { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
 .prepare__card { border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(1.75rem, 4vw, 2.75rem); }
-.prepare__card--tint { background: var(--sky); border-color: transparent; }
+.prepare__card--tint { background: var(--teal-soft); border-color: transparent; }
 .prepare__title { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: 2rem; line-height: 1.05; color: var(--charcoal); }
 .prepare__list { margin-top: 1.5rem; display: grid; gap: .8rem; }
 .prepare__list li { position: relative; padding-left: 1.6rem; font-weight: 600; color: var(--charcoal); }
@@ -238,9 +233,9 @@ a { color: inherit; }
 .prepare__note { margin-top: 1.5rem; font-size: .88rem; color: var(--muted); }
 
 /* ---------- quote ---------- */
-.quote { background: var(--navy); color: var(--white); padding: clamp(3.5rem, 8vw, 6rem) 0; text-align: center; }
+.quote { background: linear-gradient(120deg, var(--teal-deep), var(--brand-blue) 70%); color: var(--white); padding: clamp(3.5rem, 8vw, 6rem) 0; text-align: center; }
 .quote__text { font-family: var(--font-wordmark); font-weight: 700; font-size: clamp(1.7rem, 4.2vw, 3rem); line-height: 1.15; max-width: 24ch; margin-inline: auto; text-wrap: balance; }
-.quote__source { margin-top: 1.25rem; font-size: .8rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #a9c4ff; }
+.quote__source { margin-top: 1.25rem; font-size: .8rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #bfe9e4; }
 
 /* ---------- pledge ---------- */
 .pledge__inner { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(2rem, 6vw, 5rem); align-items: start; }
@@ -297,7 +292,10 @@ a { color: inherit; }
 .services__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.25rem; margin-top: 3rem; }
 .services__card { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.5rem 1.25rem 1.75rem; }
 .services__card--muted { background: transparent; border-style: dashed; border-color: #b9c6d2; }
-.services__icon { width: 44px; height: 44px; color: var(--red); }
+.services__icon { width: 44px; height: 44px; color: var(--teal); }
+.services__card:nth-child(even) .services__icon { color: var(--brand-blue); }
+// A blood drop stays red wherever it appears.
+.services__card .services__icon--drop { color: var(--red); }
 .services__card--muted .services__icon { color: var(--muted); }
 .services__heading { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: 1.45rem; line-height: 1.05; color: var(--charcoal); margin: 1.5rem 0 .5rem; }
 .services__text { font-size: .95rem; color: var(--muted); }

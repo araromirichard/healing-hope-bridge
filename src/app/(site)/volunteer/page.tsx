@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHero, TeamsList } from "@/components/sections";
+import { PageHero, Steps, TeamsList } from "@/components/sections";
 import { formatDate } from "@/lib/format";
 import { getNextOutreach, getVolunteerTeams } from "@/lib/outreach";
 
@@ -40,29 +40,16 @@ export default async function VolunteerPage() {
           <TeamsList teams={teams} />
         </div>
       </section>
-      <section className="section section--tint">
-        <div className="container">
-          <p className="eyebrow">How it works</p>
-          <ol className="steps__list">
-            <li className="steps__item">
-              <h3 className="steps__heading">Sign up</h3>
-              <p className="steps__text">Tell us who you are and which team you prefer. It takes a minute.</p>
-            </li>
-            <li className="steps__item">
-              <h3 className="steps__heading">Hear from us</h3>
-              <p className="steps__text">A coordinator confirms your team and what to expect.</p>
-            </li>
-            <li className="steps__item">
-              <h3 className="steps__heading">Serve</h3>
-              <p className="steps__text">Come on the day, check in at the desk and join your team.</p>
-            </li>
-            <li className="steps__item">
-              <h3 className="steps__heading">Stay on</h3>
-              <p className="steps__text">If you wish, we will invite you to the next outreach too.</p>
-            </li>
-          </ol>
-        </div>
-      </section>
+      <Steps
+        eyebrow="How it works"
+        title="From signing up to serving."
+        items={[
+          { title: "Sign up", text: "Tell us who you are and which team you prefer. It takes a minute." },
+          { title: "Hear from us", text: "A coordinator confirms your team and what to expect." },
+          { title: "Serve", text: "Come on the day, check in at the desk and join your team." },
+          { title: "Stay on", text: "If you wish, we will invite you to the next outreach too." },
+        ]}
+      />
     </>
   );
 }
