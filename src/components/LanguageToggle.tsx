@@ -6,8 +6,6 @@ import { setLocale } from "@/app/locale-action";
 import { LOCALES, LOCALE_NAMES, type Locale } from "@/lib/i18n/fill";
 import { useI18n } from "./I18nProvider";
 
-const FADE_MS = 220;
-
 /** Where the reader is: which section is at the top of the screen, and how far through it. */
 function readingPosition() {
   const sections = [...document.querySelectorAll<HTMLElement>("main section")];
@@ -31,8 +29,9 @@ function restoreReadingPosition(position: ReturnType<typeof readingPosition>) {
  * desktop, inside the menu on phone and tablet. The choice is kept in a cookie.
  *
  * Switching is made gentle in three ways: the pill slides at once, the page
- * text cross-fades rather than snapping, and the section being read stays
- * where it was even though French runs longer than English.
+ * dims a little while the words change (it never goes blank), and the
+ * section being read stays where it was even though French runs longer
+ * than English.
  */
 export function LanguageToggle() {
   const { locale, m } = useI18n();
@@ -56,16 +55,15 @@ export function LanguageToggle() {
     setSelected(code); // the pill slides straight away
     position.current = readingPosition();
     document.documentElement.dataset.langSwitching = "";
-    // Never leave the page faded if the request fails.
+    // Never leave the page dimmed if the request fails.
     clearTimeout(failsafe.current);
     failsafe.current = window.setTimeout(() => delete document.documentElement.dataset.langSwitching, 4000);
 
-    window.setTimeout(() => {
-      startTransition(async () => {
-        await setLocale(code);
-        router.refresh();
-      });
-    }, FADE_MS);
+    // The request starts at once; the old text stays on screen until the new text is ready.
+    startTransition(async () => {
+      await setLocale(code);
+      router.refresh();
+    });
   }
 
   return (

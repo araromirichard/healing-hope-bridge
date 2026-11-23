@@ -26,11 +26,12 @@ $option: 2.5rem; // both options are the same width, so the pill can slide
 }
 
 /* ---------- the change of language itself ---------- */
-// The text fades out, changes, and fades back in. The header keeps its
-// logos and the switch steady; only the words move.
-main, .site-footer, .site-nav__link, .site-nav__cta, .lang-toggle__label { transition: opacity .22s ease; }
+// While the new language loads, the page dims slightly and then brightens
+// with the new words in place. It is never hidden, so there is no blank or
+// white moment, however slow the connection.
+main, .site-footer, .site-nav__link, .site-nav__cta, .lang-toggle__label { transition: opacity .35s ease; }
 html[data-lang-switching] {
-  main, .site-footer, .site-nav__link, .site-nav__cta, .lang-toggle__label { opacity: 0; }
+  main, .site-footer, .site-nav__link, .site-nav__cta, .lang-toggle__label { opacity: .55; }
 }
 
 @media (max-width: 1080px) {
