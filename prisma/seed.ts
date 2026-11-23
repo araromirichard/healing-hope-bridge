@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 const db = new PrismaClient();
@@ -7,7 +7,7 @@ const db = new PrismaClient();
 // the team has edited in the dashboard is overwritten.
 async function main() {
   const areas = [
-    { slug: "health-checks", name: "Health checks", icon: "eye", description: "Eye checks, breast examinations and other screenings, brought close to home by health professionals." },
+    { slug: "health-checks", name: "Health checks", icon: "health", description: "Eye checks, breast examinations and other screenings, brought close to home by health professionals." },
     { slug: "blood-donation", name: "Blood donation", icon: "drop", description: "Donation drives with hospital partners, so that blood is there when a patient needs it." },
     { slug: "counselling", name: "Counselling", icon: "chat", description: "A private, listening ear for anyone who needs to talk, with trained counsellors." },
     { slug: "welfare-support", name: "Welfare support", icon: "bag", description: "Food items and clothing, given by those who can, shared with families who need them." },
@@ -112,6 +112,89 @@ async function main() {
         },
       },
     });
+  }
+
+  // Health checks use the stethoscope; the eye was the first draft.
+  await db.programmeArea.updateMany({ where: { slug: "health-checks", icon: "eye" }, data: { icon: "health" } });
+
+  // French versions of the seeded content. Only fills what has no French yet,
+  // so anything the team has translated in the dashboard is left alone.
+  const areasFr: Record<string, { name: string; description: string }> = {
+    "health-checks": { name: "Bilans de santé", description: "Examens de la vue, examens des seins et autres dépistages, assurés près de chez vous par des professionnels de santé." },
+    "blood-donation": { name: "Don de sang", description: "Des collectes avec des hôpitaux partenaires, pour que le sang soit disponible quand un patient en a besoin." },
+    counselling: { name: "Écoute et accompagnement", description: "Une écoute attentive et confidentielle pour toute personne qui a besoin de parler, avec des conseillers formés." },
+    "welfare-support": { name: "Aide sociale", description: "Des vivres et des vêtements, offerts par ceux qui le peuvent, partagés avec les familles qui en ont besoin." },
+  };
+  for (const [areaSlug, fr] of Object.entries(areasFr)) {
+    await db.programmeArea.updateMany({ where: { slug: areaSlug, fr: { equals: Prisma.DbNull } }, data: { fr } });
+  }
+
+  const teamsFr: Record<string, { name: string; description: string }> = {
+    "Registration desk": { name: "Accueil et inscriptions", description: "Accueillir les personnes et noter leurs coordonnées." },
+    "Health professionals": { name: "Professionnels de santé", description: "Médecins, infirmiers, optométristes, biologistes et conseillers." },
+    Welfare: { name: "Aide sociale", description: "Trier et distribuer les vivres et les vêtements." },
+    Hospitality: { name: "Hospitalité", description: "Rafraîchissements et attention aux donneurs et aux visiteurs." },
+    "Setup and logistics": { name: "Installation et logistique", description: "Tentes, chaises, signalétique et circulation du public." },
+    Publicity: { name: "Communication", description: "Faire connaître la campagne en amont et en garder la trace le jour même." },
+  };
+  for (const [teamName, fr] of Object.entries(teamsFr)) {
+    await db.volunteerTeam.updateMany({ where: { name: teamName, fr: { equals: Prisma.DbNull } }, data: { fr } });
+  }
+
+  const seeded = await db.outreach.findUnique({ where: { slug }, include: { services: true } });
+  if (seeded && seeded.fr === null) {
+    await db.outreach.update({
+      where: { id: seeded.id },
+      data: {
+        fr: {
+          title: "Collecte de sang",
+          headline: "Chaque goutte sauve une vie !",
+          tagline: "Soyez un héros. Offrez le don de la vie.",
+          description:
+            "Une collecte de sang avec l’équipe médicale de l’hôpital général d’Ibeju-Lekki, accompagnée d’examens de la vue, d’examens des seins, d’un espace d’écoute, et de vivres et de vêtements pour les familles.",
+          dropOffInfo: "Point de dépôt des vivres et des vêtements : l’église, arrêt Check-point, Sangotedo. Les jours et horaires seront annoncés.",
+          reasons: [
+            { title: "Les patients", text: "Sauver des vies et soutenir les patients qui ont besoin de sang pendant un traitement ou une opération." },
+            { title: "Les mères", text: "Aider les mères confrontées à des complications à l’accouchement à rentrer chez elles avec leur bébé." },
+            { title: "Les urgences", text: "Soutenir les victimes d’accidents et les urgences, quand on n’a pas le temps de chercher un donneur." },
+            { title: "Les enfants", text: "Aider les enfants et les personnes qui ont besoin de transfusions pour rester en bonne santé." },
+          ],
+          steps: [
+            { title: "Arrivée et inscription", text: "Venez à partir de 8 h. Un bénévole vous accueille et note vos coordonnées." },
+            { title: "Bref contrôle de santé", text: "L’équipe de l’hôpital vous examine en privé pour confirmer que vous pouvez donner sans risque." },
+            { title: "Le don", text: "Le don lui-même dure environ 10 minutes, avec une infirmière à vos côtés du début à la fin." },
+            { title: "Repos et collation", text: "Asseyez-vous quelques minutes, prenez une boisson et une collation, puis rentrez chez vous en héros." },
+          ],
+          eligibility: ["Avez entre 18 et 65 ans", "Pesez 50 kg ou plus", "Vous sentez en bonne santé ce jour-là", "N’avez pas donné votre sang au cours des 3 derniers mois"],
+          prepare: [
+            "Prenez un bon repas avant de venir",
+            "Buvez beaucoup d’eau la veille et le matin même",
+            "Dormez une nuit complète",
+            "Portez un haut dont les manches se retroussent facilement",
+            "Venez avec un ami : deux donneurs valent mieux qu’un",
+          ],
+          faq: [
+            { title: "Est-ce que ça fait mal ?", text: "Vous sentirez une légère piqûre au moment où l’aiguille est posée. Ensuite, la plupart des donneurs disent ne presque rien sentir." },
+            { title: "Est-ce sans danger ?", text: "Oui. La collecte est assurée par du personnel hospitalier formé, et une aiguille neuve, stérile et à usage unique est utilisée pour chaque donneur." },
+            { title: "Combien de temps cela prend-il ?", text: "Comptez environ une heure entre votre arrivée et votre départ. Le don lui-même ne dure qu’une dizaine de minutes." },
+            { title: "Quelle quantité de sang est prélevée ?", text: "Environ une unité, soit à peu près 450 ml. Votre corps reconstitue le volume en un jour ou deux." },
+            { title: "Je ne peux pas donner mon sang. Comment aider autrement ?", text: "Vous pouvez offrir des vivres, des vêtements ou de l’argent, ou devenir bénévole. Partager cette page avec vos amis et voisins aide aussi." },
+            { title: "Faut-il être membre de l’Église ?", text: "Pas du tout. Chacun est le bienvenu, que vous veniez pour un bilan de santé ou une écoute, pour donner ou pour être bénévole." },
+          ],
+        },
+      },
+    });
+    const servicesFr: Record<string, { name: string; description: string; audience?: string }> = {
+      "Blood donation drive": { name: "Collecte de sang", description: "Donnez votre sang avec l’équipe médicale de l’hôpital général d’Ibeju-Lekki." },
+      "Eye checks": { name: "Examens de la vue", description: "Faites contrôler votre vue par des professionnels de santé ce jour-là." },
+      "Breast examination": { name: "Examen des seins", description: "Examens des seins en toute confidentialité pour les femmes, avec des conseils sur les signes à surveiller.", audience: "Les femmes" },
+      Counselling: { name: "Écoute et accompagnement", description: "Une écoute attentive et confidentielle pour toute personne qui a besoin de parler, avec des conseillers formés." },
+      "Food and clothing": { name: "Vivres et vêtements", description: "Des vivres et des vêtements partagés avec les familles qui en ont besoin." },
+    };
+    for (const service of seeded.services) {
+      const fr = servicesFr[service.name];
+      if (fr && service.fr === null) await db.outreachService.update({ where: { id: service.id }, data: { fr } });
+    }
   }
 
   // First admin, only when there is none yet.

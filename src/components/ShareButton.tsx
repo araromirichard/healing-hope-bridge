@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useI18n } from "./I18nProvider";
 
-export function ShareButton({ text, label = "Share this page" }: { text: string; label?: string }) {
+export function ShareButton({ text, label }: { text: string; label?: string }) {
+  const { m } = useI18n();
   const [copied, setCopied] = useState(false);
 
   async function share() {
@@ -22,7 +24,7 @@ export function ShareButton({ text, label = "Share this page" }: { text: string;
 
   return (
     <button className="button button--outline" type="button" onClick={share}>
-      {copied ? "Link copied" : label}
+      {copied ? m.common.linkCopied : (label ?? m.common.share)}
     </button>
   );
 }

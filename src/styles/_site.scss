@@ -12,6 +12,7 @@
   --teal: #0e9a94;
   --teal-deep: #0a7374;
   --teal-soft: #e2f3f1;
+  --oxblood: #7a0c16; // the blood drop
   --sky: #e3edf5;
   --sky-soft: #f3f7fa;
   --line: #d8e1e9;
@@ -109,7 +110,7 @@ a { color: inherit; }
 }
 .site-header__inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 
-.site-nav { display: flex; align-items: center; gap: 1.35rem; }
+.site-nav { display: flex; align-items: center; gap: 1.15rem; }
 .site-nav__link { font-size: .92rem; font-weight: 600; color: var(--charcoal); text-decoration: none; }
 .site-nav__link:hover { color: var(--red); }
 
@@ -294,8 +295,8 @@ a { color: inherit; }
 .services__card--muted { background: transparent; border-style: dashed; border-color: #b9c6d2; }
 .services__icon { width: 44px; height: 44px; color: var(--teal); }
 .services__card:nth-child(even) .services__icon { color: var(--brand-blue); }
-// A blood drop stays red wherever it appears.
-.services__card .services__icon--drop { color: var(--red); }
+// A blood drop is oxblood red wherever it appears.
+.services__card .services__icon.services__icon--drop { color: var(--oxblood); }
 .services__card--muted .services__icon { color: var(--muted); }
 .services__heading { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: 1.45rem; line-height: 1.05; color: var(--charcoal); margin: 1.5rem 0 .5rem; }
 .services__text { font-size: .95rem; color: var(--muted); }

@@ -1,5 +1,6 @@
 import type { ProgrammeArea, VolunteerTeam } from "@prisma/client";
 import { ICON_NAMES } from "@/components/Icon";
+import { FrenchFields, NAME_AND_DESCRIPTION } from "@/components/admin/FrenchFields";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { deleteArea, deleteTeam, saveArea, saveTeam } from "./actions";
@@ -39,6 +40,7 @@ function AreaForm({ area }: { area?: ProgrammeArea }) {
         </label>
         <input className="field__input" id={`area-order-${key}`} name="order" type="number" defaultValue={area?.order ?? 0} />
       </div>
+      <FrenchFields fields={NAME_AND_DESCRIPTION} value={area?.fr} idPrefix={`area-${key}`} />
       <div className="admin-form__actions">
         <button className="admin-button admin-button--primary" type="submit">
           {area ? "Save" : "Add area"}
@@ -76,6 +78,7 @@ function TeamForm({ team }: { team?: VolunteerTeam }) {
         </label>
         <input className="field__input" id={`team-description-${key}`} name="description" defaultValue={team?.description} required />
       </div>
+      <FrenchFields fields={NAME_AND_DESCRIPTION} value={team?.fr} idPrefix={`team-${key}`} />
       <div className="admin-form__actions">
         <button className="admin-button admin-button--primary" type="submit">
           {team ? "Save" : "Add team"}

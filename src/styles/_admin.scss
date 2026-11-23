@@ -143,3 +143,8 @@
 .admin-list { columns: 3 220px; font-size: .92rem; color: var(--charcoal); }
 .admin-card__footer { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
 .gallery--admin .gallery__item { display: grid; gap: .5rem; align-content: start; }
+
+/* ---------- French versions, folded away ---------- */
+.french-fields { border: 1px dashed var(--line); border-radius: var(--radius); padding: .85rem 1rem; background: var(--sky-soft); }
+.french-fields__summary { cursor: pointer; font-weight: 700; color: var(--charcoal); }
+.french-fields__body { margin-top: 1rem; }

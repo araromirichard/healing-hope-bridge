@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useI18n } from "./I18nProvider";
 
 export function CopyButton({ value }: { value: string }) {
+  const { m } = useI18n();
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -18,7 +20,7 @@ export function CopyButton({ value }: { value: string }) {
         }
       }}
     >
-      {copied ? "Copied" : "Copy"}
+      {copied ? m.common.copied : m.common.copy}
     </button>
   );
 }

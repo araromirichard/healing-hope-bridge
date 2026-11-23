@@ -61,6 +61,15 @@ New migrations: change `prisma/schema.prisma`, then `npx prisma migrate dev --na
 
 Every dashboard page, action and export checks the session and role on the server (`requireAdmin` in `src/lib/auth.ts`).
 
+## Languages
+
+The public site is in English (default) and French. Visitors switch with the globe control in the navigation (inside the menu on phone and tablet); the choice is kept in a cookie.
+
+- Fixed text lives in `src/lib/i18n/en.ts` and `fr.ts`. They share one TypeScript type, so a missing French string fails the type check, and a test checks that placeholders match.
+- Content the team manages (outreaches, services, programme areas, volunteer teams) has an optional **French version** fold on each dashboard form. Anything left empty shows in English.
+- The dashboard itself is in English.
+- The French was drafted alongside the English and should be read by a French speaker before launch.
+
 ## How it handles people's details
 
 - One record per phone number; a repeat sign-up updates it rather than duplicating it.

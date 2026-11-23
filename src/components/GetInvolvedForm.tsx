@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { type FormState, submitGetInvolved } from "@/app/(site)/get-involved/actions";
-import { BLOOD_GROUPS, INTENTS, INTENT_LABELS, type Intent } from "@/lib/validation";
+import { BLOOD_GROUPS, INTENTS, type Intent } from "@/lib/validation";
+import { useI18n } from "./I18nProvider";
 
 type Props = {
   teams: { id: string; name: string }[];
@@ -16,6 +17,8 @@ export function GetInvolvedForm({ teams, canPledgeBlood, initialIntents = [] }: 
   const [state, action, pending] = useActionState<FormState, FormData>(submitGetInvolved, {});
   const [intents, setIntents] = useState<Intent[]>(initialIntents.filter((i) => canPledgeBlood || i !== "blood"));
   const [healthPro, setHealthPro] = useState(false);
+  const { m } = useI18n();
+  const f = m.form;
 
   const v = (name: string) => (typeof state.values?.[name] === "string" ? (state.values[name] as string) : "");
   const error = (name: string) => state.errors?.[name];
@@ -33,7 +36,7 @@ export function GetInvolvedForm({ teams, canPledgeBlood, initialIntents = [] }: 
 
       <div className="field">
         <label className="field__label" htmlFor="fullName">
-          Full name
+          {f.fullName}
         </label>
         <input className={error("fullName") ? "field__input field__input--invalid" : "field__input"} id="fullName" name="fullName" type="text" autoComplete="name" defaultValue={v("fullName")} required />
         {error("fullName") && <p className="field__error">{error("fullName")}</p>}
@@ -41,7 +44,7 @@ export function GetInvolvedForm({ teams, canPledgeBlood, initialIntents = [] }: 
 
       <div className="field field--half">
         <label className="field__label" htmlFor="phone">
-          Phone number
+          {f.phone}
         </label>
         <input className={error("phone") ? "field__input field__input--invalid" : "field__input"} id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0803 123 4567" defaultValue={v("phone")} required />
         {error("phone") && <p className="field__error">{error("phone")}</p>}
@@ -49,7 +52,7 @@ export function GetInvolvedForm({ teams, canPledgeBlood, initialIntents = [] }: 
 
       <div className="field field--half">
         <label className="field__label" htmlFor="email">
-          Email <span className="field__optional">(optional)</span>
+          {f.email} <span className="field__optional">{m.common.optional}</span>
         </label>
         <input className={error("email") ? "field__input field__input--invalid" : "field__input"} id="email" name="email" type="email" autoComplete="email" defaultValue={v("email")} />
         {error("email") && <p className="field__error">{error("email")}</p>}
@@ -57,17 +60,17 @@ export function GetInvolvedForm({ teams, canPledgeBlood, initialIntents = [] }: 
 
       <fieldset className="field choice">
         <legend className="field__label">
-          I want to <span className="field__optional">(choose all that apply)</span>
+          {f.iWantTo} <span className="field__optional">{f.chooseAll}</span>
         </legend>
         <div className="choice__grid">
           {options.map((intent) => (
             <label className="choice__option" key={intent}>
               <input type="checkbox" name="intents" value={intent} checked={has(intent)} onChange={() => toggle(intent)} />
-              <span>{INTENT_LABELS[intent]}</span>
+              <span>{f.intents[intent]}</span>
             </label>
           ))}
         </div>
-        {!canPledgeBlood && <p className="field__hint">Blood pledges open when the next donation drive is announced.</p>}
+        {!canPledgeBlood && <p className="field__hint">{f.bloodClosed}</p>}
         {error("intents") && <p className="field__error">{error("intents")}</p>}
       </fieldset>
 
@@ -75,10 +78,10 @@ export function GetInvolvedForm({ teams, canPledgeBlood, initialIntents = [] }: 
         <>
           <div className="field field--half">
             <label className="field__label" htmlFor="bloodGroup">
-              Blood group <span className="field__optional">(if you know it)</span>
+              {f.bloodGroup} <span className="field__optional">{f.ifKnown}</span>
             </label>
             <select className="field__input" id="bloodGroup" name="bloodGroup" defaultValue={v("bloodGroup")}>
-              <option value="">Not sure</option>
+              <option value="">{f.notSure}</option>
               {BLOOD_GROUPS.map((group) => (
                 <option key={group}>{group}</option>
               ))}
@@ -87,12 +90,12 @@ export function GetInvolvedForm({ teams, canPledgeBlood, initialIntents = [] }: 
           </div>
           <div className="field field--half">
             <label className="field__label" htmlFor="firstTimeDonor">
-              First time giving blood?
+              {f.firstTime}
             </label>
             <select className="field__input" id="firstTimeDonor" name="firstTimeDonor" defaultValue={v("firstTimeDonor")}>
-              <option value="">Prefer not to say</option>
-              <option value="yes">Yes, first time</option>
-              <option value="no">No, I have donated before</option>
+              <option value="">{f.preferNot}</option>
+              <option value="yes">{f.firstYes}</option>
+              <option value="no">{f.firstNo}</option>
             </select>
           </div>
         </>
@@ -102,10 +105,10 @@ export function GetInvolvedForm({ teams, canPledgeBlood, initialIntents = [] }: 
         <>
           <div className="field">
             <label className="field__label" htmlFor="teamId">
-              Which team would you like to join?
+              {f.team}
             </label>
             <select className="field__input" id="teamId" name="teamId" defaultValue={v("teamId")}>
-              <option value="">Wherever I am needed</option>
+              <option value="">{f.anyTeam}</option>
               {teams.map((team) => (
                 <option key={team.id} value={team.id}>
                   {team.name}
@@ -115,20 +118,20 @@ export function GetInvolvedForm({ teams, canPledgeBlood, initialIntents = [] }: 
           </div>
           <label className="field field__check">
             <input type="checkbox" name="isHealthProfessional" checked={healthPro} onChange={(e) => setHealthPro(e.target.checked)} />
-            <span>I am a health professional or counsellor</span>
+            <span>{f.healthPro}</span>
           </label>
           {healthPro && (
             <div className="field">
               <label className="field__label" htmlFor="profession">
-                Your field
+                {f.profession}
               </label>
-              <input className="field__input" id="profession" name="profession" type="text" placeholder="For example nurse, optometrist, counsellor" defaultValue={v("profession")} />
+              <input className="field__input" id="profession" name="profession" type="text" placeholder={f.professionHint} defaultValue={v("profession")} />
               {error("profession") && <p className="field__error">{error("profession")}</p>}
             </div>
           )}
           <div className="field">
             <label className="field__label" htmlFor="note">
-              Anything we should know? <span className="field__optional">(optional)</span>
+              {f.note} <span className="field__optional">{m.common.optional}</span>
             </label>
             <textarea className="field__input" id="note" name="note" rows={2} defaultValue={v("note")} />
             {error("note") && <p className="field__error">{error("note")}</p>}
@@ -139,9 +142,9 @@ export function GetInvolvedForm({ teams, canPledgeBlood, initialIntents = [] }: 
       {has("food") && (
         <div className="field">
           <label className="field__label" htmlFor="foodDetails">
-            Food items: what, and roughly how much? <span className="field__optional">(optional)</span>
+            {f.food} <span className="field__optional">{m.common.optional}</span>
           </label>
-          <textarea className="field__input" id="foodDetails" name="foodDetails" rows={2} placeholder="For example 2 bags of rice, 1 carton of noodles" defaultValue={v("foodDetails")} />
+          <textarea className="field__input" id="foodDetails" name="foodDetails" rows={2} placeholder={f.foodHint} defaultValue={v("foodDetails")} />
           {error("foodDetails") && <p className="field__error">{error("foodDetails")}</p>}
         </div>
       )}
@@ -149,9 +152,9 @@ export function GetInvolvedForm({ teams, canPledgeBlood, initialIntents = [] }: 
       {has("clothes") && (
         <div className="field">
           <label className="field__label" htmlFor="clothesDetails">
-            Clothes: what, and roughly how much? <span className="field__optional">(optional)</span>
+            {f.clothes} <span className="field__optional">{m.common.optional}</span>
           </label>
-          <textarea className="field__input" id="clothesDetails" name="clothesDetails" rows={2} placeholder="For example 1 bag of children’s clothes" defaultValue={v("clothesDetails")} />
+          <textarea className="field__input" id="clothesDetails" name="clothesDetails" rows={2} placeholder={f.clothesHint} defaultValue={v("clothesDetails")} />
           {error("clothesDetails") && <p className="field__error">{error("clothesDetails")}</p>}
         </div>
       )}
@@ -159,11 +162,11 @@ export function GetInvolvedForm({ teams, canPledgeBlood, initialIntents = [] }: 
       {has("cash") && (
         <div className="field">
           <label className="field__label" htmlFor="cashAmount">
-            Amount in naira <span className="field__optional">(optional)</span>
+            {f.amount} <span className="field__optional">{m.common.optional}</span>
           </label>
-          <input className={error("cashAmount") ? "field__input field__input--invalid" : "field__input"} id="cashAmount" name="cashAmount" type="text" inputMode="numeric" placeholder="For example 10000" defaultValue={v("cashAmount")} />
+          <input className={error("cashAmount") ? "field__input field__input--invalid" : "field__input"} id="cashAmount" name="cashAmount" type="text" inputMode="numeric" placeholder={f.amountHint} defaultValue={v("cashAmount")} />
           <p className="field__hint">
-            No payment is taken here. Cash gifts go by bank transfer: <Link href="/give#cash">see the account details</Link>.
+            {f.noPayment} <Link href="/give#cash">{f.seeAccount}</Link>.
           </p>
           {error("cashAmount") && <p className="field__error">{error("cashAmount")}</p>}
         </div>
@@ -171,7 +174,7 @@ export function GetInvolvedForm({ teams, canPledgeBlood, initialIntents = [] }: 
 
       {/* Hidden from people; bots that fill it in are rejected. */}
       <div className="field__trap" aria-hidden="true">
-        <label htmlFor="website">Leave this empty</label>
+        <label htmlFor="website">{f.leaveEmpty}</label>
         <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
       </div>
 
@@ -179,18 +182,18 @@ export function GetInvolvedForm({ teams, canPledgeBlood, initialIntents = [] }: 
         <label className="field__check">
           <input type="checkbox" name="consent" defaultChecked={v("consent") === "on"} required />
           <span>
-            I agree that Healing &amp; Hope Bridge may keep these details and contact me about this. <Link href="/privacy">Privacy notice</Link>
+            {f.consent} <Link href="/privacy">{m.common.privacyNotice}</Link>
           </span>
         </label>
         {error("consent") && <p className="field__error">{error("consent")}</p>}
         <label className="field__check">
           <input type="checkbox" name="futureContact" defaultChecked={v("futureContact") === "on"} />
-          <span>Let me know about future outreaches too.</span>
+          <span>{f.future}</span>
         </label>
       </div>
 
       <button className="button button--primary button--large pledge__submit" type="submit" disabled={pending}>
-        {pending ? "Sending…" : "Count me in"}
+        {pending ? m.common.sending : f.submit}
       </button>
     </form>
   );

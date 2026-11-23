@@ -1,14 +1,18 @@
 import Link from "next/link";
 import { formatDateShort, formatTime, shortArea } from "@/lib/format";
+import type { Locale } from "@/lib/i18n/fill";
 
 type Props = {
   outreach: { slug: string; title: string; startsAt: Date; address: string };
   label: string;
   linkText: string;
+  /** The words around the blood drop. */
+  seal: string;
+  locale: Locale;
 };
 
 /** Hero card featuring one outreach, with the campaign's blood-drop mark. */
-export function NextOutreachCard({ outreach, label, linkText }: Props) {
+export function NextOutreachCard({ outreach, label, linkText, seal, locale }: Props) {
   return (
     <Link className="hero__next" href={`/outreaches/${outreach.slug}`}>
       <div className="hero__next-art" aria-hidden="true">
@@ -18,7 +22,7 @@ export function NextOutreachCard({ outreach, label, linkText }: Props) {
           </defs>
           <text>
             <textPath href="#seal-path" startOffset="0" textLength="770" lengthAdjust="spacing">
-              YOUR ONE DONATION CAN SAVE LIVES • YOUR ONE DONATION CAN SAVE LIVES •
+              {seal}
             </textPath>
           </text>
         </svg>
@@ -42,7 +46,7 @@ export function NextOutreachCard({ outreach, label, linkText }: Props) {
         <span className="hero__next-label">{label}</span>
         <span className="hero__next-title">{outreach.title}</span>
         <span className="hero__next-meta">
-          {formatDateShort(outreach.startsAt)} · {formatTime(outreach.startsAt)}
+          {formatDateShort(outreach.startsAt, locale)} · {formatTime(outreach.startsAt, locale)}
           <br />
           {shortArea(outreach.address)}
         </span>

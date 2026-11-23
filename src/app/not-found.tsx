@@ -1,22 +1,25 @@
 import Link from "next/link";
+import { I18nProvider } from "@/components/I18nProvider";
 import { SiteHeader } from "@/components/SiteHeader";
+import { getI18n } from "@/lib/i18n/server";
 
-export default function NotFound() {
+export default async function NotFound() {
+  const { locale, m } = await getI18n();
   return (
-    <>
+    <I18nProvider locale={locale} messages={m}>
       <SiteHeader />
       <main id="main" className="section">
         <div className="container">
-          <p className="eyebrow">Page not found</p>
-          <h1 className="section__title">We could not find that page.</h1>
-          <p className="section__intro">It may have moved. The home page has everything about Healing &amp; Hope Bridge and the next outreach.</p>
+          <p className="eyebrow">{m.notFound.eyebrow}</p>
+          <h1 className="section__title">{m.notFound.title}</h1>
+          <p className="section__intro">{m.notFound.text}</p>
           <p className="page-hero__actions">
             <Link className="button button--primary" href="/">
-              Go to the home page
+              {m.notFound.cta}
             </Link>
           </p>
         </div>
       </main>
-    </>
+    </I18nProvider>
   );
 }

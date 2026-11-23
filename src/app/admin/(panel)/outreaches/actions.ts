@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { audit } from "@/lib/audit";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { checked, int, optional, safeUrl, str } from "@/lib/form";
+import { checked, frenchFields, int, optional, safeUrl, str } from "@/lib/form";
 import { formatDate, formatTime } from "@/lib/format";
 import { parseLines, parseTitled, slugify } from "@/lib/lines";
 import { sendMessage } from "@/lib/messaging";
@@ -64,6 +64,7 @@ export async function saveOutreach(form: FormData) {
     faq: parseTitled(str(form, "faq", 8000)),
     eligibility: parseLines(str(form, "eligibility", 3000)),
     prepare: parseLines(str(form, "prepare", 3000)),
+    fr: frenchFields(form, { text: ["title", "headline", "tagline", "description", "dropOffInfo"], lines: ["eligibility", "prepare"], titled: ["reasons", "steps", "faq"] }),
   };
 
   const saved = id ? await db.outreach.update({ where: { id }, data }) : await db.outreach.create({ data });
@@ -88,6 +89,7 @@ export async function saveService(form: FormData) {
     provider: optional(form, "provider", 160),
     order: int(form, "order"),
     isVisible: checked(form, "isVisible"),
+    fr: frenchFields(form, { text: ["name", "description", "audience"] }),
     programmeAreaId: areaId && (await db.programmeArea.findUnique({ where: { id: areaId } })) ? areaId : null,
   };
   if (id) await db.outreachService.updateMany({ where: { id, outreachId }, data });
