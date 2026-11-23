@@ -2,3 +2,4 @@
 @use "site"; // design tokens, shared pieces and the home page blocks (from the approved prototype)
 @use "pages"; // inner public pages
 @use "admin"; // dashboard
+@use "responsive"; // phone, tablet and desktop adjustments; loaded last
