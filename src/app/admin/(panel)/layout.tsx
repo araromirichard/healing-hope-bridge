@@ -16,6 +16,7 @@ const NAV: { href: string; label: string; min: AdminRole }[] = [
   { href: "/admin/volunteers", label: "Volunteers", min: "COORDINATOR" },
   { href: "/admin/gifts", label: "Gifts", min: "COORDINATOR" },
   { href: "/admin/outreaches", label: "Outreaches", min: "COORDINATOR" },
+  { href: "/admin/impact", label: "Results", min: "COORDINATOR" },
   { href: "/admin/programme", label: "Programme", min: "COORDINATOR" },
   { href: "/admin/enquiries", label: "Enquiries", min: "COORDINATOR" },
   { href: "/admin/settings", label: "Settings", min: "OWNER" },
