@@ -1,0 +1,28 @@
+# GitHub Actions workflow. To use it, copy this file to .github/workflows/ci.yml.
+# It is kept here because pushing workflow files needs a token with the
+# "workflow" scope: run `gh auth refresh -s workflow` once, then copy and push.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      # Placeholders: the build and unit tests never connect to a database.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      SESSION_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
+      NEXT_PUBLIC_SITE_URL: http://localhost:3100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

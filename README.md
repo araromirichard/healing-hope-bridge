@@ -1,15 +1,15 @@
 # Healing & Hope Bridge
 
-Website for **Healing & Hope Bridge**, the ongoing community welfare outreach of Church of God Mission Int'l, Living Springs (Sangotedo, Lagos): health checks, blood donation, counselling, and food and clothing for families.
+Website and team dashboard for **Healing & Hope Bridge**, the ongoing community welfare outreach of Church of God Mission Int'l, Living Springs (Sangotedo, Lagos): health checks, blood donation, counselling, and food and clothing for families.
 
-The programme is permanent; each outreach (the next one is the Blood Donation Drive on 19 December 2026) is a record within it.
+The programme is permanent. Each outreach is a record within it: the next one (Blood Donation Drive, 19 December 2026) is featured on the home page, and past ones stay on the site with their results.
 
 - Concept, PRD and FRD: [`docs/Healing-Hope-Bridge-Concept-PRD-FRD.pdf`](docs/Healing-Hope-Bridge-Concept-PRD-FRD.pdf)
 - Approved static prototype: [`prototype/`](prototype/)
 
 ## Stack
 
-Next.js (App Router, TypeScript) as a single full-stack app · PostgreSQL + Prisma · Zod validation · SCSS with BEM class names (no Tailwind) · cookie sessions for admin users.
+Next.js (App Router, TypeScript) as one full-stack app · PostgreSQL + Prisma · Zod validation · SCSS with BEM class names (no Tailwind) · signed cookie sessions for the team.
 
 ## Run locally
 
@@ -18,13 +18,11 @@ cp .env.example .env        # then fill in SESSION_SECRET and the SEED_ADMIN_* v
 npm install
 npm run db:up               # local Postgres in Docker, port 5434
 npm run db:deploy           # apply migrations
-npm run db:seed             # programme areas, teams, the December outreach, first admin
+npm run db:seed             # programme areas, teams, the December outreach, first Owner login
 npm run dev                 # http://localhost:3100
 ```
 
-Admin dashboard: `/admin` (sign in with the `SEED_ADMIN_*` account).
-
-## Scripts
+The dashboard is at `/admin`. Sign in with the `SEED_ADMIN_*` account from your `.env`.
 
 | Command | What it does |
 | --- | --- |
@@ -32,17 +30,72 @@ Admin dashboard: `/admin` (sign in with the `SEED_ADMIN_*` account).
 | `npm run build` / `npm start` | Production build and server |
 | `npm run typecheck` | TypeScript check |
 | `npm test` | Unit tests (Vitest) |
-| `npm run db:migrate` | Create/apply a migration in development |
-| `npm run db:deploy` | Apply migrations (production) |
-| `npm run db:seed` | Seed reference data and the first admin |
+| `npm run db:deploy` | Apply migrations |
+| `npm run db:seed` | Seed reference data and the first Owner (safe to re-run) |
+
+New migrations: change `prisma/schema.prisma`, then `npx prisma migrate dev --name what_changed`.
+
+## What is in it
+
+**Public site**
+
+| Page | Purpose |
+| --- | --- |
+| `/` | The programme first, with the next outreach featured and a live countdown. Falls back to the latest outreach when none is upcoming. |
+| `/about`, `/what-we-do` | The programme and its four standing areas |
+| `/outreaches`, `/outreaches/[slug]` | Upcoming and past outreaches; details, services, calendar download, and results and photos once over |
+| `/give` | Blood, food items, clothes and cash (bank transfer details, shown once set) |
+| `/volunteer` | Teams and how volunteering works |
+| `/get-involved` | One form for blood pledges, volunteering and gifts |
+| `/thanks/[reference]` | Confirmation with the person's reference and next steps |
+| `/impact` | Figures added up across all outreaches |
+| `/contact`, `/partner`, `/stay-in-touch`, `/privacy` | Enquiries, partner enquiries, "tell me about the next outreach", privacy notice |
+
+**Dashboard (`/admin`)**
+
+| Role | Can do |
+| --- | --- |
+| Desk | Dashboard counts, check-in, donor outcome, walk-ins |
+| Coordinator | Plus people and CSV export, volunteers and teams, gifts, outreaches and services, programme areas, results and photos, enquiries, reminder and thank-you messages |
+| Owner | Plus settings (contacts, socials, account details), team logins, activity log, deleting a person, anonymising an outreach |
+
+Every dashboard page, action and export checks the session and role on the server (`requireAdmin` in `src/lib/auth.ts`).
+
+## How it handles people's details
+
+- One record per phone number; a repeat sign-up updates it rather than duplicating it.
+- Consent is required and time-stamped. Contact about future outreaches is a separate, optional tick.
+- The site does not record who attends a health check, breast examination or counselling, and stores no clinical or counselling notes.
+- No card details are collected. Cash gifts go by bank transfer to the account set by an Owner.
+- Owners can delete a person on request, and anonymise an outreach after the retention period.
+- Exports, logins, edits and deletions are written to the activity log.
+
+## Not connected yet
+
+These are built up to the point where an outside service or a decision is needed:
+
+- **Messages.** Confirmations, reminders and thank-yous are written to the message log but not delivered. Add an SMS, WhatsApp or email provider in `src/lib/messaging.ts`; nothing else needs to change.
+- **Photo and flyer uploads.** Flyers and gallery photos are added by link (or a file in `public/`). Direct upload needs object storage.
+- **Online card payment** and a **"request support" form** are left out until the church decides whether to offer them (FR-45 and FR-47 in the FRD).
+- **Rate limiting** is in memory, which suits a single server instance. Use a shared store if the site runs on several.
+- **CI.** An example workflow is in [`docs/ci.example.yml`](docs/ci.example.yml).
+
+## Before launch
+
+1. Set contact details, social links and the church's official account details under **Admin → Settings**.
+2. Have the church and its medical partners approve the service descriptions, donor eligibility guide, FAQ and privacy notice.
+3. Create a login for each team member under **Admin → Team logins**. Do not share logins.
+4. Deploy with a managed PostgreSQL database. Set `DATABASE_URL`, `SESSION_SECRET` (at least 32 random characters) and `NEXT_PUBLIC_SITE_URL`, run `npm run db:deploy`, then `npm run db:seed` once with the `SEED_ADMIN_*` values set.
 
 ## Layout
 
 ```
-prisma/            schema, migrations, seed
-src/app/(site)/    public pages
-src/app/admin/     dashboard (every page and action checks the session and role on the server)
-src/components/    shared UI
-src/lib/           data access, validation, auth, messaging
-src/styles/        SCSS partials, BEM blocks
+prisma/               schema, migrations, seed
+src/app/(site)/       public pages
+src/app/admin/        sign in and dashboard
+src/components/       shared UI
+src/lib/              data access, validation, auth, sign-up, messaging, CSV
+src/styles/           SCSS partials (BEM); all breakpoints are in _responsive.scss
+docs/                 concept/PRD/FRD and its source
+prototype/            the approved static prototype
 ```
