@@ -152,3 +152,5 @@
 .service-form:last-of-type { border-bottom: 0; }
 .admin-table__message { white-space: pre-wrap; }
 .admin-list { columns: 3 220px; font-size: .92rem; color: var(--charcoal); }
+.admin-card__footer { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.gallery--admin .gallery__item { display: grid; gap: .5rem; align-content: start; }
