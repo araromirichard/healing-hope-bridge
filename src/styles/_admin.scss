@@ -148,3 +148,23 @@
 .french-fields { border: 1px dashed var(--line); border-radius: var(--radius); padding: .85rem 1rem; background: var(--sky-soft); }
 .french-fields__summary { cursor: pointer; font-weight: 700; color: var(--charcoal); }
 .french-fields__body { margin-top: 1rem; }
+
+/* ---------- photo upload ---------- */
+.uploader { display: grid; gap: 1rem; margin-bottom: 1.5rem; }
+.uploader__drop {
+  display: grid; gap: .3rem; justify-items: center; text-align: center; padding: 2rem 1.25rem; cursor: pointer;
+  border: 2px dashed #b9c6d2; border-radius: var(--radius); background: var(--sky-soft); transition: border-color .25s, background-color .25s;
+
+  &:hover, &:focus-within { border-color: var(--teal); background: var(--teal-soft); }
+  &--busy { cursor: progress; border-style: solid; border-color: var(--teal); }
+}
+.uploader__title { font-weight: 800; font-size: 1.1rem; color: var(--charcoal); }
+.uploader__hint { font-size: .9rem; color: var(--muted); }
+.uploader__bar { width: min(100%, 320px); height: .5rem; margin-top: .6rem; border-radius: 99px; background: var(--white); overflow: hidden; }
+.uploader__bar-fill { display: block; height: 100%; border-radius: 99px; background: var(--teal); transition: width .4s ease; }
+.uploader__errors { margin-top: .4rem; padding-left: 1.1rem; list-style: disc; }
+.uploader__caption { display: grid; grid-template-columns: 1fr 4.5rem; gap: .4rem; }
+.uploader__caption .field__input { padding: .5rem .65rem; font-size: .9rem; }
+.uploader__caption .admin-button__group { grid-column: 1 / -1; }
+.uploader__link { margin-top: 1.5rem; font-size: .92rem; color: var(--muted); }
+.uploader__link summary { cursor: pointer; font-weight: 600; margin-bottom: .9rem; }

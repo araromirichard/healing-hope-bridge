@@ -61,6 +61,14 @@ New migrations: change `prisma/schema.prisma`, then `npx prisma migrate dev --na
 
 Every dashboard page, action and export checks the session and role on the server (`requireAdmin` in `src/lib/auth.ts`).
 
+## Photos
+
+Coordinators add outreach photos under **Admin → Results**: choose several from a phone or computer and they upload one at a time, with a progress bar and a named reason for any that fail.
+
+- Each photo is shrunk in the browser first (so phone photos upload quickly on mobile data), then checked on the server by its actual contents, turned upright, scaled to at most 1600px and re-encoded as WebP. Re-encoding removes camera details, including location.
+- Files are stored in the database (`GalleryImageFile`) and served from `/media/<id>.webp` with long-lived caching. This needs no extra storage service and is included in database backups. At about 100 to 250 KB a photo and a limit of 80 per outreach, that is roughly 20 MB per outreach. If the gallery ever grows large, move the bytes to object storage and keep the same addresses.
+- Photos of a draft outreach are not served. Photos show on the outreach page and the home page once the outreach has ended.
+
 ## Languages
 
 The public site is in English (default) and French. Visitors switch with the globe control in the navigation (inside the menu on phone and tablet); the choice is kept in a cookie.
@@ -84,7 +92,7 @@ The public site is in English (default) and French. Visitors switch with the glo
 These are built up to the point where an outside service or a decision is needed:
 
 - **Messages.** Confirmations, reminders and thank-yous are written to the message log but not delivered. Add an SMS, WhatsApp or email provider in `src/lib/messaging.ts`; nothing else needs to change.
-- **Photo and flyer uploads.** Flyers and gallery photos are added by link (or a file in `public/`). Direct upload needs object storage.
+- **Flyer upload.** Gallery photos upload from the dashboard (see below), but an outreach's flyer is still set by link or a file in `public/`.
 - **Online card payment** and a **"request support" form** are left out until the church decides whether to offer them (FR-45 and FR-47 in the FRD).
 - **Rate limiting** is in memory, which suits a single server instance. Use a shared store if the site runs on several.
 - **CI.** An example workflow is in [`docs/ci.example.yml`](docs/ci.example.yml).

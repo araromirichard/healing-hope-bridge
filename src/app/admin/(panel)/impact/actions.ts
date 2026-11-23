@@ -86,3 +86,11 @@ export async function deleteImage(form: FormData) {
   await audit(admin.id, "photo-removed", "Outreach", outreachId);
   done(outreachId);
 }
+
+export async function saveCaption(form: FormData) {
+  const admin = await requireAdmin("COORDINATOR");
+  const outreachId = await outreachOr404(form);
+  await db.galleryImage.updateMany({ where: { id: str(form, "id"), outreachId }, data: { caption: optional(form, "caption", 200), order: int(form, "order") } });
+  await audit(admin.id, "photo-caption", "Outreach", outreachId);
+  done(outreachId);
+}
