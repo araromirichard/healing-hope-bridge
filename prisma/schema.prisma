@@ -6,3 +6,278 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+// The programme is permanent. Outreaches are records within it, and people,
+// volunteers and gifts are kept across outreaches.
+
+enum OutreachStatus {
+  DRAFT
+  PUBLISHED
+  COMPLETED
+}
+
+enum DonorStatus {
+  PLEDGED
+  ATTENDED
+  DONATED
+  DEFERRED
+  NO_SHOW
+}
+
+enum GiftCategory {
+  FOOD
+  CLOTHES
+  CASH
+}
+
+enum GiftStatus {
+  PLEDGED
+  RECEIVED
+}
+
+enum AdminRole {
+  OWNER
+  COORDINATOR
+  DESK
+}
+
+enum EnquiryKind {
+  PARTNER
+  CONTACT
+}
+
+enum EnquiryStatus {
+  NEW
+  HANDLED
+}
+
+/// Standing areas of the programme, shown on the site all year.
+model ProgrammeArea {
+  id          String            @id @default(cuid())
+  slug        String            @unique
+  name        String
+  description String
+  icon        String            @default("plus")
+  order       Int               @default(0)
+  services    OutreachService[]
+}
+
+model Outreach {
+  id          String         @id @default(cuid())
+  slug        String         @unique
+  title       String
+  headline    String?
+  tagline     String?
+  description String
+  startsAt    DateTime
+  endsAt      DateTime
+  venueName   String
+  address     String
+  mapUrl      String?
+  flyerUrl    String?
+  partners    String?
+  /// Each of these is a list of { "title": "...", "text": "..." }.
+  reasons     Json           @default("[]")
+  steps       Json           @default("[]")
+  faq         Json           @default("[]")
+  eligibility String[]
+  prepare     String[]
+  dropOffInfo String?
+  status      OutreachStatus @default(DRAFT)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  services       OutreachService[]
+  participations Participation[]
+  gifts          Gift[]
+  stats          ImpactStat[]
+  images         GalleryImage[]
+
+  @@index([status, startsAt])
+}
+
+/// A specific service offered at one outreach, under a programme area.
+model OutreachService {
+  id              String         @id @default(cuid())
+  outreachId      String
+  programmeAreaId String?
+  name            String
+  description     String
+  audience        String?
+  provider        String?
+  order           Int            @default(0)
+  isVisible       Boolean        @default(true)
+  outreach        Outreach       @relation(fields: [outreachId], references: [id], onDelete: Cascade)
+  programmeArea   ProgrammeArea? @relation(fields: [programmeAreaId], references: [id], onDelete: SetNull)
+
+  @@index([outreachId])
+}
+
+model VolunteerTeam {
+  id          String          @id @default(cuid())
+  name        String          @unique
+  description String
+  order       Int             @default(0)
+  preferredBy Volunteer[]
+  assignments Participation[]
+}
+
+/// One record per phone number, across all outreaches.
+model Person {
+  id            String   @id @default(cuid())
+  fullName      String
+  phone         String   @unique
+  email         String?
+  bloodGroup    String?
+  consentAt     DateTime
+  /// Agreed to be contacted about future outreaches.
+  futureContact Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  participations Participation[]
+  volunteer      Volunteer?
+  gifts          Gift[]
+  messages       MessageLog[]
+}
+
+/// A person's part in one outreach.
+model Participation {
+  id             String         @id @default(cuid())
+  personId       String
+  outreachId     String
+  reference      String         @unique
+  isDonor        Boolean        @default(false)
+  isVolunteer    Boolean        @default(false)
+  firstTimeDonor Boolean?
+  donorStatus    DonorStatus    @default(PLEDGED)
+  checkedInAt    DateTime?
+  isWalkIn       Boolean        @default(false)
+  assignedTeamId String?
+  served         Boolean        @default(false)
+  createdAt      DateTime       @default(now())
+  person         Person         @relation(fields: [personId], references: [id], onDelete: Cascade)
+  outreach       Outreach       @relation(fields: [outreachId], references: [id], onDelete: Cascade)
+  assignedTeam   VolunteerTeam? @relation(fields: [assignedTeamId], references: [id], onDelete: SetNull)
+
+  @@unique([personId, outreachId])
+  @@index([outreachId])
+}
+
+/// Standing volunteer profile. Belongs to the programme, not to one outreach.
+model Volunteer {
+  id                   String         @id @default(cuid())
+  personId             String         @unique
+  preferredTeamId      String?
+  isHealthProfessional Boolean        @default(false)
+  profession           String?
+  note                 String?
+  createdAt            DateTime       @default(now())
+  person               Person         @relation(fields: [personId], references: [id], onDelete: Cascade)
+  preferredTeam        VolunteerTeam? @relation(fields: [preferredTeamId], references: [id], onDelete: SetNull)
+}
+
+model Gift {
+  id          String       @id @default(cuid())
+  personId    String?
+  outreachId  String?
+  category    GiftCategory
+  description String?
+  quantity    String?
+  /// Whole naira, cash gifts only. Recorded for thanks, not for accounting.
+  amount      Int?
+  status      GiftStatus   @default(PLEDGED)
+  receivedAt  DateTime?
+  createdAt   DateTime     @default(now())
+  person      Person?      @relation(fields: [personId], references: [id], onDelete: SetNull)
+  outreach    Outreach?    @relation(fields: [outreachId], references: [id], onDelete: SetNull)
+
+  @@index([outreachId])
+  @@index([personId])
+}
+
+/// People who asked to hear about future outreaches without signing up for one.
+model Subscriber {
+  id             String    @id @default(cuid())
+  contact        String    @unique
+  consentAt      DateTime  @default(now())
+  unsubscribedAt DateTime?
+}
+
+model Enquiry {
+  id           String        @id @default(cuid())
+  kind         EnquiryKind
+  organisation String?
+  name         String
+  phone        String?
+  email        String?
+  supportType  String?
+  message      String
+  status       EnquiryStatus @default(NEW)
+  createdAt    DateTime      @default(now())
+}
+
+model AdminUser {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         AdminRole  @default(DESK)
+  isActive     Boolean    @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime   @default(now())
+  auditLogs    AuditLog[]
+}
+
+model ImpactStat {
+  id         String   @id @default(cuid())
+  outreachId String
+  label      String
+  value      Int
+  order      Int      @default(0)
+  outreach   Outreach @relation(fields: [outreachId], references: [id], onDelete: Cascade)
+
+  @@index([outreachId])
+}
+
+model GalleryImage {
+  id         String   @id @default(cuid())
+  outreachId String
+  url        String
+  caption    String?
+  order      Int      @default(0)
+  outreach   Outreach @relation(fields: [outreachId], references: [id], onDelete: Cascade)
+
+  @@index([outreachId])
+}
+
+model MessageLog {
+  id        String   @id @default(cuid())
+  personId  String?
+  channel   String
+  template  String
+  recipient String
+  body      String
+  status    String
+  createdAt DateTime @default(now())
+  person    Person?  @relation(fields: [personId], references: [id], onDelete: SetNull)
+}
+
+model AuditLog {
+  id          String     @id @default(cuid())
+  adminUserId String?
+  action      String
+  entity      String
+  entityId    String?
+  detail      String?
+  createdAt   DateTime   @default(now())
+  adminUser   AdminUser? @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+}
+
+/// Contact details, social links and account details for cash giving.
+model SiteSetting {
+  key   String @id
+  value String
+}
