@@ -51,6 +51,11 @@
   tr { break-inside: avoid; }
   td:first-child { font-weight: 700; color: var(--charcoal); white-space: nowrap; }
   code { font: 500 8pt ui-monospace, Menlo, monospace; background: var(--soft); padding: 0 1mm; border-radius: 3px; }
+  .login { border: 1.5px solid var(--teal); background: var(--teal-soft); border-radius: 8px; padding: 4mm 5mm; margin-top: 4mm; break-inside: avoid; }
+  .login table { margin-top: 1mm; font-size: 9.5pt; }
+  .login td { border: 0; padding: 1mm 4mm 1mm 0; }
+  .login td:last-child { font: 600 10pt ui-monospace, Menlo, monospace; color: var(--ink); white-space: normal; word-break: break-all; }
+  .login p { font-size: 8.6pt; margin-top: 2mm; }
   .yes { color: #14693a; font-weight: 700; }
   .no { color: #a0a8b3; }
 
@@ -80,7 +85,7 @@
     <p class="cover__sub">An outline of the Healing &amp; Hope Bridge website as it stands: what visitors see and can do, and what the outreach team can do behind it.</p>
     <div class="cover__meta">
       <div><b>Date</b>23 November 2026</div>
-      <div><b>Status</b>Built and tested locally, not yet live</div>
+      <div><b>Status</b>Live at healing-hope-bridge.vercel.app</div>
       <div><b>Languages</b>English and French</div>
       <div><b>Next outreach</b>19 December 2026</div>
     </div>
@@ -127,10 +132,11 @@
     <tr><td>Reads an outreach page</td><td>Nothing: no sign-up needed for health checks or counselling</td><td>Edits that page’s details, services, results and photos</td></tr>
   </table>
 
+  <h2>Where it lives</h2>
+  <p>The public site is at <b>https://healing-hope-bridge.vercel.app</b> and the back office at <b>https://healing-hope-bridge.vercel.app/admin</b>. It is hosted on Vercel with a Neon PostgreSQL database, both on free plans.</p>
   <h2>Built with</h2>
   <p>Next.js (one application for both sides), PostgreSQL database, TypeScript. Code is in a private GitHub repository, <code>araromirichard/healing-hope-bridge</code>, with each feature on its own branch. 55 automated tests cover validation, languages, roles, exports and photo handling.</p>
 
-  <div class="note"><b>About the screenshots.</b> Names, phone numbers and enquiries shown in the back-office screens are fictional sample data added for this document and removed afterwards. Contact details and bank details are empty because the church has not supplied them yet.</div>
 </section>
 
 <!-- ============ CLIENT SIDE ============ -->
@@ -214,6 +220,7 @@
   <p class="part__label">Part 2</p>
   <h1>Back office</h1>
   <p class="lead">The team dashboard, at <code>/admin</code>. Each person has their own login, and what they can see depends on their role. The dashboard is in English.</p>
+  <!--LOGIN-->
 
   <h2>Roles</h2>
   <table>
@@ -229,7 +236,8 @@
   </table>
 
   <h2>Dashboard</h2>
-  <figure class="shot shot--crop" style="--h:100mm; width:88%"><div class="frame"><img src="outline/adm-dashboard.png" alt=""></div><figcaption><b>Dashboard.</b> For the chosen outreach: donors pledged, first-timers, volunteers, check-ins, donors by blood group, volunteers by team, gifts, and sign-ups per day. Programme totals are below.</figcaption></figure>
+  <figure class="shot shot--crop" style="--h:76mm; width:80%"><div class="frame"><img src="outline/adm-dashboard.png" alt=""></div><figcaption><b>Dashboard.</b> For the chosen outreach: donors pledged, first-timers, volunteers, check-ins, donors by blood group, volunteers by team, gifts, and sign-ups per day. Programme totals are below.</figcaption></figure>
+  <div class="note"><b>About the screenshots.</b> They were taken on the development copy. Names, phone numbers and enquiries shown in the back-office screens are fictional sample data added for this document and removed afterwards; the live site has no sign-ups yet. Contact details and bank details are empty because the church has not supplied them yet.</div>
 </section>
 
 <section>
@@ -291,7 +299,8 @@
   <h2>Not connected yet</h2>
   <table>
     <tr><th style="width:26%">Item</th><th>Where it stands</th><th style="width:30%">What it needs</th></tr>
-    <tr><td>Going live</td><td>Runs on a development computer only.</td><td>Hosting, a database and a domain name.</td></tr>
+    <tr><td>Own domain name</td><td>The site is live at healing-hope-bridge.vercel.app, on Vercel with a Neon database (free plans).</td><td>A domain name chosen by the church.</td></tr>
+    <tr><td>Automatic deploys</td><td>Updates are published by hand.</td><td>Connecting the GitHub repository in Vercel.</td></tr>
     <tr><td>Messages to people</td><td>Confirmations, reminders and thank-yous are recorded but not sent.</td><td>A choice of SMS, WhatsApp or email provider.</td></tr>
     <tr><td>Contact and bank details</td><td>Empty. Cash giving shows “coming soon”.</td><td>The church’s details, entered in Settings.</td></tr>
     <tr><td>Flyer upload</td><td>A flyer is set by link. Gallery photos do upload.</td><td>A small addition if wanted.</td></tr>
