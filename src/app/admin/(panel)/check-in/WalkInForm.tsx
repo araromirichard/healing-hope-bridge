@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import { BLOOD_GROUPS } from "@/lib/validation";
 import { type WalkInState, addWalkIn } from "./actions";
 
@@ -8,9 +8,18 @@ export function WalkInForm({ outreachId }: { outreachId: string }) {
   const [state, action, pending] = useActionState<WalkInState, FormData>(addWalkIn, {});
   const error = (name: string) => state.errors?.[name];
 
+  // React resets a form after its action runs, which would wipe what the desk
+  // typed whenever something needs correcting. Send it ourselves instead; the
+  // key below still clears the form after each successful walk-in.
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    startTransition(() => action(data));
+  };
+
   return (
     // The key clears the form after each successful walk-in.
-    <form className="admin-form" action={action} key={state.success ? state.message : "form"}>
+    <form className="admin-form" action={action} onSubmit={submit} key={state.success ? state.message : "form"}>
       <input type="hidden" name="outreachId" value={outreachId} />
       {state.message && (
         <p className={state.success ? "notice notice--success field" : "notice field"} role="status">

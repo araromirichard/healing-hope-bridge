@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { type FormState, submitGetInvolved } from "@/app/(site)/get-involved/actions";
 import { BLOOD_GROUPS, INTENTS, type Intent } from "@/lib/validation";
 import { useI18n } from "./I18nProvider";
@@ -26,8 +26,18 @@ export function GetInvolvedForm({ teams, canPledgeBlood, initialIntents = [] }: 
   const toggle = (intent: Intent) => setIntents((prev) => (prev.includes(intent) ? prev.filter((i) => i !== intent) : [...prev, intent]));
   const options = INTENTS.filter((i) => canPledgeBlood || i !== "blood");
 
+  // React resets a form after its action runs, which unticks the checkboxes
+  // this component controls while their follow-up questions stay open. With
+  // JavaScript, send the form ourselves so nothing the visitor chose is lost;
+  // without it, the plain form action still works.
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    startTransition(() => action(data));
+  };
+
   return (
-    <form className="pledge__form" action={action} noValidate>
+    <form className="pledge__form" action={action} onSubmit={submit} noValidate>
       {state.message && (
         <p className="notice pledge__notice" role="alert">
           {state.message}
