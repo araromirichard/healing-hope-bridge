@@ -98,6 +98,7 @@ model Outreach {
   gifts          Gift[]
   stats          ImpactStat[]
   images         GalleryImage[]
+  assets         Asset[]
 
   @@index([status, startsAt])
 }
@@ -252,26 +253,55 @@ model ImpactStat {
 }
 
 model GalleryImage {
-  id         String            @id @default(cuid())
+  id         String   @id @default(cuid())
   outreachId String
   url        String
   caption    String?
-  order      Int               @default(0)
-  file       GalleryImageFile?
-  outreach   Outreach          @relation(fields: [outreachId], references: [id], onDelete: Cascade)
+  order      Int      @default(0)
+  /// The uploaded file behind this photo. Empty for photos added by link.
+  assetId    String?  @unique
+  asset      Asset?   @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  outreach   Outreach @relation(fields: [outreachId], references: [id], onDelete: Cascade)
 
   @@index([outreachId])
 }
 
-/// The bytes of an uploaded photo, kept apart from GalleryImage so that
-/// listing photos never loads the files themselves.
-model GalleryImageFile {
-  imageId  String       @id
-  data     Bytes
-  mimeType String
-  width    Int
-  height   Int
-  image    GalleryImage @relation(fields: [imageId], references: [id], onDelete: Cascade)
+enum AssetKind {
+  PHOTO
+  FLYER
+  FILE
+}
+
+/// Every uploaded file: outreach photos, flyers and other files for the site.
+/// The bytes live in file storage (Vercel Blob) when it is connected, and
+/// otherwise in AssetData, which is what local development and tests use.
+model Asset {
+  id         String        @id
+  kind       AssetKind
+  /// Public address: a storage URL, or /media/<id>.<ext> when kept in the database.
+  url        String
+  /// The storage key to delete by. Empty when the bytes are in AssetData.
+  storageKey String?
+  name       String?
+  mimeType   String
+  size       Int
+  width      Int?
+  height     Int?
+  /// Set for photos and flyers, so a draft outreach's files stay private.
+  outreachId String?
+  createdAt  DateTime      @default(now())
+  outreach   Outreach?     @relation(fields: [outreachId], references: [id], onDelete: SetNull)
+  data       AssetData?
+  image      GalleryImage?
+
+  @@index([kind, createdAt])
+}
+
+/// Kept apart from Asset so that listing files never loads their contents.
+model AssetData {
+  assetId String @id
+  data    Bytes
+  asset   Asset  @relation(fields: [assetId], references: [id], onDelete: Cascade)
 }
 
 model MessageLog {

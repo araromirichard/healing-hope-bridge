@@ -1,6 +1,8 @@
 import sharp from "sharp";
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+// Documents are stored as they are, so they must fit in one request to the host.
+export const MAX_DOCUMENT_BYTES = 4 * 1024 * 1024;
 export const MAX_PHOTOS_PER_OUTREACH = 80;
 const MAX_SIDE = 1600;
 
@@ -32,3 +34,6 @@ export async function processPhoto(input: Buffer) {
     .toBuffer({ resolveWithObject: true });
   return { data, width: info.width, height: info.height, mimeType: "image/webp" };
 }
+
+/** True when the file really is a PDF, going by its first bytes. */
+export const isPdf = (bytes: Uint8Array) => bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d; // %PDF-

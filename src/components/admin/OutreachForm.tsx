@@ -1,6 +1,7 @@
 import type { Outreach } from "@prisma/client";
 import { saveOutreach } from "@/app/admin/(panel)/outreaches/actions";
 import { formatTitled } from "@/lib/lines";
+import { FlyerField } from "./FlyerField";
 import { type FrenchField, FrenchFields } from "./FrenchFields";
 import { titledList } from "@/lib/outreach";
 import { TIME_ZONE } from "@/lib/site";
@@ -82,12 +83,10 @@ export function OutreachForm({ outreach }: { outreach?: Outreach }) {
       <Field name="address" label="Address">
         <input className="field__input" id="address" name="address" defaultValue={o?.address ?? "Check-point B/Stop, Lekki-Epe Expressway, Ogidan, Sangotedo, Lagos"} required />
       </Field>
-      <Field name="mapUrl" label="Map link" half>
+      <Field name="mapUrl" label="Map link">
         <input className="field__input" id="mapUrl" name="mapUrl" type="url" defaultValue={o?.mapUrl ?? ""} />
       </Field>
-      <Field name="flyerUrl" label="Flyer image link" hint="A link to the flyer image (https://…), or a file in the site’s public folder such as /flyer.jpg." half>
-        <input className="field__input" id="flyerUrl" name="flyerUrl" defaultValue={o?.flyerUrl ?? ""} />
-      </Field>
+      <FlyerField outreachId={o?.id} defaultValue={o?.flyerUrl ?? ""} />
       <Field name="dropOffInfo" label="Where and when to bring food and clothes">
         <input className="field__input" id="dropOffInfo" name="dropOffInfo" defaultValue={o?.dropOffInfo ?? ""} />
       </Field>
