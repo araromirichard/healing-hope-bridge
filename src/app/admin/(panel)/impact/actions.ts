@@ -6,6 +6,7 @@ import { audit } from "@/lib/audit";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { int, optional, safeUrl, str } from "@/lib/form";
+import { deleteAsset } from "@/lib/storage";
 
 function done(outreachId: string, error?: string): never {
   revalidatePath("/", "layout");
@@ -82,7 +83,12 @@ export async function addImage(form: FormData) {
 export async function deleteImage(form: FormData) {
   const admin = await requireAdmin("COORDINATOR");
   const outreachId = await outreachOr404(form);
-  await db.galleryImage.deleteMany({ where: { id: str(form, "id"), outreachId } });
+  const image = await db.galleryImage.findFirst({ where: { id: str(form, "id"), outreachId } });
+  if (image) {
+    await db.galleryImage.delete({ where: { id: image.id } });
+    // An uploaded photo's file goes with it; a photo added by link has none.
+    if (image.assetId) await deleteAsset(image.assetId);
+  }
   await audit(admin.id, "photo-removed", "Outreach", outreachId);
   done(outreachId);
 }

@@ -1,5 +1,5 @@
 import { storageState } from "./env";
-import { expect, test } from "./fixtures";
+import { expect, freshAddress, test } from "./fixtures";
 import { createOutreach, testPhoto } from "./helpers";
 
 const stamp = String(Date.now()).slice(-7);
@@ -12,7 +12,7 @@ test.describe("an outreach from draft to published", () => {
   const slug = `e2e-health-fair-${stamp}`;
   let id = "";
 
-  test("a draft is not on the public site, nor are its photos", async ({ page }) => {
+  test("a draft is not on the public site, nor are its photos", async ({ page, browser }) => {
     id = await createOutreach(page, { title, slug, date: "2027-03-06", status: "Draft" });
     expect((await page.request.get(`/outreaches/${slug}`)).status()).toBe(404);
 
@@ -21,7 +21,15 @@ test.describe("an outreach from draft to published", () => {
     });
     expect(upload.status()).toBe(200);
     const { url } = await upload.json();
-    expect((await page.request.get(url)).status()).toBe(404);
+
+    // Hidden from the public while the outreach is a draft...
+    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] }, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
+    expect((await visitor.request.get(url)).status()).toBe(404);
+    await visitor.close();
+    // ...but the team still sees it, so previews work in the dashboard.
+    const forTeam = await page.request.get(url);
+    expect(forTeam.status()).toBe(200);
+    expect(forTeam.headers()["cache-control"]).toContain("private");
   });
 
   test("publishing puts it on the site with its services", async ({ page }) => {

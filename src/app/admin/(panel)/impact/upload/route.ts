@@ -1,10 +1,9 @@
 import { revalidatePath } from "next/cache";
 import { audit } from "@/lib/audit";
-import { getAdmin, hasRole } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { MAX_PHOTOS_PER_OUTREACH, MAX_UPLOAD_BYTES, processPhoto, sniffImage } from "@/lib/images";
-
-const fail = (status: number, error: string) => Response.json({ error }, { status });
+import { deleteAsset, saveAsset } from "@/lib/storage";
+import { readUpload, uploadError as fail } from "@/lib/upload";
 
 /**
  * Receives one photo for an outreach's gallery. Coordinators and Owners only.
@@ -12,20 +11,9 @@ const fail = (status: number, error: string) => Response.json({ error }, { statu
  * loses the photo in flight.
  */
 export async function POST(request: Request) {
-  const admin = await getAdmin();
-  if (!admin) return fail(401, "Please sign in again.");
-  if (!hasRole(admin, "COORDINATOR")) return fail(403, "Your login cannot add photos.");
-
-  // Uploads must come from the dashboard itself, not from another site.
-  const origin = request.headers.get("origin");
-  if (origin && new URL(origin).host !== request.headers.get("host")) return fail(403, "Uploads must come from the dashboard.");
-
-  let form: FormData;
-  try {
-    form = await request.formData();
-  } catch {
-    return fail(400, "The upload did not arrive whole. Please try again.");
-  }
+  const upload = await readUpload(request, "COORDINATOR", "photos");
+  if (upload instanceof Response) return upload;
+  const { admin, form } = upload;
 
   const outreachId = String(form.get("outreachId") ?? "");
   const file = form.get("photo");
@@ -48,12 +36,14 @@ export async function POST(request: Request) {
     return fail(415, "That photo could not be read. It may be damaged; try another copy.");
   }
 
-  const image = await db.$transaction(async (tx) => {
-    const created = await tx.galleryImage.create({ data: { outreachId, url: "", caption, order: outreach._count.images } });
-    await tx.galleryImageFile.create({ data: { imageId: created.id, data: photo.data, mimeType: photo.mimeType, width: photo.width, height: photo.height } });
-    // The public address of the photo, served by /media/[id].
-    return tx.galleryImage.update({ where: { id: created.id }, data: { url: `/media/${created.id}.webp` } });
-  });
+  const asset = await saveAsset({ kind: "PHOTO", data: photo.data, mimeType: photo.mimeType, extension: "webp", name: file.name, width: photo.width, height: photo.height, outreachId });
+  let image;
+  try {
+    image = await db.galleryImage.create({ data: { outreachId, url: asset.url, caption, order: outreach._count.images, assetId: asset.id } });
+  } catch (error) {
+    await deleteAsset(asset.id);
+    throw error;
+  }
 
   await audit(admin.id, "photo-uploaded", "Outreach", outreachId, `${image.id} · ${Math.round(photo.data.length / 1024)} KB`);
   revalidatePath("/", "layout");

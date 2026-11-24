@@ -2,29 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { shrinkImage } from "@/lib/shrink-image";
 
 type Result = { name: string; ok: boolean; message?: string };
-
-/**
- * Shrinks a photo in the browser before sending it. A phone photo is often
- * 5 MB or more; this brings it to a few hundred KB, which matters on mobile
- * data. If the browser cannot do it, the original is sent as it is.
- */
-async function shrink(file: File): Promise<Blob> {
-  try {
-    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-    const scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
-    return blob && blob.size < file.size ? blob : file;
-  } catch {
-    return file;
-  }
-}
 
 export function PhotoUploader({ outreachId }: { outreachId: string }) {
   const router = useRouter();
@@ -45,7 +25,7 @@ export function PhotoUploader({ outreachId }: { outreachId: string }) {
       try {
         const body = new FormData();
         body.set("outreachId", outreachId);
-        body.set("photo", await shrink(file), file.name);
+        body.set("photo", await shrinkImage(file), file.name);
         const response = await fetch("/admin/impact/upload", { method: "POST", body });
         const data = await response.json().catch(() => ({}));
         outcome.push(response.ok ? { name: file.name, ok: true } : { name: file.name, ok: false, message: data.error ?? "Could not be added." });
