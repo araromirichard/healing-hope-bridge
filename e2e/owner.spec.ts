@@ -1,0 +1,172 @@
+import { USERS, storageState } from "./env";
+import { expect, freshAddress, test } from "./fixtures";
+
+const stamp = String(Date.now()).slice(-7);
+
+test.describe("team logins", () => {
+  test.describe.configure({ mode: "serial" });
+  test.use({ storageState: storageState("owner") });
+
+  const email = `new-desk-${stamp}@e2e.test`;
+  const password = "a-long-enough-password";
+
+  test("an Owner adds a login, and deactivating it cuts off access at once", async ({ page, browser }) => {
+    await page.goto("/admin/users");
+    const add = page.locator(".admin-card", { hasText: "Add a login" });
+    await add.getByLabel("Name").fill(`New Desk ${stamp}`);
+    await add.getByLabel("Email").fill(email);
+    await add.getByLabel("Role").selectOption({ label: "Desk" });
+    await add.getByLabel("Password").fill(password);
+    await add.getByRole("button", { name: "Create login" }).click();
+    await expect(page.getByText(`Login created for New Desk ${stamp}.`)).toBeVisible();
+
+    // They can sign in...
+    // A clean browser: no inherited Owner session.
+    const theirs = await browser.newContext({ storageState: { cookies: [], origins: [] }, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
+    const them = await theirs.newPage();
+    await them.goto("/admin/login");
+    await them.getByLabel("Email").fill(email);
+    await them.getByLabel("Password").fill(password);
+    await them.getByRole("button", { name: "Sign in" }).click();
+    await expect(them).toHaveURL(/\/admin$/, { timeout: 20_000 });
+
+    // ...until an Owner deactivates them, which applies to their open session too.
+    const card = page.locator(".admin-card", { hasText: email });
+    await card.getByLabel("Can sign in").uncheck();
+    await card.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText(`Saved changes for New Desk ${stamp}.`)).toBeVisible();
+    await expect(page.locator(".admin-card", { hasText: email })).toContainText("Deactivated");
+
+    await them.goto("/admin/check-in");
+    await expect(them).toHaveURL(/\/admin\/login$/);
+    await theirs.close();
+  });
+
+  test("an Owner changes a role and resets a password", async ({ page, browser }) => {
+    const card = page.locator(".admin-card", { hasText: email });
+    await page.goto("/admin/users");
+    // Too short: past the browser's own check, refused by the server.
+    await card.locator("form").evaluate((form: HTMLFormElement) => (form.noValidate = true));
+    await card.getByLabel(/New password/).fill("short");
+    await card.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Passwords need at least 12 characters.")).toBeVisible();
+
+    const newPassword = "another-long-password";
+    await card.getByLabel("Role").selectOption({ label: "Coordinator" });
+    await card.getByLabel("Can sign in").check();
+    await card.getByLabel(/New password/).fill(newPassword);
+    await card.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText(`Saved changes for New Desk ${stamp}.`)).toBeVisible();
+
+    const theirs = await browser.newContext({ storageState: { cookies: [], origins: [] }, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
+    const them = await theirs.newPage();
+    await them.goto("/admin/login");
+    await them.getByLabel("Email").fill(email);
+    await them.getByLabel("Password").fill(password);
+    await them.getByRole("button", { name: "Sign in" }).click();
+    await expect(them.getByText("That email and password do not match.")).toBeVisible();
+    await them.getByLabel("Password").fill(newPassword);
+    await them.getByRole("button", { name: "Sign in" }).click();
+    await expect(them).toHaveURL(/\/admin$/, { timeout: 20_000 });
+    await expect(them.locator(".admin__user-role")).toHaveText("Coordinator");
+    await expect(them.locator(".admin__side").getByRole("link", { name: "People" })).toBeVisible();
+
+    // Signing out ends the session in this browser.
+    await them.getByRole("button", { name: "Sign out" }).click();
+    await expect(them).toHaveURL(/\/admin\/login$/);
+    await them.goto("/admin");
+    await expect(them).toHaveURL(/\/admin\/login$/);
+    await theirs.close();
+  });
+
+  test("an email can only have one login", async ({ page }) => {
+    await page.goto("/admin/users");
+    const add = page.locator(".admin-card", { hasText: "Add a login" });
+    await add.getByLabel("Name").fill("Duplicate");
+    await add.getByLabel("Email").fill(USERS.desk.email);
+    await add.getByLabel("Password").fill(password);
+    await add.getByRole("button", { name: "Create login" }).click();
+    await expect(page.getByText("Someone already has a login with that email.")).toBeVisible();
+  });
+
+  test("an Owner cannot remove their own Owner access", async ({ page }) => {
+    await page.goto("/admin/users");
+    const mine = page.locator(".admin-card", { hasText: USERS.owner.email });
+    await mine.getByLabel("Role").selectOption({ label: "Desk" });
+    await mine.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("You cannot remove your own Owner access.")).toBeVisible();
+  });
+});
+
+test.describe("settings", () => {
+  test.describe.configure({ mode: "serial" });
+  test.use({ storageState: storageState("owner") });
+
+  test("a wrong account number is flagged", async ({ page }) => {
+    await page.goto("/admin/settings");
+    await page.getByLabel("Account number").fill("12345");
+    await page.getByRole("button", { name: "Save settings" }).click();
+    await expect(page.getByText("Nigerian account numbers have 10 digits")).toBeVisible();
+  });
+
+  test("bank details show on Ways to give, and unsafe links are dropped", async ({ page }) => {
+    await page.goto("/admin/settings");
+    await page.getByLabel("Account name").fill("CGMI Living Springs");
+    await page.getByLabel("Bank", { exact: true }).fill("Test Bank");
+    await page.getByLabel("Account number").fill("0123 456 789");
+    await page.getByLabel("Facebook link").fill("javascript:alert(1)");
+    await page.getByLabel("Instagram link").fill("https://instagram.com/cgmi_lsprings");
+    await page.getByRole("button", { name: "Save settings" }).click();
+    await expect(page.getByText("Saved.")).toBeVisible();
+    await expect(page.getByLabel("Account number")).toHaveValue("0123456789");
+    await expect(page.getByLabel("Facebook link")).toHaveValue("");
+
+    await page.goto("/give");
+    const bank = page.locator(".bank__card");
+    await expect(bank).toContainText("0123456789");
+    await expect(bank).toContainText("Test Bank");
+    await expect(page.locator('a[href^="javascript:"]')).toHaveCount(0);
+    await expect(page.locator('a[href="https://instagram.com/cgmi_lsprings"]').first()).toBeAttached();
+  });
+
+  test("contact details show in the footer and most-needed items on Ways to give", async ({ page }) => {
+    await page.goto("/admin/settings");
+    await page.getByLabel("Phone", { exact: true }).fill("0803 000 1111");
+    await page.getByLabel("Email", { exact: true }).fill("hhb@example.org");
+    await page.getByLabel("Most-needed items").fill("Rice\n\nCooking oil\nChildren's shoes");
+    await page.getByRole("button", { name: "Save settings" }).click();
+    await expect(page.getByText("Saved.")).toBeVisible();
+
+    await page.goto("/give");
+    await expect(page.locator("footer").getByRole("link", { name: "0803 000 1111" })).toHaveAttribute("href", "tel:08030001111");
+    await expect(page.locator("footer").getByRole("link", { name: "hhb@example.org" })).toHaveAttribute("href", "mailto:hhb@example.org");
+    for (const item of ["Rice", "Cooking oil", "Children's shoes"]) await expect(page.getByText(item, { exact: true })).toBeVisible();
+  });
+
+  test("the activity log records which settings changed", async ({ page }) => {
+    await page.goto("/admin/audit");
+    await expect(page.getByText(/settings-updated|Settings updated/i).first()).toBeVisible();
+  });
+
+  test("only Owners can change settings", async ({ browser }) => {
+    const coordinator = await browser.newContext({ storageState: storageState("coordinator") });
+    const page = await coordinator.newPage();
+    await page.goto("/admin/settings");
+    await expect(page).toHaveURL(/denied=1/);
+    await coordinator.close();
+  });
+});
+
+test("sign-in slows down after ten wrong tries from one address", async ({ page }) => {
+  // This test keeps one address throughout (the fixture gives it its own).
+  for (let i = 0; i < 10; i++) {
+    await page.goto("/admin/login");
+    await page.getByLabel("Email").fill(`nobody-${stamp}@e2e.test`);
+    await page.getByLabel("Password").fill(`wrong-${i}`);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByText("That email and password do not match.")).toBeVisible();
+  }
+  await page.getByLabel("Password").fill("wrong-again");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("Too many attempts. Please wait fifteen minutes and try again.")).toBeVisible();
+});

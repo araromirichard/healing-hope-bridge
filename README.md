@@ -30,10 +30,38 @@ The dashboard is at `/admin`. Sign in with the `SEED_ADMIN_*` account from your 
 | `npm run build` / `npm start` | Production build and server |
 | `npm run typecheck` | TypeScript check |
 | `npm test` | Unit tests (Vitest) |
+| `npm run test:coverage` | Unit tests with a coverage report (`coverage/index.html`) |
+| `npm run test:e2e` | Browser tests (Playwright); see [Testing](#testing) |
 | `npm run db:deploy` | Apply migrations |
 | `npm run db:seed` | Seed reference data and the first Owner (safe to re-run) |
 
 New migrations: change `prisma/schema.prisma`, then `npx prisma migrate dev --name what_changed`.
+
+## Testing
+
+**Unit tests** (`src/lib/**/__tests__`, Vitest) cover the logic that does not need a database: validation, CSV export, roles, phone numbers, dates, translations, safe links, rate limiting. `npm run test:coverage` reports coverage for `src/lib`.
+
+**Browser tests** (`e2e/`, Playwright) cover the pages, forms and dashboard end to end, in desktop Chrome and, for the public pages, on a phone-sized screen (Pixel 7):
+
+Every form on the site and in the dashboard is tested for what it saves, where that shows up, and what it refuses:
+
+- **Public site:** every page loads with one main heading, no script errors and nothing spilling sideways on a phone; the phone menu; the language switch; the outreach calendar file
+- **Public forms** (`public-forms`, `public-validation`): get-involved for each kind of help, with the follow-up questions for each choice; contact, partner and stay-in-touch; every validation message, in English and French; typed text and ticked choices kept after a mistake; the hidden spam field; rate limiting. Each is followed through to the dashboard.
+- **Check-in desk:** search, check-in and undo, each donor outcome, volunteers served, walk-ins (including someone already on record) and the walk-in form's errors
+- **Dashboard forms** (`backoffice-forms`): programme areas and volunteer teams (with French versions, duplicates, editing and removing); gifts brought in and pledges marked received; assigning volunteers to teams and adding standing volunteers to a later outreach; people filters; outreach pickers; the outreach and service forms (validation, French, hiding and removing services); results figures (filling from check-in, editing, removing); photos by upload and by link, captions; reminder and thank-you messages; enquiries
+- **Outreaches and personal data** (`outreaches`): drafts stay off the site, photos included; publishing; removing an outreach's personal details; deleting a person
+- **Owners** (`owner`): adding logins, changing roles, resetting passwords, deactivating (which ends an open session), sign-out, the one-login-per-email and keep-your-own-Owner-access rules, the sign-in attempt limit; every setting and where it shows on the site
+- **Access** (`access`, `admin`): what each role can open, and direct requests to the export and upload endpoints (signed out, wrong role, another site, a file that is not a photo); the CSV columns
+
+Each test sends a made-up client address (`e2e/fixtures.ts`), so the per-address rate limits never get in the way of reruns.
+
+```bash
+npm run db:up                         # the tests use the same local Postgres
+npx playwright install chromium       # once
+npm run test:e2e                      # or test:e2e:ui to watch them run
+```
+
+They use their own database, `hhb_test`, which is emptied and re-seeded at the start of each run with one login per role (see `e2e/env.ts`). The app is built and served in production mode on port 3200, so a dev server on 3100 is left alone. When a server is already running on 3200 it is reused and the database is not reset; stop it to start clean. Failures leave a trace and screenshot in `playwright-report/`.
 
 ## What is in it
 
