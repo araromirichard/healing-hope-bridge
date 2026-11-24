@@ -13,3 +13,8 @@ coverage
 !.env.example
 # The outline copy that includes login details stays on this machine only.
 docs/*-with-login.*
+
+# Playwright
+/test-results
+/playwright-report
+/e2e/.auth

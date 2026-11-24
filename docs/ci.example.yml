@@ -25,5 +25,40 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+      - run: npm run test:coverage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 14
+
+  browser:
+    runs-on: ubuntu-latest
+    services:
+      # Matches the defaults in e2e/env.ts (the local Docker database).
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: hhb
+          POSTGRES_PASSWORD: hhb_local
+          POSTGRES_DB: hhb
+        ports:
+          - 5434:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # Resets the test database, builds the app and runs it on port 3200.
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14

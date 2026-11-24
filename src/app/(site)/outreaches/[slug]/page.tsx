@@ -50,7 +50,7 @@ export default async function OutreachPage({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
       <section className="section event event--top">
-        <OutreachSummary outreach={outreach} eyebrow={over ? o.past : o.upcoming} m={m} locale={locale} />
+        <OutreachSummary outreach={outreach} eyebrow={over ? o.past : o.upcoming} heading="h1" m={m} locale={locale} />
       </section>
 
       {over && outreach.stats.length > 0 && (
