@@ -126,6 +126,8 @@
 
 .admin-card__subtitle { font-weight: 800; color: var(--charcoal); margin: 1.5rem 0 .75rem; }
 .admin-card--gap { margin-top: 1.5rem; }
+.admin-card__list { list-style: disc; padding-left: 1.25rem; display: grid; gap: .45rem; color: var(--muted); font-size: .95rem; max-width: 80ch; }
+.import-result { display: grid; gap: 1rem; margin-top: 1.25rem; }
 .service-form { padding: 1rem 0 1.25rem; border-bottom: 1px solid var(--line); }
 .service-form:last-of-type { border-bottom: 0; }
 .admin-table__message { white-space: pre-wrap; }

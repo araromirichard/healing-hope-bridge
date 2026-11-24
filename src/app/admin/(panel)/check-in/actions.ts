@@ -31,7 +31,7 @@ export async function checkIn(form: FormData) {
   revalidatePath("/admin/check-in");
 }
 
-/** Records how a donor's visit ended: donated, deferred by the medical team, or did not come. */
+/** Records whether a donor came. What happens at the donation itself is the hospital's record. */
 export async function setDonorStatus(form: FormData) {
   const admin = await requireAdmin("DESK");
   const id = String(form.get("participationId") ?? "");
@@ -40,7 +40,7 @@ export async function setDonorStatus(form: FormData) {
   const participation = await db.participation.findUnique({ where: { id } });
   if (!participation?.isDonor) return;
 
-  const arrived = status === "ATTENDED" || status === "DONATED" || status === "DEFERRED";
+  const arrived = status === "ATTENDED";
   await db.participation.update({
     where: { id },
     data: { donorStatus: status as DonorStatus, checkedInAt: arrived ? (participation.checkedInAt ?? new Date()) : participation.checkedInAt },
@@ -74,6 +74,9 @@ export async function addWalkIn(_prev: WalkInState, form: FormData): Promise<Wal
     intents,
     bloodGroup: String(form.get("bloodGroup") ?? ""),
     firstTimeDonor: String(form.get("firstTimeDonor") ?? ""),
+    age: "",
+    sex: "",
+    genotype: "",
     teamId: "",
     isHealthProfessional: false,
     profession: "",

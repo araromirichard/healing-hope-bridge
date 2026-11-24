@@ -115,6 +115,20 @@ The site sends: a confirmation to anyone who signs up with an email address (in 
 - **Password reset.** "Forgot your password?" on the sign-in page emails a link that works once, for an hour. Only a hash of the link is stored, the answer is the same whether or not the login exists, and choosing a new password signs that person out everywhere else. Once email is connected the link is left out of the activity log; before that it is kept there (Owners only), which is how a reset can be completed while email is off.
 - People who give only a phone number are recorded for a call or text; SMS and WhatsApp are not connected.
 
+## Blood donors and the hospital
+
+The blood donation itself is carried out by a partner hospital. The site's part is to register interest and hand over a list.
+
+- **Sign-up.** Everyone is asked their sex; age and genotype are optional. Blood donors must give an email address and may give their blood group. What people state here is self-reported, not a medical record.
+- **Donor registration number.** Each blood donor gets a number per year, in sequence (`BD-2026-0001`). It is in their confirmation email and reminder, on their thank-you page and on the check-in screen, and the desk can search by it. Signing up again keeps the same number.
+- **Donor list for the hospital.** Admin → People → **Donor list for hospital** downloads the donors for the chosen outreach (number, name, phone, age, sex, stated blood group and genotype). Coordinators and Owners only; each download is logged.
+- **What is not recorded.** The site records only whether a donor came (Pledged, Attended, No-show). Whether someone donated or was deferred is the hospital's record.
+- **Bringing in the Google Form's answers.** Admin → People → **Import answers** takes the form's "Download responses (.csv)" file. People are matched by phone number, so importing again adds nobody twice; rows without a valid phone number or the consent tick are skipped and listed. Nobody is emailed unless the box is ticked.
+
+## Privacy policy
+
+`/privacy` shows the church's Privacy & Data Usage Policy (`src/app/(site)/privacy/page.tsx`); change the wording only from a revised policy document. A new visitor sees a short notice on their first page with a link to the full policy. Closing it sets the `hhb_privacy` cookie for a year, and it is never shown over the policy page itself. The policy is in English; the notice is in English and French.
+
 ## Languages
 
 The public site is in English (default) and French. Visitors switch with the globe control in the navigation (inside the menu on phone and tablet); the choice is kept in a cookie.
@@ -128,7 +142,7 @@ The public site is in English (default) and French. Visitors switch with the glo
 
 - One record per phone number; a repeat sign-up updates it rather than duplicating it.
 - Consent is required and time-stamped. Contact about future outreaches is a separate, optional tick.
-- The site does not record who attends a health check, breast examination or counselling, and stores no clinical or counselling notes.
+- The site does not record who attends a health check, breast examination or counselling, stores no clinical or counselling notes, and does not record the outcome of a blood donation.
 - No card details are collected. Cash gifts go by bank transfer to the account set by an Owner.
 - Owners can delete a person on request, and anonymise an outreach after the retention period.
 - Exports, logins, edits and deletions are written to the activity log.

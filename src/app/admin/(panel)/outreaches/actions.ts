@@ -128,12 +128,12 @@ export async function sendOutreachMessages(form: FormData) {
   });
 
   let emailed = 0;
-  for (const { person } of participations) {
+  for (const { person, donorNumber } of participations) {
     const locale: Locale = person.locale === "fr" ? "fr" : "en";
     const info = { title: outreach.title, date: formatDate(outreach.startsAt, locale), time: formatTime(outreach.startsAt, locale), venue: outreach.venueName, slug: outreach.slug };
 
     if (person.email) {
-      const content = kind === "reminder" ? templates.reminder({ fullName: person.fullName, reference: person.reference, outreach: info }, locale) : templates.thankYou({ fullName: person.fullName, outreach: info }, locale);
+      const content = kind === "reminder" ? templates.reminder({ fullName: person.fullName, reference: person.reference, outreach: info, donorNumber }, locale) : templates.thankYou({ fullName: person.fullName, outreach: info }, locale);
       if ((await sendEmail({ to: person.email, template: kind === "reminder" ? "reminder" : "thankYou", content, personId: person.id })) === "sent") emailed++;
     } else {
       // No email address: recorded so the team can see who still needs a call or a text.
@@ -144,7 +144,7 @@ export async function sendOutreachMessages(form: FormData) {
         template: kind,
         body:
           kind === "reminder"
-            ? `Hello ${first}, a reminder: ${info.title} is on ${info.date} at ${info.time}, ${info.venue}. Your reference is ${person.reference}. See you there!`
+            ? `Hello ${first}, a reminder: ${info.title} is on ${info.date} at ${info.time}, ${info.venue}. Your reference is ${person.reference}.${donorNumber ? ` Your blood donor registration number is ${donorNumber}.` : ""} See you there!`
             : `Thank you, ${first}, for being part of ${info.title}. What you gave made a real difference. Healing & Hope Bridge.`,
       });
     }

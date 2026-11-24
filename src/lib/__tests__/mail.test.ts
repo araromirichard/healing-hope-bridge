@@ -48,6 +48,16 @@ describe("templates", () => {
     expect(fr.heading).toBe("Merci, Ada.");
   });
 
+  it("gives a blood donor their registration number for the hospital, and nobody else", () => {
+    const data = { fullName: "Ada Obi", reference: "HHB-4F7KQ2", parts: ["Donate blood"], outreach };
+    const en = renderEmail(templates.signupConfirmation({ ...data, donorNumber: "BD-2026-0007" }, "en"));
+    expect(en.text).toContain("Your blood donor registration number is BD-2026-0007.");
+    expect(en.text).toContain("hospital team");
+    expect(renderEmail(templates.signupConfirmation({ ...data, donorNumber: "BD-2026-0007" }, "fr")).text).toContain("donneur de sang est BD-2026-0007");
+    expect(renderEmail(templates.signupConfirmation(data, "en")).text).not.toContain("registration number");
+    expect(renderEmail(templates.reminder({ fullName: "Ada Obi", reference: "HHB-4F7KQ2", outreach, donorNumber: "BD-2026-0007" }, "en")).text).toContain("BD-2026-0007");
+  });
+
   it("still makes sense when no outreach is open", () => {
     const content = templates.signupConfirmation({ fullName: "Ada Obi", reference: "HHB-4F7KQ2", parts: ["Volunteer"], outreach: null }, "en");
     expect(content.paragraphs[0]).toContain("before the next outreach");

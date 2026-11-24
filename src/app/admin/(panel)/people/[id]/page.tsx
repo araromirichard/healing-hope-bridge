@@ -1,3 +1,4 @@
+import { SEX_LABELS, type Sex } from "@/lib/validation";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { DONOR_STATUS_LABELS, GIFT_LABELS, personInclude } from "@/lib/admin";
@@ -66,6 +67,18 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
             <tr>
               <td className="admin-table__strong">Blood group</td>
               <td>{person.bloodGroup ?? <span className="admin-table__muted">Not sure</span>}</td>
+            </tr>
+            <tr>
+              <td className="admin-table__strong">Sex</td>
+              <td>{person.sex ? SEX_LABELS[person.sex as Sex] : <span className="admin-table__muted">Not given</span>}</td>
+            </tr>
+            <tr>
+              <td className="admin-table__strong">Age</td>
+              <td>{person.age ?? <span className="admin-table__muted">Not given</span>}</td>
+            </tr>
+            <tr>
+              <td className="admin-table__strong">Genotype</td>
+              <td>{person.genotype ?? <span className="admin-table__muted">Not known</span>}</td>
             </tr>
             <tr>
               <td className="admin-table__strong">Consent given</td>

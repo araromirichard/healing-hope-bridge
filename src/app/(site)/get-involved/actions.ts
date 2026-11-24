@@ -9,7 +9,7 @@ import { alertTeam } from "@/lib/messaging";
 import { getNextOutreach } from "@/lib/outreach";
 import { formRateLimited } from "@/lib/rate-limit";
 import { recordSignup } from "@/lib/signup";
-import { type FieldErrors, enquirySchema, fieldErrors, getInvolvedSchema, subscribeSchema } from "@/lib/validation";
+import { type FieldErrors, enquirySchema, fieldErrors, parsePublicSignup, subscribeSchema } from "@/lib/validation";
 
 export type FormState = {
   errors?: FieldErrors;
@@ -43,13 +43,16 @@ export async function submitGetInvolved(_prev: FormState, form: FormData): Promi
   if (text(form, "website")) return { message: GENERIC, values };
   if (await formRateLimited("get-involved")) return { message: TOO_MANY, values };
 
-  const parsed = getInvolvedSchema.safeParse({
+  const parsed = parsePublicSignup({
     fullName: text(form, "fullName"),
     phone: text(form, "phone"),
     email: text(form, "email"),
     intents: form.getAll("intents").map(String),
     bloodGroup: text(form, "bloodGroup"),
     firstTimeDonor: text(form, "firstTimeDonor"),
+    age: text(form, "age"),
+    sex: text(form, "sex"),
+    genotype: text(form, "genotype"),
     teamId: text(form, "teamId"),
     isHealthProfessional: form.get("isHealthProfessional") === "on",
     profession: text(form, "profession"),
@@ -60,7 +63,7 @@ export async function submitGetInvolved(_prev: FormState, form: FormData): Promi
     consent: form.get("consent") === "on",
     futureContact: form.get("futureContact") === "on",
   });
-  if (!parsed.success) return { errors: localised(locale, fieldErrors(parsed.error)), message: m.server.check, values };
+  if ("errors" in parsed) return { errors: localised(locale, parsed.errors), message: m.server.check, values };
 
   // The outreach is decided on the server, never taken from the form.
   const outreach = await getNextOutreach();

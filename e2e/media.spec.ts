@@ -1,5 +1,5 @@
 import { storageState } from "./env";
-import { expect, freshAddress, test } from "./fixtures";
+import { expect, freshAddress, test, VISITOR } from "./fixtures";
 import { createOutreach, testPhoto } from "./helpers";
 
 // Uploaded files: flyers on an outreach, the media library, and what happens to
@@ -127,7 +127,7 @@ test.describe("media library", () => {
 
 test.describe("who can use the media library", () => {
   test("signed out: uploads are refused and the page asks for sign-in", async ({ browser }) => {
-    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] }, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
+    const visitor = await browser.newContext({ storageState: VISITOR, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
     const upload = await visitor.request.post("/admin/media/upload", { multipart: { kind: "FILE", file: { name: "a.pdf", mimeType: "application/pdf", buffer: pdf } } });
     expect(upload.status()).toBe(401);
     const page = await visitor.newPage();

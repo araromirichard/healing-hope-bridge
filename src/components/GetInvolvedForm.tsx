@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { startTransition, useActionState, useState } from "react";
 import { type FormState, submitGetInvolved } from "@/app/(site)/get-involved/actions";
-import { BLOOD_GROUPS, INTENTS, type Intent } from "@/lib/validation";
+import { BLOOD_GROUPS, GENOTYPES, INTENTS, type Intent, SEXES } from "@/lib/validation";
 import { useI18n } from "./I18nProvider";
 
 type Props = {
@@ -37,7 +37,7 @@ export function GetInvolvedForm({ teams, canPledgeBlood, initialIntents = [] }: 
   };
 
   return (
-    <form className="pledge__form" action={action} onSubmit={submit} noValidate>
+    <form className="pledge__form pledge__form--thirds" action={action} onSubmit={submit} noValidate>
       {state.message && (
         <p className="notice pledge__notice" role="alert">
           {state.message}
@@ -62,10 +62,46 @@ export function GetInvolvedForm({ teams, canPledgeBlood, initialIntents = [] }: 
 
       <div className="field field--half">
         <label className="field__label" htmlFor="email">
-          {f.email} <span className="field__optional">{m.common.optional}</span>
+          {f.email} {!has("blood") && <span className="field__optional">{m.common.optional}</span>}
         </label>
-        <input className={error("email") ? "field__input field__input--invalid" : "field__input"} id="email" name="email" type="email" autoComplete="email" defaultValue={v("email")} />
+        <input className={error("email") ? "field__input field__input--invalid" : "field__input"} id="email" name="email" type="email" autoComplete="email" defaultValue={v("email")} required={has("blood")} />
         {error("email") && <p className="field__error">{error("email")}</p>}
+      </div>
+
+      <div className="field field--third">
+        <label className="field__label" htmlFor="sex">
+          {f.sex}
+        </label>
+        <select className={error("sex") ? "field__input field__input--invalid" : "field__input"} id="sex" name="sex" defaultValue={v("sex")} required>
+          <option value="">{f.choose}</option>
+          {SEXES.map((sex) => (
+            <option key={sex} value={sex}>
+              {f.sexes[sex]}
+            </option>
+          ))}
+        </select>
+        {error("sex") && <p className="field__error">{error("sex")}</p>}
+      </div>
+
+      <div className="field field--short">
+        <label className="field__label" htmlFor="age">
+          {f.age} <span className="field__optional">{m.common.optional}</span>
+        </label>
+        <input className={error("age") ? "field__input field__input--invalid" : "field__input"} id="age" name="age" type="text" inputMode="numeric" maxLength={3} defaultValue={v("age")} />
+        {error("age") && <p className="field__error">{error("age")}</p>}
+      </div>
+
+      <div className="field field--roomy">
+        <label className="field__label" htmlFor="genotype">
+          {f.genotype} <span className="field__optional">{m.common.optional}</span>
+        </label>
+        <select className="field__input" id="genotype" name="genotype" defaultValue={v("genotype")}>
+          <option value="">{f.dontKnow}</option>
+          {GENOTYPES.map((genotype) => (
+            <option key={genotype}>{genotype}</option>
+          ))}
+        </select>
+        {error("genotype") && <p className="field__error">{error("genotype")}</p>}
       </div>
 
       <fieldset className="field choice">

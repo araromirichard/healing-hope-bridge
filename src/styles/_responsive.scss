@@ -109,10 +109,14 @@ body { overflow-x: clip; }
 
   .event__row, .bank__row { grid-template-columns: 1fr; gap: .15rem; }
   .pledge__form { padding: 1.25rem; }
-  .field--half { grid-column: 1 / -1; }
+  .field--half, .pledge__form--thirds .field--half { grid-column: 1 / -1; }
+  .pledge__form--thirds .field--third, .pledge__form--thirds .field--short { grid-column: span 6; }
+  .pledge__form--thirds .field--roomy { grid-column: 1 / -1; }
   .choice__option span { padding: .7rem 1rem; }
   .faq__answer { padding-right: 0; }
   .thanks__reference-code { font-size: 2.1rem; }
+  .thanks__reference { display: grid; }
+  .thanks__reference--donor { margin-left: 0; margin-top: 1rem; }
 
   .site-footer__inner { grid-template-columns: 1fr; gap: 2rem; }
   .site-footer__bottom { flex-direction: column; }

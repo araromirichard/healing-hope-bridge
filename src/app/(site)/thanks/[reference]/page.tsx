@@ -44,6 +44,13 @@ export default async function ThanksPage({ params }: { params: Promise<{ referen
           <span className="thanks__reference-label">{t.reference}</span>
           <span className="thanks__reference-code">{person.reference}</span>
         </p>
+        {participation?.isDonor && participation.donorNumber && (
+          <p className="thanks__reference thanks__reference--donor">
+            <span className="thanks__reference-label">{t.donorNumber}</span>
+            <span className="thanks__reference-code">{participation.donorNumber}</span>
+            <span className="thanks__reference-hint">{t.donorNumberHint}</span>
+          </p>
+        )}
 
         <div className="thanks__steps">
           {participation?.isDonor && next && (

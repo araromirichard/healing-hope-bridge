@@ -15,6 +15,7 @@ test("a volunteer and gift pledge reaches the volunteers and gifts pages", async
   await page.getByLabel("Give cash").check();
   await page.getByLabel("Amount in naira").fill("10000");
   await page.getByLabel(/I agree/).check();
+  await page.getByLabel("Sex").selectOption("FEMALE");
   await page.getByRole("button", { name: "Count me in" }).click();
   await expect(page).toHaveURL(/\/thanks\//);
 

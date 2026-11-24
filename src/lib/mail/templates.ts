@@ -27,7 +27,7 @@ type OutreachInfo = { title: string; date: string; time: string; venue: string; 
 
 export const templates = {
   /** To someone who has just signed up and gave an email address. */
-  signupConfirmation(data: { fullName: string; reference: string; parts: string[]; outreach: OutreachInfo | null }, locale: Locale): EmailContent {
+  signupConfirmation(data: { fullName: string; reference: string; parts: string[]; outreach: OutreachInfo | null; donorNumber?: string | null }, locale: Locale): EmailContent {
     const o = data.outreach;
     if (locale === "fr") {
       return {
@@ -36,6 +36,7 @@ export const templates = {
         paragraphs: [
           o ? `Votre inscription est enregistrée pour ${o.title}, le ${o.date} à ${o.time}, ${o.venue}.` : "Votre inscription est enregistrée. L’équipe vous contactera avant la prochaine campagne.",
           `Votre référence est ${data.reference}. Conservez-la : elle pourra vous être demandée à l’accueil.`,
+          ...(data.donorNumber ? [`Votre numéro d’inscription de donneur de sang est ${data.donorNumber}. Gardez-le précieusement : l’équipe de l’hôpital qui réalise le don vous le demandera le jour même.`] : []),
         ],
         list: data.parts,
         action: { label: "Voir mon inscription", url: link(`/thanks/${data.reference}`) },
@@ -48,6 +49,7 @@ export const templates = {
       paragraphs: [
         o ? `You are signed up for ${o.title} on ${o.date} at ${o.time}, ${o.venue}.` : "You are signed up. The team will be in touch before the next outreach.",
         `Your reference is ${data.reference}. Keep it: you may be asked for it at the desk.`,
+        ...(data.donorNumber ? [`Your blood donor registration number is ${data.donorNumber}. Please keep it safe: the hospital team carrying out the donation will ask for it on the day.`] : []),
       ],
       list: data.parts,
       action: { label: "See my sign-up", url: link(`/thanks/${data.reference}`) },
@@ -56,20 +58,20 @@ export const templates = {
   },
 
   /** The day-before reminder, sent from the dashboard. */
-  reminder(data: { fullName: string; reference: string; outreach: OutreachInfo }, locale: Locale): EmailContent {
+  reminder(data: { fullName: string; reference: string; outreach: OutreachInfo; donorNumber?: string | null }, locale: Locale): EmailContent {
     const o = data.outreach;
     if (locale === "fr") {
       return {
         subject: `Rappel : ${o.title}, le ${o.date}`,
         heading: `À bientôt, ${first(data.fullName)}.`,
-        paragraphs: [`Petit rappel : ${o.title} a lieu le ${o.date} à ${o.time}, ${o.venue}.`, `Votre référence est ${data.reference}.`],
+        paragraphs: [`Petit rappel : ${o.title} a lieu le ${o.date} à ${o.time}, ${o.venue}.`, `Votre référence est ${data.reference}.`, ...(data.donorNumber ? [`Votre numéro d’inscription de donneur de sang est ${data.donorNumber}. L’équipe de l’hôpital vous le demandera.`] : [])],
         action: { label: "Détails de la campagne", url: link(`/outreaches/${o.slug}`) },
       };
     }
     return {
       subject: `Reminder: ${o.title} is on ${o.date}`,
       heading: `See you soon, ${first(data.fullName)}.`,
-      paragraphs: [`A reminder that ${o.title} is on ${o.date} at ${o.time}, ${o.venue}.`, `Your reference is ${data.reference}.`],
+      paragraphs: [`A reminder that ${o.title} is on ${o.date} at ${o.time}, ${o.venue}.`, `Your reference is ${data.reference}.`, ...(data.donorNumber ? [`Your blood donor registration number is ${data.donorNumber}. The hospital team will ask for it.`] : [])],
       action: { label: "Outreach details", url: link(`/outreaches/${o.slug}`) },
     };
   },

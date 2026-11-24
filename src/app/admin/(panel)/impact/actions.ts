@@ -47,14 +47,15 @@ export async function deleteStat(form: FormData) {
 export async function fillFromRecords(form: FormData) {
   const admin = await requireAdmin("COORDINATOR");
   const outreachId = await outreachOr404(form);
-  const [donated, firstTime, served, givers] = await Promise.all([
-    db.participation.count({ where: { outreachId, donorStatus: "DONATED" } }),
-    db.participation.count({ where: { outreachId, donorStatus: "DONATED", firstTimeDonor: true } }),
+  const [donors, firstTime, served, givers] = await Promise.all([
+    db.participation.count({ where: { outreachId, isDonor: true, donorStatus: "ATTENDED" } }),
+    db.participation.count({ where: { outreachId, isDonor: true, donorStatus: "ATTENDED", firstTimeDonor: true } }),
     db.participation.count({ where: { outreachId, served: true } }),
     db.gift.count({ where: { outreachId, status: "RECEIVED" } }),
   ]);
   const figures: [string, number][] = [
-    ["Blood donors", donated],
+    // Who came to give. The number of units collected comes from the hospital and is typed in.
+    ["People who came to give blood", donors],
     ["First-time donors", firstTime],
     ["Volunteers who served", served],
     ["Gifts received", givers],
