@@ -4,6 +4,9 @@ import { audit } from "@/lib/audit";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { safeUrl, str } from "@/lib/form";
+import { templates } from "@/lib/mail/templates";
+import { PROVIDER_NAMES, mailProvider } from "@/lib/mail/transport";
+import { parseAddresses, sendEmail } from "@/lib/messaging";
 import { SETTING_KEYS, type SettingKey, getSettings } from "@/lib/settings";
 
 export const metadata = { title: "Settings" };
@@ -20,6 +23,8 @@ async function saveSettings(form: FormData) {
     let value = str(form, key, key === "mostNeededItems" ? 2000 : 200);
     if (URL_KEYS.includes(key)) value = safeUrl(value) ?? "";
     if (key === "bankAccountNumber") value = value.replace(/\s/g, "");
+    // Only real addresses are kept, tidied into one list.
+    if (key === "alertEmails") value = parseAddresses(value).join(", ");
     if (value !== before[key]) {
       changed.push(key);
       await db.siteSetting.upsert({ where: { key }, update: { value }, create: { key, value } });
@@ -34,6 +39,23 @@ async function saveSettings(form: FormData) {
   redirect("/admin/settings?saved=1");
 }
 
+/** Sends a test email, so an Owner can confirm the connection before relying on it. */
+async function sendTest(form: FormData) {
+  "use server";
+  const admin = await requireAdmin("OWNER");
+  const to = parseAddresses(str(form, "to", 200))[0];
+  if (!to) redirect("/admin/settings?error=" + encodeURIComponent("Enter an email address to send the test to."));
+  const status = await sendEmail({ to, template: "test", content: templates.test({ sentBy: admin.name }) });
+  await audit(admin.id, "test-email", "SiteSetting", null, status);
+  const message =
+    status === "sent"
+      ? `Test email sent to ${to}. Check the inbox (and the spam folder).`
+      : status === "failed"
+        ? "The mail provider refused the test email. Check its settings; the reason is in the server log."
+        : "Email is not connected yet, so the test was only recorded in the activity log.";
+  redirect(`/admin/settings?${status === "sent" ? "note" : "error"}=${encodeURIComponent(message)}#email`);
+}
+
 const FIELDS: { title: string; hint?: string; fields: [SettingKey, string, string?][] }[] = [
   {
     title: "Contact details",
@@ -43,6 +65,11 @@ const FIELDS: { title: string; hint?: string; fields: [SettingKey, string, strin
       ["contactWhatsapp", "WhatsApp number", "International format, for example 234 803 123 4567"],
       ["contactEmail", "Email"],
     ],
+  },
+  {
+    title: "Team alerts",
+    hint: "Who is emailed when someone signs up, pledges a gift or sends a message. One or more addresses, separated by commas. Leave empty for no alerts.",
+    fields: [["alertEmails", "Send alerts to"]],
   },
   {
     title: "Social media",
@@ -66,9 +93,10 @@ const FIELDS: { title: string; hint?: string; fields: [SettingKey, string, strin
   },
 ];
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; note?: string }> }) {
   await requireAdmin("OWNER");
   const [settings, query] = await Promise.all([getSettings(), searchParams]);
+  const provider = mailProvider();
 
   return (
     <>
@@ -77,6 +105,27 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </header>
       {query.error && <p className="notice">{query.error}</p>}
       {query.saved && <p className="notice notice--success">Saved.</p>}
+      {query.note && <p className="notice notice--success">{query.note}</p>}
+
+      <section className="admin-card" id="email">
+        <h2 className="admin-card__title">Email</h2>
+        <p className="admin-card__hint">
+          {provider === "none"
+            ? "Email is not connected. Confirmations, alerts, reminders and password-reset links are only recorded in the activity log until it is."
+            : `Email is sent through ${PROVIDER_NAMES[provider]}, from ${process.env.MAIL_FROM}.`}
+        </p>
+        <form className="admin-form admin-form--inline" action={sendTest}>
+          <div className="field field--grow">
+            <label className="field__label" htmlFor="test-to">
+              Send a test email to
+            </label>
+            <input className="field__input" id="test-to" name="to" type="email" autoComplete="off" required />
+          </div>
+          <button className="admin-button" type="submit">
+            Send test
+          </button>
+        </form>
+      </section>
 
       <form action={saveSettings}>
         {FIELDS.map((group) => (
@@ -85,7 +134,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             {group.hint && <p className="admin-card__hint">{group.hint}</p>}
             <div className="admin-form">
               {group.fields.map(([key, label, hint]) => (
-                <div className="field field--half" key={key}>
+                <div className={group.fields.length === 1 ? "field" : "field field--half"} key={key}>
                   <label className="field__label" htmlFor={key}>
                     {label}
                   </label>

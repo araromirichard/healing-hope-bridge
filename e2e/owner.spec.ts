@@ -143,6 +143,54 @@ test.describe("settings", () => {
     for (const item of ["Rice", "Cooking oil", "Children's shoes"]) await expect(page.getByText(item, { exact: true })).toBeVisible();
   });
 
+  test("the team is alerted by email about sign-ups and messages", async ({ page, browser }) => {
+    const alert = `alerts-${stamp}@e2e.test`;
+    await page.goto("/admin/settings");
+    await page.getByLabel("Send alerts to").fill(`  ${alert.toUpperCase()} ; not-an-address, ${alert}`);
+    await page.getByRole("button", { name: "Save settings" }).click();
+    await expect(page.getByText("Saved.")).toBeVisible();
+    // Tidied: one valid address, lower case, no duplicates.
+    await expect(page.getByLabel("Send alerts to")).toHaveValue(alert);
+
+    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] }, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
+    const theirs = await visitor.newPage();
+    const name = `Alerta Person${stamp}`;
+    await theirs.goto("/get-involved?intent=volunteer");
+    await theirs.getByLabel("Full name").fill(name);
+    await theirs.getByLabel("Phone number").fill(`0806${stamp}`);
+    await theirs.getByLabel(/I agree that Healing/).check();
+    await theirs.getByRole("button", { name: "Count me in" }).click();
+    await expect(theirs).toHaveURL(/\/thanks\/HHB-/);
+
+    await theirs.goto("/contact");
+    await theirs.getByLabel("Your name").fill(name);
+    await theirs.getByLabel("Email").fill(`asker-${stamp}@e2e.test`);
+    await theirs.getByLabel("Message").fill(`A question about parking, ${stamp}.`);
+    await theirs.getByRole("button", { name: "Send message" }).click();
+    await expect(theirs.getByRole("status")).toContainText("Your message has reached the team");
+    await visitor.close();
+
+    await page.goto(`/admin/audit?q=${alert}`);
+    const messages = page.locator("#messages");
+    const signup = messages.locator("tr", { hasText: `New sign-up: ${name}` });
+    await expect(signup).toContainText("teamSignupAlert");
+    await expect(signup).toContainText("Volunteer");
+    // The alert names the person but leaves their phone number in the dashboard.
+    await expect(signup).not.toContainText(`0806${stamp}`);
+    await expect(messages.locator("tr", { hasText: `New message from ${name}` })).toContainText(`A question about parking, ${stamp}.`);
+  });
+
+  test("a test email is recorded, and says so, while email is not connected", async ({ page }) => {
+    await page.goto("/admin/settings");
+    await expect(page.getByText("Email is not connected.")).toBeVisible();
+    await page.getByLabel("Send a test email to").fill(`tester-${stamp}@e2e.test`);
+    await page.getByRole("button", { name: "Send test" }).click();
+    await expect(page.getByText("Email is not connected yet, so the test was only recorded in the activity log.")).toBeVisible();
+
+    await page.goto(`/admin/audit?q=tester-${stamp}@e2e.test`);
+    await expect(page.locator("#messages").locator("tr", { hasText: "Test email from Healing & Hope Bridge" })).toContainText("not sent");
+  });
+
   test("the activity log records which settings changed", async ({ page }) => {
     await page.goto("/admin/audit");
     await expect(page.getByText(/settings-updated|Settings updated/i).first()).toBeVisible();

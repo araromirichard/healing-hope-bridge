@@ -14,6 +14,7 @@ export const SETTING_KEYS = [
   "bankAccountNumber",
   "bankNarration",
   "mostNeededItems",
+  "alertEmails",
 ] as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[number];

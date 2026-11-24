@@ -9,7 +9,9 @@ import { db } from "@/lib/db";
 import { checked, frenchFields, int, optional, safeUrl, str } from "@/lib/form";
 import { formatDate, formatTime } from "@/lib/format";
 import { parseLines, parseTitled, slugify } from "@/lib/lines";
-import { sendMessage } from "@/lib/messaging";
+import type { Locale } from "@/lib/i18n/fill";
+import { templates } from "@/lib/mail/templates";
+import { logPhoneMessage, sendEmail } from "@/lib/messaging";
 
 const STATUSES: OutreachStatus[] = ["DRAFT", "PUBLISHED", "COMPLETED"];
 
@@ -110,8 +112,8 @@ export async function deleteService(form: FormData) {
 
 /**
  * Sends the day-before reminder or the after-the-event thank-you to everyone
- * signed up for an outreach. Messages go through lib/messaging, which records
- * each one; nothing is delivered until a provider is configured there.
+ * signed up for an outreach. People with an email address are emailed (once a
+ * mail provider is connected); everyone else is recorded in the message log.
  */
 export async function sendOutreachMessages(form: FormData) {
   const admin = await requireAdmin("COORDINATOR");
@@ -125,16 +127,30 @@ export async function sendOutreachMessages(form: FormData) {
     include: { person: true },
   });
 
+  let emailed = 0;
   for (const { person } of participations) {
-    const first = person.fullName.split(" ")[0];
-    const body =
-      kind === "reminder"
-        ? `Hello ${first}, a reminder: ${outreach.title} is on ${formatDate(outreach.startsAt)} at ${formatTime(outreach.startsAt)}, ${outreach.venueName}. Your reference is ${person.reference}. See you there!`
-        : `Thank you, ${first}, for being part of ${outreach.title}. What you gave made a real difference. Healing & Hope Bridge.`;
-    await sendMessage({ personId: person.id, recipient: person.phone, template: kind, body });
+    const locale: Locale = person.locale === "fr" ? "fr" : "en";
+    const info = { title: outreach.title, date: formatDate(outreach.startsAt, locale), time: formatTime(outreach.startsAt, locale), venue: outreach.venueName, slug: outreach.slug };
+
+    if (person.email) {
+      const content = kind === "reminder" ? templates.reminder({ fullName: person.fullName, reference: person.reference, outreach: info }, locale) : templates.thankYou({ fullName: person.fullName, outreach: info }, locale);
+      if ((await sendEmail({ to: person.email, template: kind === "reminder" ? "reminder" : "thankYou", content, personId: person.id })) === "sent") emailed++;
+    } else {
+      // No email address: recorded so the team can see who still needs a call or a text.
+      const first = person.fullName.split(" ")[0];
+      await logPhoneMessage({
+        personId: person.id,
+        recipient: person.phone,
+        template: kind,
+        body:
+          kind === "reminder"
+            ? `Hello ${first}, a reminder: ${info.title} is on ${info.date} at ${info.time}, ${info.venue}. Your reference is ${person.reference}. See you there!`
+            : `Thank you, ${first}, for being part of ${info.title}. What you gave made a real difference. Healing & Hope Bridge.`,
+      });
+    }
   }
   await audit(admin.id, `messages-${kind}`, "Outreach", outreachId, `${participations.length} people`);
-  redirect(`/admin/outreaches/${outreachId}?sent=${participations.length}`);
+  redirect(`/admin/outreaches/${outreachId}?sent=${participations.length}&emailed=${emailed}`);
 }
 
 /**

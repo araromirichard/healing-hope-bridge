@@ -94,8 +94,26 @@ Every dashboard page, action and export checks the session and role on the serve
 Coordinators add outreach photos under **Admin → Results**: choose several from a phone or computer and they upload one at a time, with a progress bar and a named reason for any that fail.
 
 - Each photo is shrunk in the browser first (so phone photos upload quickly on mobile data), then checked on the server by its actual contents, turned upright, scaled to at most 1600px and re-encoded as WebP. Re-encoding removes camera details, including location.
-- Files are stored in the database (`GalleryImageFile`) and served from `/media/<id>.webp` with long-lived caching. This needs no extra storage service and is included in database backups. At about 100 to 250 KB a photo and a limit of 80 per outreach, that is roughly 20 MB per outreach. If the gallery ever grows large, move the bytes to object storage and keep the same addresses.
-- Photos of a draft outreach are not served. Photos show on the outreach page and the home page once the outreach has ended.
+- Photos of a draft outreach are served only to the signed-in team, never to visitors. Photos show on the outreach page and the home page once the outreach has ended.
+
+## Files and storage
+
+Every uploaded file (outreach photos, flyers, documents) is listed in one place, **Admin → Media**, and recorded in the `Asset` table.
+
+- With `BLOB_READ_WRITE_TOKEN` set, files are kept in Vercel Blob. Without it they are kept in the database (`AssetData`), which is what local development and the tests use. Nothing else changes between the two (`src/lib/storage.ts`).
+- Either way a file's address is `/media/<id>`, so links keep working if storage moves.
+- Images are re-encoded as WebP; PDFs up to 4 MB are accepted as documents. An outreach's flyer can be uploaded straight from its form.
+- Deleting a file in Media removes it from storage as well.
+
+## Email
+
+The site sends: a confirmation to anyone who signs up with an email address (in English or French, whichever they used), reminders and thank-yous from an outreach's page, alerts to the team when someone signs up or writes in, and password-reset links for team logins.
+
+- **Connecting it.** Set `MAIL_FROM` and either `RESEND_API_KEY` (Resend) or `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` (any mailbox, such as one on the church's mail server). `MAIL_REPLY_TO` is optional. Until then every email is written to the activity log as "not sent" and nothing leaves the site.
+- **Checking it.** Admin → Settings shows whether email is connected and has a **Send test** button. Alert recipients are set on the same page.
+- **Adding an email.** Add a function to `templates` in `src/lib/mail/templates.ts` that returns a subject, heading and paragraphs, then call `sendEmail()` from `src/lib/messaging.ts`. The layout, plain-text version, escaping and log entry are handled for you.
+- **Password reset.** "Forgot your password?" on the sign-in page emails a link that works once, for an hour. Only a hash of the link is stored, the answer is the same whether or not the login exists, and choosing a new password signs that person out everywhere else. Once email is connected the link is left out of the activity log; before that it is kept there (Owners only), which is how a reset can be completed while email is off.
+- People who give only a phone number are recorded for a call or text; SMS and WhatsApp are not connected.
 
 ## Languages
 
@@ -119,8 +137,7 @@ The public site is in English (default) and French. Visitors switch with the glo
 
 These are built up to the point where an outside service or a decision is needed:
 
-- **Messages.** Confirmations, reminders and thank-yous are written to the message log but not delivered. Add an SMS, WhatsApp or email provider in `src/lib/messaging.ts`; nothing else needs to change.
-- **Flyer upload.** Gallery photos upload from the dashboard (see below), but an outreach's flyer is still set by link or a file in `public/`.
+- **Email delivery** needs a provider's details (see Email above). **SMS and WhatsApp** are not built.
 - **Online card payment** and a **"request support" form** are left out until the church decides whether to offer them (FR-45 and FR-47 in the FRD).
 - **Rate limiting** is in memory, which suits a single server instance. Use a shared store if the site runs on several.
 - **CI.** An example workflow is in [`docs/ci.example.yml`](docs/ci.example.yml).

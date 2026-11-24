@@ -46,7 +46,11 @@ export const getAdmin = cache(async (): Promise<AdminUser | null> => {
     const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
     if (!payload.sub) return null;
     const admin = await db.adminUser.findUnique({ where: { id: payload.sub } });
-    return admin?.isActive ? admin : null;
+    if (!admin?.isActive) return null;
+    // Sessions from before a password change are no longer good. Compared in
+    // whole seconds, as that is how precisely a session records its start.
+    if (admin.sessionsValidFrom && (payload.iat ?? 0) < Math.floor(admin.sessionsValidFrom.getTime() / 1000)) return null;
+    return admin;
   } catch {
     return null;
   }

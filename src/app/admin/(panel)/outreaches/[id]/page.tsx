@@ -119,7 +119,14 @@ export default async function EditOutreachPage({ params, searchParams }: { param
 
       {query.error && <p className="notice">{query.error}</p>}
       {query.saved && <p className="notice notice--success">Saved.</p>}
-      {query.sent && <p className="notice notice--success">{query.sent} messages recorded. They are delivered once a messaging provider is connected.</p>}
+      {query.sent && (
+        <p className="notice notice--success">
+          {query.sent} messages recorded.{" "}
+          {Number(query.emailed) > 0
+            ? `${query.emailed} went out by email; the rest have no email address and are listed in the activity log for a call or a text.`
+            : "People with an email address are emailed once email is connected; everyone is listed in the activity log."}
+        </p>
+      )}
       {query.anonymised && <p className="notice notice--success">Personal details removed for {query.anonymised} people.</p>}
 
       <section className="admin-card">
@@ -140,8 +147,8 @@ export default async function EditOutreachPage({ params, searchParams }: { param
       <section className="admin-card">
         <h2 className="admin-card__title">Messages</h2>
         <p className="admin-card__hint">
-          {outreach._count.participations} people are signed up. Messages are recorded in the activity log; they are only delivered once an SMS, WhatsApp or
-          email provider is connected.
+          {outreach._count.participations} people are signed up. Those who gave an email address are emailed, in the language they used; everyone is
+          recorded in the activity log, so the team can call or text the rest.
         </p>
         <form className="admin-form__actions" action={sendOutreachMessages}>
           <input type="hidden" name="outreachId" value={outreach.id} />

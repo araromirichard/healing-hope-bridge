@@ -51,11 +51,14 @@ export async function updateUser(form: FormData) {
   }
 
   const password = String(form.get("password") ?? "");
-  const data: { role: AdminRole; isActive: boolean; passwordHash?: string } = { role, isActive };
+  const data: { role: AdminRole; isActive: boolean; passwordHash?: string; sessionsValidFrom?: Date } = { role, isActive };
   if (password) {
     const problem = passwordProblem(password);
     if (problem) back(problem);
     data.passwordHash = await bcrypt.hash(password, 12);
+    // Whoever was signed in with the old password is signed out. An Owner changing
+    // their own keeps the session they are using.
+    if (user!.id !== admin.id) data.sessionsValidFrom = new Date();
   }
 
   await db.adminUser.update({ where: { id }, data });

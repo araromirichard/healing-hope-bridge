@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import type { Locale } from "@/lib/i18n/fill";
 import { getI18n, translateError } from "@/lib/i18n/server";
+import { templates } from "@/lib/mail/templates";
+import { alertTeam } from "@/lib/messaging";
 import { getNextOutreach } from "@/lib/outreach";
 import { formRateLimited } from "@/lib/rate-limit";
 import { recordSignup } from "@/lib/signup";
@@ -71,7 +73,7 @@ export async function submitGetInvolved(_prev: FormState, form: FormData): Promi
 
   let reference: string;
   try {
-    reference = (await recordSignup(parsed.data, outreach)).reference;
+    reference = (await recordSignup(parsed.data, outreach, { locale })).reference;
   } catch (error) {
     console.error("Sign-up failed", error);
     return { message: GENERIC, values };
@@ -99,6 +101,8 @@ export async function submitEnquiry(_prev: FormState, form: FormData): Promise<F
 
   try {
     await db.enquiry.create({ data: parsed.data });
+    const { kind, name, organisation, message } = parsed.data;
+    await alertTeam("teamEnquiryAlert", templates.teamEnquiryAlert({ kind, name, organisation, message }));
   } catch (error) {
     console.error("Enquiry failed", error);
     return { message: GENERIC, values };

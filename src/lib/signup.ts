@@ -1,18 +1,21 @@
 import { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { formatDate, formatTime } from "./format";
-import { sendMessage } from "./messaging";
+import type { Locale } from "./i18n/fill";
+import { messagesFor } from "./i18n/server";
+import { templates } from "./mail/templates";
+import { alertTeam, logPhoneMessage, sendEmail } from "./messaging";
 import { generateReference } from "./reference";
 import type { GetInvolvedInput } from "./validation";
 
-type SignupOutreach = { id: string; title: string; startsAt: Date; venueName: string } | null;
+type SignupOutreach = { id: string; slug: string; title: string; startsAt: Date; venueName: string } | null;
 
 /**
  * Records one "Get involved" submission. One person per phone number: a repeat
  * submission updates the same record and adds to what they already chose.
  * `walkIn` marks people added at the desk on the day.
  */
-export async function recordSignup(input: GetInvolvedInput, outreach: SignupOutreach, options: { walkIn?: boolean } = {}) {
+export async function recordSignup(input: GetInvolvedInput, outreach: SignupOutreach, options: { walkIn?: boolean; locale?: Locale } = {}) {
   const wants = (intent: GetInvolvedInput["intents"][number]) => input.intents.includes(intent);
   const now = new Date();
 
@@ -24,6 +27,8 @@ export async function recordSignup(input: GetInvolvedInput, outreach: SignupOutr
       bloodGroup: (wants("blood") ? input.bloodGroup : null) ?? existing?.bloodGroup ?? null,
       consentAt: now,
       futureContact: input.futureContact || existing?.futureContact || false,
+      // Walk-ins are entered by the desk, so they keep whatever language is on record.
+      ...(options.locale ? { locale: options.locale } : {}),
     };
     const person = existing
       ? await tx.person.update({ where: { id: existing.id }, data })
@@ -71,13 +76,31 @@ export async function recordSignup(input: GetInvolvedInput, outreach: SignupOutr
   });
 
   if (!options.walkIn) {
-    const when = outreach ? ` for ${outreach.title} on ${formatDate(outreach.startsAt)} at ${formatTime(outreach.startsAt)}, ${outreach.venueName}` : "";
-    await sendMessage({
-      personId: person.id,
-      recipient: person.phone,
-      template: "signup-confirmation",
-      body: `Thank you, ${person.fullName.split(" ")[0]}. You are signed up with Healing & Hope Bridge${when}. Your reference is ${person.reference}.`,
-    });
+    const locale: Locale = options.locale ?? "en";
+    const labels = messagesFor(locale).form.intents;
+    const info = outreach && {
+      title: outreach.title,
+      date: formatDate(outreach.startsAt, locale),
+      time: formatTime(outreach.startsAt, locale),
+      venue: outreach.venueName,
+      slug: outreach.slug,
+    };
+
+    if (person.email) {
+      const content = templates.signupConfirmation({ fullName: person.fullName, reference: person.reference, parts: input.intents.map((i) => labels[i]), outreach: info }, locale);
+      await sendEmail({ to: person.email, template: "signupConfirmation", content, personId: person.id });
+    } else {
+      const when = info ? ` for ${info.title} on ${info.date} at ${info.time}, ${info.venue}` : "";
+      await logPhoneMessage({
+        personId: person.id,
+        recipient: person.phone,
+        template: "signupConfirmation",
+        body: `Thank you, ${person.fullName.split(" ")[0]}. You are signed up with Healing & Hope Bridge${when}. Your reference is ${person.reference}.`,
+      });
+    }
+
+    const english = messagesFor("en").form.intents;
+    await alertTeam("teamSignupAlert", templates.teamSignupAlert({ fullName: person.fullName, personId: person.id, parts: input.intents.map((i) => english[i]), outreachTitle: outreach?.title ?? null }));
   }
 
   return person;
