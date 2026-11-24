@@ -5,11 +5,16 @@ import { displayPhone } from "@/lib/phone";
 
 export const metadata = { title: "Activity log" };
 
-export default async function AuditPage() {
+export default async function AuditPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   await requireAdmin("OWNER");
+  const q = ((await searchParams).q ?? "").trim().slice(0, 100);
   const [entries, messages] = await Promise.all([
     db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 200, include: { adminUser: { select: { name: true } } } }),
-    db.messageLog.findMany({ orderBy: { createdAt: "desc" }, take: 100 }),
+    db.messageLog.findMany({
+      where: q ? { OR: [{ recipient: { contains: q, mode: "insensitive" } }, { template: { contains: q, mode: "insensitive" } }] } : {},
+      orderBy: { createdAt: "desc" },
+      take: 100,
+    }),
   ]);
 
   return (
@@ -44,12 +49,23 @@ export default async function AuditPage() {
         </table>
       </div>
 
-      <section className="admin-card admin-card--gap">
+      <section className="admin-card admin-card--gap" id="messages">
         <h2 className="admin-card__title">Messages</h2>
         <p className="admin-card__hint">
-          Confirmations, reminders and thank-yous. “Not sent” means no SMS, WhatsApp or email provider is connected yet, so the message was only
-          recorded.
+          Confirmations, alerts, reminders, thank-yous and password-reset links. “Not sent” means there was no way to deliver it: either email is
+          not connected, or the person gave only a phone number.
         </p>
+        <form className="admin-filters" method="get" action="/admin/audit#messages">
+          <div className="field field--grow">
+            <label className="field__label" htmlFor="q">
+              Find messages
+            </label>
+            <input className="field__input" id="q" name="q" type="search" placeholder="Email address, phone number or kind of message" defaultValue={q} />
+          </div>
+          <button className="admin-button admin-button--primary" type="submit">
+            Search
+          </button>
+        </form>
         <div className="admin-table__wrap">
           <table className="admin-table">
             <thead>
@@ -72,12 +88,12 @@ export default async function AuditPage() {
               {messages.map((m) => (
                 <tr key={m.id}>
                   <td>{formatDateTime(m.createdAt)}</td>
-                  <td>{displayPhone(m.recipient)}</td>
+                  <td>{m.recipient.includes("@") ? m.recipient : displayPhone(m.recipient)}</td>
                   <td>{m.template}</td>
                   <td>
                     <span className={m.status === "sent" ? "admin-badge admin-badge--green" : m.status === "failed" ? "admin-badge admin-badge--red" : "admin-badge admin-badge--amber"}>{m.status.replace("-", " ")}</span>
                   </td>
-                  <td className="admin-table__muted">{m.body}</td>
+                  <td className="admin-table__muted admin-table__message">{m.body}</td>
                 </tr>
               ))}
             </tbody>

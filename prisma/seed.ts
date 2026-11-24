@@ -43,6 +43,7 @@ async function main() {
     bankAccountNumber: "",
     bankNarration: "HHB",
     mostNeededItems: "",
+    alertEmails: "",
   };
   for (const [key, value] of Object.entries(settings)) {
     await db.siteSetting.upsert({ where: { key }, update: {}, create: { key, value } });

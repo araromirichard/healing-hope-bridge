@@ -145,6 +145,8 @@ model Person {
   consentAt     DateTime
   /// Agreed to be contacted about future outreaches.
   futureContact Boolean  @default(false)
+  /// The language they used the site in, so emails reach them in it.
+  locale        String   @default("en")
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -230,15 +232,32 @@ model Enquiry {
 }
 
 model AdminUser {
-  id           String     @id @default(cuid())
-  name         String
-  email        String     @unique
-  passwordHash String
-  role         AdminRole  @default(DESK)
-  isActive     Boolean    @default(true)
-  lastLoginAt  DateTime?
-  createdAt    DateTime   @default(now())
-  auditLogs    AuditLog[]
+  id                String          @id @default(cuid())
+  name              String
+  email             String          @unique
+  passwordHash      String
+  role              AdminRole       @default(DESK)
+  isActive          Boolean         @default(true)
+  lastLoginAt       DateTime?
+  createdAt         DateTime        @default(now())
+  /// Sessions started before this moment are no longer accepted (set when the password changes).
+  sessionsValidFrom DateTime?
+  auditLogs         AuditLog[]
+  passwordResets    PasswordReset[]
+}
+
+/// A one-time link for resetting a forgotten dashboard password. Only a hash
+/// of the token is stored, so the database alone cannot be used to reset one.
+model PasswordReset {
+  id          String    @id @default(cuid())
+  adminUserId String
+  tokenHash   String    @unique
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+  adminUser   AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+
+  @@index([adminUserId])
 }
 
 model ImpactStat {
