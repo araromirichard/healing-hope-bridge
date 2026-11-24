@@ -96,8 +96,18 @@ export function OutreachActions({ outreach, m }: { outreach: OutreachWithService
   );
 }
 
-/** Flyer on one side, headline and facts on the other. */
-export function OutreachSummary({ outreach, eyebrow, detailLink = false, m, locale }: { outreach: OutreachWithServices; eyebrow: string; detailLink?: boolean } & I18n) {
+/**
+ * Flyer on one side, headline and facts on the other. On the outreach's own
+ * page the title is the page heading, so pass `heading="h1"` there.
+ */
+export function OutreachSummary({
+  outreach,
+  eyebrow,
+  detailLink = false,
+  heading: Heading = "h2",
+  m,
+  locale,
+}: { outreach: OutreachWithServices; eyebrow: string; detailLink?: boolean; heading?: "h1" | "h2" } & I18n) {
   const others = outreach.services.slice(1).map((s) => s.name.toLowerCase());
   return (
     <div className={outreach.flyerUrl ? "container event__inner" : "container"}>
@@ -109,7 +119,7 @@ export function OutreachSummary({ outreach, eyebrow, detailLink = false, m, loca
       )}
       <div className="event__details">
         <p className="eyebrow">{eyebrow}</p>
-        <h2 className="section__title">{outreach.title}</h2>
+        <Heading className="section__title">{outreach.title}</Heading>
         {(outreach.headline || outreach.tagline) && (
           <p className="event__lead">
             {outreach.headline && <strong>{outreach.headline}</strong>} {outreach.tagline}
