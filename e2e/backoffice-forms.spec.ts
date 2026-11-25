@@ -230,6 +230,34 @@ test.describe("check-in desk", () => {
     await expect(row.getByRole("button", { name: "No-show", exact: true })).toBeVisible();
   });
 
+  test("arrived and no-show never contradict each other", async ({ page }) => {
+    const name = `Either Donor${stamp()}`;
+    await addWalkIn(page, null, { name, phone: phone() });
+    await page.goto(`/admin/check-in?q=${encodeURIComponent(name)}`);
+    const row = page.locator(".checkin__person", { hasText: name });
+    await expect(row).toContainText("Donor · Attended");
+
+    // Marking someone who was checked in as a no-show takes the check-in away.
+    await row.getByRole("button", { name: "No-show", exact: true }).click();
+    await expect(row).toContainText("Donor · No-show");
+    await expect(row.getByRole("button", { name: "Check in", exact: true })).toBeVisible();
+    await expect(row).not.toContainText("Arrived");
+
+    // Taking the no-show back leaves them expected, not arrived.
+    await row.getByRole("button", { name: "No-show ✓" }).click();
+    await expect(row).toContainText("Donor · Pledged");
+    await expect(row.getByRole("button", { name: "Check in", exact: true })).toBeVisible();
+    await expect(row).not.toContainText("Arrived");
+
+    // Checking in someone marked as a no-show clears the no-show.
+    await row.getByRole("button", { name: "No-show", exact: true }).click();
+    await expect(row).toContainText("Donor · No-show");
+    await row.getByRole("button", { name: "Check in", exact: true }).click();
+    await expect(row).toContainText("Donor · Attended");
+    await expect(row).toContainText("Arrived");
+    await expect(row.getByRole("button", { name: "No-show", exact: true })).toBeVisible();
+  });
+
   test("a volunteer is marked as having served", async ({ page }) => {
     const name = `Served Helper${stamp()}`;
     await addWalkIn(page, null, { name, phone: phone(), donor: false, volunteer: true });

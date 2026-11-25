@@ -109,7 +109,7 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
                 OUTCOMES.map((status) => (
                   <form action={setDonorStatus} key={status}>
                     <input type="hidden" name="participationId" value={p.id} />
-                    <input type="hidden" name="status" value={p.donorStatus === status ? "ATTENDED" : status} />
+                    <input type="hidden" name="status" value={p.donorStatus === status ? "PLEDGED" : status} />
                     <button className={p.donorStatus === status ? "admin-button admin-button--on" : "admin-button"} type="submit">
                       {DONOR_STATUS_LABELS[status]}
                       {p.donorStatus === status ? " ✓" : ""}
