@@ -13,6 +13,10 @@ export const INTENT_LABELS: Record<Intent, string> = {
 };
 
 export const BLOOD_GROUPS = ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"] as const;
+export const GENOTYPES = ["AA", "AS", "SS", "AC", "SC"] as const;
+export const SEXES = ["MALE", "FEMALE", "UNDISCLOSED"] as const;
+export type Sex = (typeof SEXES)[number];
+export const SEX_LABELS: Record<Sex, string> = { MALE: "Male", FEMALE: "Female", UNDISCLOSED: "Prefer not to say" };
 
 const optionalText = (max: number) =>
   z
@@ -42,6 +46,10 @@ const optionalEmail = z
   .refine((v) => v === "" || z.email().safeParse(v).success, "Please enter a valid email address.")
   .transform((v) => v || null);
 
+/**
+ * What a sign-up may contain. The desk's walk-in form and the Google Form
+ * import use this as it is; the public form adds its own requirements below.
+ */
 export const getInvolvedSchema = z.object({
   fullName: z.string().trim().min(2, "Please enter your full name.").max(120, "That name is too long."),
   phone,
@@ -52,6 +60,27 @@ export const getInvolvedSchema = z.object({
     .transform((v) => v || null)
     .refine((v) => v === null || (BLOOD_GROUPS as readonly string[]).includes(v), "Please pick a blood group from the list."),
   firstTimeDonor: z.enum(["yes", "no", ""]).transform((v) => (v === "" ? null : v === "yes")),
+  age: z
+    .string()
+    .trim()
+    .transform((value, ctx) => {
+      if (value === "") return null;
+      const age = Number(value);
+      if (!Number.isInteger(age) || age < 1 || age > 120) {
+        ctx.addIssue({ code: "custom", message: "Please enter your age in years, numbers only." });
+        return z.NEVER;
+      }
+      return age;
+    }),
+  sex: z
+    .string()
+    .transform((v) => v || null)
+    .refine((v) => v === null || (SEXES as readonly string[]).includes(v), "Please choose an option from the list.")
+    .transform((v) => v as Sex | null),
+  genotype: z
+    .string()
+    .transform((v) => v || null)
+    .refine((v) => v === null || (GENOTYPES as readonly string[]).includes(v), "Please pick a genotype from the list."),
   teamId: optionalText(40),
   isHealthProfessional: z.boolean(),
   profession: optionalText(120),
@@ -131,4 +160,22 @@ export function fieldErrors(error: z.ZodError): FieldErrors {
     out[key] ??= issue.message;
   }
   return out;
+}
+
+/**
+ * The public form: everyone answers the sex question, and blood donors give an
+ * email. These are checked alongside the rest, so a visitor sees everything
+ * that needs fixing at once.
+ */
+export function parsePublicSignup(raw: Record<string, unknown>): { data: GetInvolvedInput } | { errors: FieldErrors } {
+  const parsed = getInvolvedSchema.safeParse(raw);
+  const errors: FieldErrors = parsed.success ? {} : fieldErrors(parsed.error);
+
+  const blank = (value: unknown) => String(value ?? "").trim() === "";
+  if (blank(raw.sex)) errors.sex ??= "Please choose an option. You can pick Prefer not to say.";
+  if (Array.isArray(raw.intents) && raw.intents.includes("blood") && blank(raw.email)) {
+    errors.email ??= "Please enter your email address so we can send your donor confirmation.";
+  }
+
+  return parsed.success && Object.keys(errors).length === 0 ? { data: parsed.data } : { errors };
 }

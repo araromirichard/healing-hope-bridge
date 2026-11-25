@@ -5,8 +5,6 @@ import { normalisePhone } from "./phone";
 export const DONOR_STATUS_LABELS: Record<DonorStatus, string> = {
   PLEDGED: "Pledged",
   ATTENDED: "Attended",
-  DONATED: "Donated",
-  DEFERRED: "Deferred",
   NO_SHOW: "No-show",
 };
 
@@ -54,6 +52,7 @@ export function peopleWhere({ outreachId, q, type, status }: PeopleFilter): Pris
       OR: [
         { fullName: { contains: term, mode: "insensitive" } },
         { reference: { contains: term.toUpperCase().replace(/\s/g, "") } },
+        { participations: { some: { donorNumber: { contains: term.toUpperCase().replace(/\s/g, "") } } } },
         ...(phone ? [{ phone }] : digits.length >= 3 ? [{ phone: { contains: digits } }] : []),
       ],
     });

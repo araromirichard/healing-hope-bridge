@@ -6,5 +6,6 @@
 @use "steps"; // the numbered journey ("What to expect", "How it works")
 @use "admin"; // dashboard
 @use "login"; // team sign-in page
+@use "privacy"; // the policy page and the first-visit notice
 @use "controls"; // one height and baseline for fields, selects and buttons
 @use "responsive"; // phone, tablet and desktop adjustments; loaded last

@@ -1,5 +1,5 @@
 import { USERS, storageState } from "./env";
-import { expect, freshAddress, test } from "./fixtures";
+import { expect, freshAddress, test, VISITOR } from "./fixtures";
 
 const stamp = String(Date.now()).slice(-7);
 
@@ -22,7 +22,7 @@ test.describe("team logins", () => {
 
     // They can sign in...
     // A clean browser: no inherited Owner session.
-    const theirs = await browser.newContext({ storageState: { cookies: [], origins: [] }, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
+    const theirs = await browser.newContext({ storageState: VISITOR, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
     const them = await theirs.newPage();
     await them.goto("/admin/login");
     await them.getByLabel("Email").fill(email);
@@ -58,7 +58,7 @@ test.describe("team logins", () => {
     await card.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText(`Saved changes for New Desk ${stamp}.`)).toBeVisible();
 
-    const theirs = await browser.newContext({ storageState: { cookies: [], origins: [] }, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
+    const theirs = await browser.newContext({ storageState: VISITOR, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
     const them = await theirs.newPage();
     await them.goto("/admin/login");
     await them.getByLabel("Email").fill(email);
@@ -152,13 +152,14 @@ test.describe("settings", () => {
     // Tidied: one valid address, lower case, no duplicates.
     await expect(page.getByLabel("Send alerts to")).toHaveValue(alert);
 
-    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] }, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
+    const visitor = await browser.newContext({ storageState: VISITOR, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
     const theirs = await visitor.newPage();
     const name = `Alerta Person${stamp}`;
     await theirs.goto("/get-involved?intent=volunteer");
     await theirs.getByLabel("Full name").fill(name);
     await theirs.getByLabel("Phone number").fill(`0806${stamp}`);
     await theirs.getByLabel(/I agree that Healing/).check();
+    await theirs.getByLabel("Sex").selectOption("FEMALE");
     await theirs.getByRole("button", { name: "Count me in" }).click();
     await expect(theirs).toHaveURL(/\/thanks\/HHB-/);
 

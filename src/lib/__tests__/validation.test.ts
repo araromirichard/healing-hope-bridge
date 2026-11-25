@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { displayPhone, normalisePhone } from "../phone";
 import { isRateLimited } from "../rate-limit";
 import { generateReference, normaliseReference } from "../reference";
-import { enquirySchema, fieldErrors, getInvolvedSchema, subscribeSchema } from "../validation";
+import { enquirySchema, fieldErrors, getInvolvedSchema, parsePublicSignup, subscribeSchema } from "../validation";
 
 describe("normalisePhone", () => {
   it.each([
@@ -54,6 +54,9 @@ const base = {
   intents: ["blood"],
   bloodGroup: "",
   firstTimeDonor: "",
+  age: "",
+  sex: "",
+  genotype: "",
   teamId: "",
   isHealthProfessional: false,
   profession: "",
@@ -138,5 +141,40 @@ describe("isRateLimited", () => {
     expect(isRateLimited(key, 2, 1000, 100)).toBe(false);
     expect(isRateLimited(key, 2, 1000, 200)).toBe(true);
     expect(isRateLimited(key, 2, 1000, 1500)).toBe(false);
+  });
+});
+
+describe("age, sex and genotype", () => {
+  it("accepts them, and treats blanks as not given", () => {
+    expect(getInvolvedSchema.parse({ ...base, age: " 34 ", sex: "MALE", genotype: "AS" })).toMatchObject({ age: 34, sex: "MALE", genotype: "AS" });
+    expect(getInvolvedSchema.parse(base)).toMatchObject({ age: null, sex: null, genotype: null });
+  });
+
+  it("refuses values that are not on the lists", () => {
+    for (const age of ["0", "121", "12.5", "thirty"]) expect(getInvolvedSchema.safeParse({ ...base, age }).success).toBe(false);
+    expect(getInvolvedSchema.safeParse({ ...base, sex: "OTHER" }).success).toBe(false);
+    expect(getInvolvedSchema.safeParse({ ...base, genotype: "XY" }).success).toBe(false);
+  });
+});
+
+describe("parsePublicSignup", () => {
+  const errors = (input: Record<string, unknown>) => {
+    const result = parsePublicSignup(input);
+    return "errors" in result ? result.errors : {};
+  };
+
+  it("asks everyone for their sex, with \"prefer not to say\" as an answer", () => {
+    expect(errors({ ...base, intents: ["volunteer"] }).sex).toContain("Please choose an option");
+    expect(errors({ ...base, intents: ["volunteer"], sex: "UNDISCLOSED" })).toEqual({});
+  });
+
+  it("requires an email from blood donors only", () => {
+    expect(errors({ ...base, intents: ["blood"], sex: "FEMALE", email: "" }).email).toContain("donor confirmation");
+    expect(errors({ ...base, intents: ["blood"], sex: "FEMALE", email: "ada@example.com" })).toEqual({});
+    expect(errors({ ...base, intents: ["food"], sex: "FEMALE", email: "" })).toEqual({});
+  });
+
+  it("reports them together with any other mistake", () => {
+    expect(Object.keys(errors({ ...base, intents: ["blood"], age: "old" })).sort()).toEqual(["age", "email", "sex"]);
   });
 });

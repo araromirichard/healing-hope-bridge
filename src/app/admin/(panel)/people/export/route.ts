@@ -5,6 +5,7 @@ import { toCsv } from "@/lib/csv";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { displayPhone } from "@/lib/phone";
+import { SEX_LABELS, type Sex } from "@/lib/validation";
 
 /** CSV of the People list with the same filters. Coordinators and Owners only; every export is logged. */
 export async function GET(request: Request) {
@@ -25,8 +26,12 @@ export async function GET(request: Request) {
       person.fullName,
       displayPhone(person.phone),
       person.email,
+      person.sex ? SEX_LABELS[person.sex as Sex] : "",
+      person.age,
       yesNo(Boolean(donor)),
+      donor?.donorNumber,
       person.bloodGroup,
+      person.genotype,
       yesNo(donor?.firstTimeDonor),
       donor ? DONOR_STATUS_LABELS[donor.donorStatus] : "",
       yesNo(person.participations.some((p) => p.isVolunteer) || Boolean(person.volunteer)),
@@ -42,7 +47,7 @@ export async function GET(request: Request) {
   });
 
   const csv = toCsv(
-    ["Reference", "Name", "Phone", "Email", "Blood donor", "Blood group", "First-time donor", "Donor status", "Volunteer", "Team", "Health professional", "Field", "Gifts", "Walk-in", "Checked in", "Future contact", "Signed up"],
+    ["Reference", "Name", "Phone", "Email", "Sex", "Age", "Blood donor", "Donor number", "Blood group", "Genotype", "First-time donor", "Donor status", "Volunteer", "Team", "Health professional", "Field", "Gifts", "Walk-in", "Checked in", "Future contact", "Signed up"],
     rows,
   );
 

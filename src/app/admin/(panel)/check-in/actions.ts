@@ -23,15 +23,16 @@ export async function checkIn(form: FormData) {
     where: { id },
     data: {
       checkedInAt: undo ? null : (participation.checkedInAt ?? new Date()),
-      // Arriving moves a pledged donor to "attended"; undoing puts them back.
-      donorStatus: participation.isDonor && participation.donorStatus === (undo ? "ATTENDED" : "PLEDGED") ? (undo ? "PLEDGED" : "ATTENDED") : participation.donorStatus,
+      // Arriving makes a donor "attended", even one marked as a no-show by
+      // mistake; undoing puts an attended donor back to "pledged".
+      donorStatus: !participation.isDonor ? participation.donorStatus : undo ? (participation.donorStatus === "ATTENDED" ? "PLEDGED" : participation.donorStatus) : "ATTENDED",
     },
   });
   await audit(admin.id, undo ? "check-in-undo" : "check-in", "Participation", id);
   revalidatePath("/admin/check-in");
 }
 
-/** Records how a donor's visit ended: donated, deferred by the medical team, or did not come. */
+/** Records whether a donor came. What happens at the donation itself is the hospital's record. */
 export async function setDonorStatus(form: FormData) {
   const admin = await requireAdmin("DESK");
   const id = String(form.get("participationId") ?? "");
@@ -40,11 +41,10 @@ export async function setDonorStatus(form: FormData) {
   const participation = await db.participation.findUnique({ where: { id } });
   if (!participation?.isDonor) return;
 
-  const arrived = status === "ATTENDED" || status === "DONATED" || status === "DEFERRED";
-  await db.participation.update({
-    where: { id },
-    data: { donorStatus: status as DonorStatus, checkedInAt: arrived ? (participation.checkedInAt ?? new Date()) : participation.checkedInAt },
-  });
+  // Arrived and no-show cannot both be true: a no-show has no arrival time,
+  // and taking a no-show back leaves the donor expected, not arrived.
+  const checkedInAt = status === "ATTENDED" ? (participation.checkedInAt ?? new Date()) : null;
+  await db.participation.update({ where: { id }, data: { donorStatus: status as DonorStatus, checkedInAt } });
   await audit(admin.id, "donor-status", "Participation", id, status);
   revalidatePath("/admin/check-in");
 }
@@ -74,6 +74,9 @@ export async function addWalkIn(_prev: WalkInState, form: FormData): Promise<Wal
     intents,
     bloodGroup: String(form.get("bloodGroup") ?? ""),
     firstTimeDonor: String(form.get("firstTimeDonor") ?? ""),
+    age: "",
+    sex: "",
+    genotype: "",
     teamId: "",
     isHealthProfessional: false,
     profession: "",

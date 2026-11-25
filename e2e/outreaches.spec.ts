@@ -1,5 +1,5 @@
 import { storageState } from "./env";
-import { expect, freshAddress, test } from "./fixtures";
+import { expect, freshAddress, test, VISITOR } from "./fixtures";
 import { createOutreach, testPhoto } from "./helpers";
 
 const stamp = String(Date.now()).slice(-7);
@@ -23,7 +23,7 @@ test.describe("an outreach from draft to published", () => {
     const { url } = await upload.json();
 
     // Hidden from the public while the outreach is a draft...
-    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] }, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
+    const visitor = await browser.newContext({ storageState: VISITOR, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
     expect((await visitor.request.get(url)).status()).toBe(404);
     await visitor.close();
     // ...but the team still sees it, so previews work in the dashboard.

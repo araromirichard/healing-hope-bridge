@@ -1,0 +1,3 @@
+ALTER TABLE "Person" ADD COLUMN "age" INTEGER,
+ADD COLUMN "sex" TEXT,
+ADD COLUMN "genotype" TEXT;

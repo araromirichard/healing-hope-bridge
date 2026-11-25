@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { storageState } from "./env";
-import { expect, freshAddress, test } from "./fixtures";
+import { expect, freshAddress, test, VISITOR } from "./fixtures";
 import { createOutreach } from "./helpers";
 
 // Every dashboard form: what it saves, where that shows, and what it refuses.
@@ -156,7 +156,7 @@ test.describe("gifts", () => {
 
   test("a pledged gift is marked received, and back", async ({ page, browser }) => {
     const what = `Noodles ${stamp()}`;
-    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] }, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
+    const visitor = await browser.newContext({ storageState: VISITOR, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
     const form = await visitor.newPage();
     await form.goto("/get-involved");
     await form.getByLabel("Full name").fill("Pledge Giver");
@@ -164,6 +164,7 @@ test.describe("gifts", () => {
     await form.getByLabel("Give food items").check();
     await form.getByLabel("Food items: what, and roughly how much?").fill(what);
     await form.getByLabel(/I agree that/).check();
+    await form.getByLabel("Sex").selectOption("FEMALE");
     await form.getByRole("button", { name: "Count me in" }).click();
     await expect(form).toHaveURL(/\/thanks\//);
     await visitor.close();
@@ -223,12 +224,38 @@ test.describe("check-in desk", () => {
     await row.getByRole("button", { name: "Check in", exact: true }).click();
     await expect(row).toContainText("Arrived");
 
-    for (const outcome of ["Deferred", "No-show", "Donated"]) {
-      await row.getByRole("button", { name: outcome, exact: true }).click();
-      await expect(row.getByRole("button", { name: `${outcome} ✓` })).toBeVisible();
-    }
-    await row.getByRole("button", { name: "Donated ✓" }).click();
-    await expect(row.getByRole("button", { name: "Donated", exact: true })).toBeVisible();
+    await row.getByRole("button", { name: "No-show", exact: true }).click();
+    await expect(row.getByRole("button", { name: "No-show ✓" })).toBeVisible();
+    await row.getByRole("button", { name: "No-show ✓" }).click();
+    await expect(row.getByRole("button", { name: "No-show", exact: true })).toBeVisible();
+  });
+
+  test("arrived and no-show never contradict each other", async ({ page }) => {
+    const name = `Either Donor${stamp()}`;
+    await addWalkIn(page, null, { name, phone: phone() });
+    await page.goto(`/admin/check-in?q=${encodeURIComponent(name)}`);
+    const row = page.locator(".checkin__person", { hasText: name });
+    await expect(row).toContainText("Donor · Attended");
+
+    // Marking someone who was checked in as a no-show takes the check-in away.
+    await row.getByRole("button", { name: "No-show", exact: true }).click();
+    await expect(row).toContainText("Donor · No-show");
+    await expect(row.getByRole("button", { name: "Check in", exact: true })).toBeVisible();
+    await expect(row).not.toContainText("Arrived");
+
+    // Taking the no-show back leaves them expected, not arrived.
+    await row.getByRole("button", { name: "No-show ✓" }).click();
+    await expect(row).toContainText("Donor · Pledged");
+    await expect(row.getByRole("button", { name: "Check in", exact: true })).toBeVisible();
+    await expect(row).not.toContainText("Arrived");
+
+    // Checking in someone marked as a no-show clears the no-show.
+    await row.getByRole("button", { name: "No-show", exact: true }).click();
+    await expect(row).toContainText("Donor · No-show");
+    await row.getByRole("button", { name: "Check in", exact: true }).click();
+    await expect(row).toContainText("Donor · Attended");
+    await expect(row).toContainText("Arrived");
+    await expect(row.getByRole("button", { name: "No-show", exact: true })).toBeVisible();
   });
 
   test("a volunteer is marked as having served", async ({ page }) => {
@@ -394,8 +421,8 @@ test.describe("results, photos and thank-you messages for a past outreach", () =
     id = await createOutreach(page, { title, slug, date: "2026-05-02", status: "Completed" });
     const donor = `Results Donor${s}`;
     await addWalkIn(page, id, { name: donor, phone: phone() });
-    await page.locator(".checkin__person", { hasText: donor }).getByRole("button", { name: "Donated", exact: true }).click();
-    await expect(page.locator(".checkin__person", { hasText: donor }).getByRole("button", { name: "Donated ✓" })).toBeVisible();
+    // A walk-in is checked in as they are added, which is all the site records about a donor.
+    await expect(page.locator(".checkin__person", { hasText: donor })).toContainText("Donor · Attended");
     const helper = `Results Helper${s}`;
     await addWalkIn(page, id, { name: helper, phone: phone(), donor: false, volunteer: true });
     await page.locator(".checkin__person", { hasText: helper }).getByRole("button", { name: "Mark served" }).click();
@@ -403,17 +430,17 @@ test.describe("results, photos and thank-you messages for a past outreach", () =
 
     await page.goto(`/admin/impact?outreach=${id}`);
     await page.getByRole("button", { name: "Fill in from check-in records" }).click();
-    await expect(formWith(page, "Blood donors", "label").locator('input[name="value"]')).toHaveValue("1");
+    await expect(formWith(page, "People who came to give blood", "label").locator('input[name="value"]')).toHaveValue("1");
     await expect(formWith(page, "Volunteers who served", "label").locator('input[name="value"]')).toHaveValue("1");
 
-    const donors = formWith(page, "Blood donors", "label");
+    const donors = formWith(page, "People who came to give blood", "label");
     await donors.locator('input[name="value"]').fill("lots");
     await donors.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText("Enter the figure as a whole number.")).toBeVisible();
 
-    await formWith(page, "Blood donors", "label").locator('input[name="value"]').fill("1,250");
-    await formWith(page, "Blood donors", "label").getByRole("button", { name: "Save" }).click();
-    await expect(formWith(page, "Blood donors", "label").locator('input[name="value"]')).toHaveValue("1250");
+    await formWith(page, "People who came to give blood", "label").locator('input[name="value"]').fill("1,250");
+    await formWith(page, "People who came to give blood", "label").getByRole("button", { name: "Save" }).click();
+    await expect(formWith(page, "People who came to give blood", "label").locator('input[name="value"]')).toHaveValue("1250");
 
     await formWith(page, "Volunteers who served", "label").getByRole("button", { name: "Remove" }).click();
     await expect(formWith(page, "Volunteers who served", "label")).toHaveCount(0);
@@ -461,7 +488,7 @@ test.describe("enquiries", () => {
 
   test("an enquiry is marked replied and reopened", async ({ page, browser }) => {
     const message = `Can I bring my children? ${stamp()}`;
-    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] }, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
+    const visitor = await browser.newContext({ storageState: VISITOR, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
     const form = await visitor.newPage();
     await form.goto("/contact");
     await form.getByLabel("Your name").fill("Parent Asking");

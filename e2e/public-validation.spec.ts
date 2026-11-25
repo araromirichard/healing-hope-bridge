@@ -12,6 +12,7 @@ test.describe("get involved", () => {
     await page.getByLabel("Full name").fill("Ngozi Typist");
     await page.getByLabel("Phone number").fill("12345");
     await page.getByLabel("Email").fill("not-an-email");
+    await page.getByLabel("Sex").selectOption("FEMALE");
     await page.getByRole("button", { name: "Count me in" }).click();
 
     await expect(page.getByText("Please check the highlighted fields.")).toBeVisible();
@@ -30,6 +31,7 @@ test.describe("get involved", () => {
     await page.goto("/get-involved");
     await page.getByLabel("Give clothes").check();
     await page.getByLabel(/I agree that/).check();
+    await page.getByLabel("Sex").selectOption("FEMALE");
     await page.getByRole("button", { name: "Count me in" }).click();
     await expect(fieldError(page, "fullName")).toHaveText("Please enter your full name.");
     await expect(fieldError(page, "phone")).toHaveText("Please enter your phone number.");
@@ -39,6 +41,7 @@ test.describe("get involved", () => {
     await page.getByLabel("Full name").fill("Second Try");
     await page.getByLabel("Phone number").fill(`0809${String(Date.now()).slice(-7)}`);
     await page.getByLabel("Clothes: what, and roughly how much?").fill("A bag of shirts");
+    await page.getByLabel("Sex").selectOption("FEMALE");
     await page.getByRole("button", { name: "Count me in" }).click();
     await expect(page).toHaveURL(/\/thanks\//);
   });
@@ -50,6 +53,7 @@ test.describe("get involved", () => {
     await page.getByLabel("Give cash").check();
     await page.getByLabel("Amount in naira").fill("ten thousand");
     await page.getByLabel(/I agree that/).check();
+    await page.getByLabel("Sex").selectOption("FEMALE");
     await page.getByRole("button", { name: "Count me in" }).click();
     await expect(fieldError(page, "cashAmount")).toHaveText("Please enter the amount in naira, numbers only.");
   });
@@ -82,6 +86,7 @@ test.describe("get involved", () => {
     await page.getByLabel("Clothes: what, and roughly how much?").fill("1 bag of children's clothes");
     await page.getByLabel(/I agree that/).check();
     await page.getByLabel("Let me know about future outreaches too.").check();
+    await page.getByLabel("Sex").selectOption("FEMALE");
     await page.getByRole("button", { name: "Count me in" }).click();
     await expect(page).toHaveURL(/\/thanks\//);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Thank you, Femi.");

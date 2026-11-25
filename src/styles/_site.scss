@@ -249,6 +249,12 @@ a { color: inherit; }
 }
 .field { grid-column: 1 / -1; }
 .field--half { grid-column: auto; }
+/* Three short fields on one row: the sign-up form runs on six columns for this. */
+.pledge__form--thirds { grid-template-columns: repeat(12, 1fr); }
+.pledge__form--thirds .field--half { grid-column: span 6; }
+.pledge__form--thirds .field--third { grid-column: span 4; }
+.pledge__form--thirds .field--short { grid-column: span 3; } /* a two or three digit answer */
+.pledge__form--thirds .field--roomy { grid-column: span 5; } /* takes the space the short one gives up */
 .field__label { display: block; font-size: .86rem; font-weight: 700; color: var(--charcoal); margin-bottom: .4rem; }
 .field__optional { font-weight: 500; color: var(--muted); }
 .field__input {

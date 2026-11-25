@@ -100,8 +100,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <span className="admin-stats__label">Checked in</span>
             </div>
             <div className="admin-stats__tile">
-              <span className="admin-stats__value">{donors.filter((p) => p.donorStatus === "DONATED").length}</span>
-              <span className="admin-stats__label">Donated</span>
+              <span className="admin-stats__value">{donors.filter((p) => p.donorStatus === "ATTENDED").length}</span>
+              <span className="admin-stats__label">Donors arrived</span>
             </div>
             <div className="admin-stats__tile">
               <span className="admin-stats__value">{participations.filter((p) => p.isWalkIn).length}</span>

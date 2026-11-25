@@ -42,9 +42,19 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
             {outreachId ? ` in ${selected?.title}` : " on record"}
           </p>
         </div>
-        <a className="admin-button" href={`/admin/people/export?${query}`}>
-          Download CSV
-        </a>
+        <div className="admin-head__actions">
+          <Link className="admin-button" href="/admin/people/import">
+            Import answers
+          </Link>
+          {outreachId && (
+            <a className="admin-button" href={`/admin/people/donor-list?outreach=${outreachId}`}>
+              Donor list for hospital
+            </a>
+          )}
+          <a className="admin-button" href={`/admin/people/export?${query}`}>
+            Download CSV
+          </a>
+        </div>
       </header>
 
       <form className="admin-filters" method="get">
@@ -130,7 +140,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                   <td>{displayPhone(person.phone)}</td>
                   <td>{person.reference}</td>
                   <td>
-                    {donor && <span className={donor.donorStatus === "DONATED" ? "admin-badge admin-badge--green" : "admin-badge admin-badge--red"}>Donor · {DONOR_STATUS_LABELS[donor.donorStatus]}</span>}
+                    {donor && <span className={donor.donorStatus === "ATTENDED" ? "admin-badge admin-badge--green" : "admin-badge admin-badge--red"}>Donor · {DONOR_STATUS_LABELS[donor.donorStatus]}</span>}
                     {volunteering && <span className="admin-badge admin-badge--navy">Volunteer</span>}
                     {[...new Set(person.gifts.map((g) => g.category))].map((category) => (
                       <span className="admin-badge admin-badge--amber" key={category}>

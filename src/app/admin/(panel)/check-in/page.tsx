@@ -9,7 +9,7 @@ import { checkIn, setDonorStatus, setServed } from "./actions";
 
 export const metadata = { title: "Check-in" };
 
-const OUTCOMES = ["DONATED", "DEFERRED", "NO_SHOW"] as const;
+const OUTCOMES = ["NO_SHOW"] as const;
 
 export default async function CheckInPage({ searchParams }: { searchParams: Promise<{ outreach?: string; q?: string }> }) {
   await requireAdmin("DESK");
@@ -29,7 +29,8 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
   }
 
   const outreachId = selected.id;
-  const [participations, expected, arrived, donated] = await Promise.all([
+  const [participations, expected, arrived, donorsArrived] = await Promise.all([
+    // Finds people by name, phone, reference or donor registration number.
     db.participation.findMany({
       where: { outreachId, person: peopleWhere({ q }) },
       include: { person: true, assignedTeam: true },
@@ -39,7 +40,7 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
     }),
     db.participation.count({ where: { outreachId } }),
     db.participation.count({ where: { outreachId, checkedInAt: { not: null } } }),
-    db.participation.count({ where: { outreachId, donorStatus: "DONATED" } }),
+    db.participation.count({ where: { outreachId, isDonor: true, donorStatus: "ATTENDED" } }),
   ]);
 
   return (
@@ -62,8 +63,8 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
           <span className="admin-stats__label">Checked in</span>
         </div>
         <div className="admin-stats__tile">
-          <span className="admin-stats__value">{donated}</span>
-          <span className="admin-stats__label">Donated</span>
+          <span className="admin-stats__value">{donorsArrived}</span>
+          <span className="admin-stats__label">Donors arrived</span>
         </div>
       </div>
 
@@ -86,11 +87,12 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
           <article className="checkin__person" key={p.id}>
             <div>
               <span className="checkin__name">{p.person.fullName}</span>{" "}
-              {p.isDonor && <span className={p.donorStatus === "DONATED" ? "admin-badge admin-badge--green" : "admin-badge admin-badge--red"}>Donor · {DONOR_STATUS_LABELS[p.donorStatus]}</span>}
+              {p.isDonor && <span className={p.donorStatus === "ATTENDED" ? "admin-badge admin-badge--green" : "admin-badge admin-badge--red"}>Donor · {DONOR_STATUS_LABELS[p.donorStatus]}</span>}
               {p.isVolunteer && <span className="admin-badge admin-badge--navy">Volunteer{p.assignedTeam ? ` · ${p.assignedTeam.name}` : ""}</span>}
               {p.isWalkIn && <span className="admin-badge">Walk-in</span>}
               <div className="checkin__meta">
                 {displayPhone(p.person.phone)} · {p.person.reference}
+                {p.donorNumber && ` · Donor no. ${p.donorNumber}`}
                 {p.isDonor && ` · Blood group: ${p.person.bloodGroup ?? "not sure"}`}
                 {p.checkedInAt && ` · Arrived ${formatTime(p.checkedInAt)}`}
               </div>
@@ -107,7 +109,7 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
                 OUTCOMES.map((status) => (
                   <form action={setDonorStatus} key={status}>
                     <input type="hidden" name="participationId" value={p.id} />
-                    <input type="hidden" name="status" value={p.donorStatus === status ? "ATTENDED" : status} />
+                    <input type="hidden" name="status" value={p.donorStatus === status ? "PLEDGED" : status} />
                     <button className={p.donorStatus === status ? "admin-button admin-button--on" : "admin-button"} type="submit">
                       {DONOR_STATUS_LABELS[status]}
                       {p.donorStatus === status ? " ✓" : ""}

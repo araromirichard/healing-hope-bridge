@@ -18,11 +18,10 @@ enum OutreachStatus {
   COMPLETED
 }
 
+/// Whether a donor came. What happened at the donation itself is the hospital's record, not ours.
 enum DonorStatus {
   PLEDGED
   ATTENDED
-  DONATED
-  DEFERRED
   NO_SHOW
 }
 
@@ -142,6 +141,10 @@ model Person {
   phone         String   @unique
   email         String?
   bloodGroup    String?
+  age           Int?
+  /// MALE, FEMALE or UNDISCLOSED ("prefer not to say").
+  sex           String?
+  genotype      String?
   consentAt     DateTime
   /// Agreed to be contacted about future outreaches.
   futureContact Boolean  @default(false)
@@ -162,6 +165,8 @@ model Participation {
   personId       String
   outreachId     String
   isDonor        Boolean        @default(false)
+  /// Blood donor registration number, e.g. BD-2026-0001. Given to the donor and shared with the hospital.
+  donorNumber    String?        @unique
   isVolunteer    Boolean        @default(false)
   firstTimeDonor Boolean?
   donorStatus    DonorStatus    @default(PLEDGED)

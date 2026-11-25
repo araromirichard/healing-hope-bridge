@@ -48,6 +48,36 @@ describe("templates", () => {
     expect(fr.heading).toBe("Merci, Ada.");
   });
 
+  it("gives a blood donor a registration email with their ID, its QR code and what to do on the day", () => {
+    const data = { fullName: "Ada Obi", reference: "HHB-4F7KQ2", parts: ["Donate blood"], outreach, donorNumber: "CGMI-BD-2026-1007" };
+    const content = templates.signupConfirmation(data, "en");
+    expect(content.subject).toBe("Blood Donation Registration - CGMI-BD-2026-1007");
+    expect(content.paragraphs[0]).toBe("Dear Ada Obi,");
+    expect(content.highlight).toMatchObject({ label: "Your donor registration ID", value: "CGMI-BD-2026-1007", caption: "Keep this ID and QR code available on the event day." });
+    expect(content.highlight?.image?.url).toMatch(/\/donor-qr\/CGMI-BD-2026-1007$/);
+    expect(content.steps?.title).toBe("Important instructions");
+    expect(content.steps?.items).toHaveLength(4);
+
+    const email = renderEmail(content);
+    expect(email.text).toContain("Your donor registration ID: CGMI-BD-2026-1007");
+    expect(email.text).toContain("1. Keep your donor registration ID safe.");
+    expect(email.text).toContain("Registration does not guarantee medical eligibility");
+    expect(email.html).toContain("/donor-qr/CGMI-BD-2026-1007");
+    expect(email.html).toContain("<ol");
+
+    const fr = templates.signupConfirmation(data, "fr");
+    expect(fr.subject).toBe("Inscription au don de sang - CGMI-BD-2026-1007");
+    expect(fr.steps?.items).toHaveLength(4);
+  });
+
+  it("keeps the ordinary confirmation for everyone else, and the ID in a donor's reminder", () => {
+    const data = { fullName: "Ada Obi", reference: "HHB-4F7KQ2", parts: ["Volunteer"], outreach };
+    const plain = templates.signupConfirmation(data, "en");
+    expect(plain.highlight).toBeUndefined();
+    expect(renderEmail(plain).text).not.toContain("registration ID");
+    expect(renderEmail(templates.reminder({ fullName: "Ada Obi", reference: "HHB-4F7KQ2", outreach, donorNumber: "CGMI-BD-2026-1007" }, "en")).text).toContain("CGMI-BD-2026-1007");
+  });
+
   it("still makes sense when no outreach is open", () => {
     const content = templates.signupConfirmation({ fullName: "Ada Obi", reference: "HHB-4F7KQ2", parts: ["Volunteer"], outreach: null }, "en");
     expect(content.paragraphs[0]).toContain("before the next outreach");

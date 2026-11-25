@@ -6,6 +6,7 @@ import { messagesFor } from "./i18n/server";
 import { templates } from "./mail/templates";
 import { alertTeam, logPhoneMessage, sendEmail } from "./messaging";
 import { generateReference } from "./reference";
+import { DONOR_NUMBER_PREFIX, FIRST_SITE_DONOR_SEQUENCE, TIME_ZONE } from "./site";
 import type { GetInvolvedInput } from "./validation";
 
 type SignupOutreach = { id: string; slug: string; title: string; startsAt: Date; venueName: string } | null;
@@ -13,18 +14,25 @@ type SignupOutreach = { id: string; slug: string; title: string; startsAt: Date;
 /**
  * Records one "Get involved" submission. One person per phone number: a repeat
  * submission updates the same record and adds to what they already chose.
- * `walkIn` marks people added at the desk on the day.
+ * `walkIn` marks people added at the desk on the day. `silent` records the
+ * sign-up without emailing anyone, for answers imported from elsewhere.
+ * `donorNumber` is a registration ID the person was already given elsewhere
+ * (the church's earlier form): it is kept, and replaces one the site gave.
  */
-export async function recordSignup(input: GetInvolvedInput, outreach: SignupOutreach, options: { walkIn?: boolean; locale?: Locale } = {}) {
+export async function recordSignup(input: GetInvolvedInput, outreach: SignupOutreach, options: { walkIn?: boolean; locale?: Locale; silent?: boolean; teamAlert?: boolean; donorNumber?: string } = {}) {
   const wants = (intent: GetInvolvedInput["intents"][number]) => input.intents.includes(intent);
   const now = new Date();
 
-  const person = await db.$transaction(async (tx) => {
+  const save = () => db.$transaction(async (tx) => {
+    let donorNumber: string | null = null;
     const existing = await tx.person.findUnique({ where: { phone: input.phone } });
     const data = {
       fullName: input.fullName,
       email: input.email ?? existing?.email ?? null,
       bloodGroup: (wants("blood") ? input.bloodGroup : null) ?? existing?.bloodGroup ?? null,
+      age: input.age ?? existing?.age ?? null,
+      sex: input.sex ?? existing?.sex ?? null,
+      genotype: input.genotype ?? existing?.genotype ?? null,
       consentAt: now,
       futureContact: input.futureContact || existing?.futureContact || false,
       // Walk-ins are entered by the desk, so they keep whatever language is on record.
@@ -42,8 +50,10 @@ export async function recordSignup(input: GetInvolvedInput, outreach: SignupOutr
         isVolunteer: wants("volunteer") || current?.isVolunteer || false,
         firstTimeDonor: wants("blood") ? input.firstTimeDonor : (current?.firstTimeDonor ?? null),
       };
-      if (current) await tx.participation.update({ where: { id: current.id }, data: participation });
-      else await tx.participation.create({ data: { ...participation, personId: person.id, outreachId: outreach.id, isWalkIn: options.walkIn ?? false } });
+      // A donor keeps the registration number they were first given.
+      donorNumber = !participation.isDonor ? null : (options.donorNumber ?? current?.donorNumber ?? (await nextDonorNumber(tx, outreach.startsAt)));
+      if (current) await tx.participation.update({ where: { id: current.id }, data: { ...participation, donorNumber } });
+      else await tx.participation.create({ data: { ...participation, donorNumber, personId: person.id, outreachId: outreach.id, isWalkIn: options.walkIn ?? false } });
     }
 
     // The volunteer profile belongs to the programme, with or without an outreach.
@@ -72,10 +82,22 @@ export async function recordSignup(input: GetInvolvedInput, outreach: SignupOutr
       else await tx.gift.create({ data: { ...gift, personId: person.id, outreachId: outreach?.id ?? null } });
     }
 
-    return person;
+    return { ...person, donorNumber };
   });
 
-  if (!options.walkIn) {
+  // Two people signing up at the same moment can be offered the same donor
+  // number; the second save is refused by the database, so try it again.
+  let person: Awaited<ReturnType<typeof save>> | undefined;
+  for (let attempt = 0; !person; attempt++) {
+    try {
+      person = await save();
+    } catch (error) {
+      const clash = error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002" && String(error.meta?.target).includes("donorNumber");
+      if (!clash || attempt >= 4) throw error;
+    }
+  }
+
+  if (!options.walkIn && !options.silent) {
     const locale: Locale = options.locale ?? "en";
     const labels = messagesFor(locale).form.intents;
     const info = outreach && {
@@ -87,7 +109,7 @@ export async function recordSignup(input: GetInvolvedInput, outreach: SignupOutr
     };
 
     if (person.email) {
-      const content = templates.signupConfirmation({ fullName: person.fullName, reference: person.reference, parts: input.intents.map((i) => labels[i]), outreach: info }, locale);
+      const content = templates.signupConfirmation({ fullName: person.fullName, reference: person.reference, parts: input.intents.map((i) => labels[i]), outreach: info, donorNumber: person.donorNumber }, locale);
       await sendEmail({ to: person.email, template: "signupConfirmation", content, personId: person.id });
     } else {
       const when = info ? ` for ${info.title} on ${info.date} at ${info.time}, ${info.venue}` : "";
@@ -95,15 +117,26 @@ export async function recordSignup(input: GetInvolvedInput, outreach: SignupOutr
         personId: person.id,
         recipient: person.phone,
         template: "signupConfirmation",
-        body: `Thank you, ${person.fullName.split(" ")[0]}. You are signed up with Healing & Hope Bridge${when}. Your reference is ${person.reference}.`,
+        body: `Thank you, ${person.fullName.split(" ")[0]}. You are signed up with Healing & Hope Bridge${when}. Your reference is ${person.reference}.${person.donorNumber ? ` Your donor registration ID is ${person.donorNumber}: present it at the verification desk on the day.` : ""}`,
       });
     }
 
     const english = messagesFor("en").form.intents;
-    await alertTeam("teamSignupAlert", templates.teamSignupAlert({ fullName: person.fullName, personId: person.id, parts: input.intents.map((i) => english[i]), outreachTitle: outreach?.title ?? null }));
+    if (options.teamAlert !== false)
+      await alertTeam("teamSignupAlert", templates.teamSignupAlert({ fullName: person.fullName, personId: person.id, parts: input.intents.map((i) => english[i]), outreachTitle: outreach?.title ?? null }));
   }
 
   return person;
+}
+
+/** The next free ID for the outreach's year: CGMI-BD-2026-1001, CGMI-BD-2026-1002, and so on. */
+async function nextDonorNumber(tx: Prisma.TransactionClient, outreachDate: Date): Promise<string> {
+  const prefix = `${DONOR_NUMBER_PREFIX}-${new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, year: "numeric" }).format(outreachDate)}-`;
+  const first = `${prefix}${FIRST_SITE_DONOR_SEQUENCE}`;
+  // IDs below the first one came from the earlier form and are left alone.
+  const last = await tx.participation.findFirst({ where: { donorNumber: { startsWith: prefix, gte: first } }, orderBy: { donorNumber: "desc" }, select: { donorNumber: true } });
+  const next = last?.donorNumber ? Number(last.donorNumber.slice(prefix.length)) + 1 : FIRST_SITE_DONOR_SEQUENCE;
+  return `${prefix}${String(next).padStart(4, "0")}`;
 }
 
 async function uniqueReference(tx: Prisma.TransactionClient): Promise<string> {

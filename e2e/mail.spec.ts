@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { storageState } from "./env";
-import { expect, freshAddress, test } from "./fixtures";
+import { expect, freshAddress, test, VISITOR } from "./fixtures";
 
 // Email: what is sent to people who sign up, and resetting a forgotten password.
 // No mail provider is connected in tests, so every email is recorded in the
@@ -19,13 +19,14 @@ test.describe("confirmation email", () => {
 
   test("someone who gives an email is sent their reference and what they chose", async ({ page, browser }) => {
     const email = `donor-${stamp}@e2e.test`;
-    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] }, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
+    const visitor = await browser.newContext({ storageState: VISITOR, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
     const theirs = await visitor.newPage();
     await theirs.goto("/get-involved?intent=blood&intent=food");
     await theirs.getByLabel("Full name").fill(`Emailia Donor${stamp}`);
     await theirs.getByLabel("Phone number").fill(`0805${stamp}`);
     await theirs.getByLabel("Email").fill(email);
     await theirs.getByLabel(/I agree that Healing/).check();
+    await theirs.getByLabel("Sex").selectOption("FEMALE");
     await theirs.getByRole("button", { name: "Count me in" }).click();
     await expect(theirs).toHaveURL(/\/thanks\/HHB-/);
     const reference = theirs.url().split("/").pop()!;
@@ -33,9 +34,10 @@ test.describe("confirmation email", () => {
 
     const row = await latestMessage(page, email);
     await expect(row).toContainText("signupConfirmation");
-    await expect(row).toContainText("You're signed up: Healing & Hope Bridge");
-    await expect(row).toContainText(`Thank you, Emailia.`);
-    await expect(row).toContainText(reference);
+    // A blood donor gets the registration email: their ID first, then everything they chose.
+    await expect(row).toContainText(/Blood Donation Registration - CGMI-BD-\d{4}-\d{4}/);
+    await expect(row).toContainText(`Dear Emailia Donor${stamp},`);
+    await expect(row).toContainText("Present your ID and full name at the verification desk.");
     await expect(row).toContainText("Donate blood");
     await expect(row).toContainText("Give food items");
     await expect(row).toContainText(`/thanks/${reference}`);
@@ -43,7 +45,7 @@ test.describe("confirmation email", () => {
 
   test("it is written in French for someone using the site in French", async ({ page, browser }) => {
     const email = `donneur-${stamp}@e2e.test`;
-    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] }, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
+    const visitor = await browser.newContext({ storageState: VISITOR, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
     await visitor.addCookies([{ name: "hhb_lang", value: "fr", domain: "localhost", path: "/" }]);
     const theirs = await visitor.newPage();
     await theirs.goto("/get-involved?intent=volunteer");
@@ -51,6 +53,7 @@ test.describe("confirmation email", () => {
     await theirs.getByLabel("Numéro de téléphone").fill(`0804${stamp}`);
     await theirs.getByLabel("E-mail").fill(email);
     await theirs.getByLabel(/J’accepte que Healing/).check();
+    await theirs.getByLabel("Sexe").selectOption("FEMALE");
     await theirs.getByRole("button", { name: "Je participe" }).click();
     await expect(theirs).toHaveURL(/\/thanks\/HHB-/);
     await visitor.close();
@@ -63,12 +66,13 @@ test.describe("confirmation email", () => {
 
   test("someone with only a phone number is recorded for a call or a text", async ({ page, browser }) => {
     const phone = `0803${stamp}`;
-    const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] }, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
+    const visitor = await browser.newContext({ storageState: VISITOR, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
     const theirs = await visitor.newPage();
     await theirs.goto("/get-involved?intent=clothes");
     await theirs.getByLabel("Full name").fill(`Phoney Only${stamp}`);
     await theirs.getByLabel("Phone number").fill(phone);
     await theirs.getByLabel(/I agree that Healing/).check();
+    await theirs.getByLabel("Sex").selectOption("FEMALE");
     await theirs.getByRole("button", { name: "Count me in" }).click();
     await expect(theirs).toHaveURL(/\/thanks\/HHB-/);
     await visitor.close();
@@ -88,7 +92,7 @@ test.describe("resetting a forgotten password", () => {
   const newPassword = "a-brand-new-long-password";
   let resetLink = "";
 
-  const cleanBrowser = (browser: import("@playwright/test").Browser) => browser.newContext({ storageState: { cookies: [], origins: [] }, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
+  const cleanBrowser = (browser: import("@playwright/test").Browser) => browser.newContext({ storageState: VISITOR, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
 
   async function signIn(page: Page, password: string) {
     await page.goto("/admin/login");
