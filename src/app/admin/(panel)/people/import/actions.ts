@@ -50,8 +50,17 @@ export async function importGoogleForm(_prev: ImportState, form: FormData): Prom
     }
     seen.add(row.input.phone);
     try {
-      const existed = Boolean(await db.person.findUnique({ where: { phone: row.input.phone }, select: { id: true } }));
-      await recordSignup(row.input, outreach, { silent: !notify, teamAlert: false });
+      const existing = await db.person.findUnique({ where: { phone: row.input.phone }, select: { id: true } });
+      const existed = Boolean(existing);
+      if (row.donorNumber) {
+        // An ID belongs to one person: refuse the row rather than give it to a second.
+        const holder = await db.participation.findUnique({ where: { donorNumber: row.donorNumber }, select: { personId: true } });
+        if (holder && holder.personId !== existing?.id) {
+          skipped.push({ row: row.row, name: row.name, reason: `Registration ID ${row.donorNumber} already belongs to someone else on record.` });
+          continue;
+        }
+      }
+      await recordSignup(row.input, outreach, { silent: !notify, teamAlert: false, donorNumber: row.donorNumber });
       if (existed) updated++;
       else added++;
     } catch (error) {

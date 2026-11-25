@@ -56,12 +56,12 @@ test.describe("a blood donor's details and registration number", () => {
     await theirs.getByRole("button", { name: "Count me in" }).click();
     await expect(theirs).toHaveURL(/\/thanks\/HHB-/);
     const donorNumber = (await theirs.locator(".thanks__reference--donor .thanks__reference-code").textContent())!.trim();
-    expect(donorNumber).toMatch(/^BD-2026-\d{4}$/);
+    expect(donorNumber).toMatch(/^CGMI-BD-2026-\d{4}$/);
     await visitor.close();
 
     // The confirmation email carries the registration number.
     await page.goto(`/admin/audit?q=${email}`);
-    await expect(page.locator("#messages tbody tr").first()).toContainText(`Your blood donor registration number is ${donorNumber}.`);
+    await expect(page.locator("#messages tbody tr").first()).toContainText(`Your donor registration ID: ${donorNumber}`);
 
     // The person's page shows what they told us.
     await page.goto(`/admin/people?outreach=all&q=${encodeURIComponent(name)}`);

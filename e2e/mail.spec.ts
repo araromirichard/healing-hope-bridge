@@ -34,9 +34,10 @@ test.describe("confirmation email", () => {
 
     const row = await latestMessage(page, email);
     await expect(row).toContainText("signupConfirmation");
-    await expect(row).toContainText("You're signed up: Healing & Hope Bridge");
-    await expect(row).toContainText(`Thank you, Emailia.`);
-    await expect(row).toContainText(reference);
+    // A blood donor gets the registration email: their ID first, then everything they chose.
+    await expect(row).toContainText(/Blood Donation Registration - CGMI-BD-\d{4}-\d{4}/);
+    await expect(row).toContainText(`Dear Emailia Donor${stamp},`);
+    await expect(row).toContainText("Present your ID and full name at the verification desk.");
     await expect(row).toContainText("Donate blood");
     await expect(row).toContainText("Give food items");
     await expect(row).toContainText(`/thanks/${reference}`);

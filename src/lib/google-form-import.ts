@@ -1,3 +1,4 @@
+import { DONOR_NUMBER_PATTERN } from "./site";
 import { type GetInvolvedInput, fieldErrors, getInvolvedSchema } from "./validation";
 
 /**
@@ -56,7 +57,8 @@ type Column = keyof typeof COLUMNS;
 const SEX_VALUES: Record<string, string> = { male: "MALE", female: "FEMALE", "prefer not to say": "UNDISCLOSED" };
 const unknown = (value: string) => (/^don.?t know$/i.test(value) ? "" : value);
 
-export type ImportRow = { row: number; name: string } & ({ input: GetInvolvedInput } | { reason: string });
+/** `donorNumber` is the registration ID the form already emailed to the person, when the file has it. */
+export type ImportRow = { row: number; name: string } & ({ input: GetInvolvedInput; donorNumber?: string } | { reason: string });
 export type ParsedImport = { rows: ImportRow[] } | { error: string };
 
 export const MAX_IMPORT_ROWS = 2000;
@@ -100,7 +102,9 @@ export function readGoogleFormCsv(text: string): ParsedImport {
       futureContact: false,
     });
     if (!parsed.success) return { row, name, reason: Object.values(fieldErrors(parsed.error)).join(" ") };
-    return { row, name, input: parsed.data };
+    // The ID sits in a column the form's owner added, so look for it by its shape, not its heading.
+    const donorNumber = line.map((cell) => cell.trim().toUpperCase()).find((cell) => DONOR_NUMBER_PATTERN.test(cell));
+    return { row, name, input: parsed.data, ...(donorNumber ? { donorNumber } : {}) };
   });
 
   return { rows };

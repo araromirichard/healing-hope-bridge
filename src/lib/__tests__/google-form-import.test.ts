@@ -33,6 +33,13 @@ describe("readGoogleFormCsv", () => {
     expect("input" in row && row.input).toMatchObject({ fullName: "Ada Obi", phone: "+2348031234567", email: "ada@example.com", age: 41, sex: "FEMALE", bloodGroup: "O+", genotype: "AS", intents: ["blood"], consent: true });
   });
 
+  it("keeps the registration ID the form already gave someone, whatever its column is called", () => {
+    const result = readGoogleFormCsv([`${HEADER},Donor ID`, `11/20/2026 10:00:00,Ada Obi,0803 123 4567,ada@example.com,41,Female,O+,AS,${CONSENT},cgmi-bd-2026-0027`, `11/20/2026 10:05:00,Bola Ade,0803 123 4568,,,Male,,,${CONSENT},`].join("\r\n"));
+    if ("error" in result) throw new Error(result.error);
+    expect(result.rows[0]).toMatchObject({ donorNumber: "CGMI-BD-2026-0027" });
+    expect(result.rows[1]).not.toHaveProperty("donorNumber");
+  });
+
   it("treats \"Don't know\" and blanks as not known", () => {
     const [row] = read(`x,Ada Obi,08031234567,,,Prefer not to say,Don't know,Don’t know,${CONSENT}`);
     expect("input" in row && row.input).toMatchObject({ email: null, age: null, sex: "UNDISCLOSED", bloodGroup: null, genotype: null });

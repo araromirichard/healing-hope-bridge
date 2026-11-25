@@ -16,6 +16,14 @@ export type EmailContent = {
   paragraphs: string[];
   /** Short lines shown as a list, such as what someone signed up for. */
   list?: string[];
+  /** A boxed code to keep, such as a donor registration ID, with its QR code. */
+  highlight?: { label: string; value: string; image?: { url: string; alt: string }; caption?: string };
+  /** Numbered instructions under their own heading. */
+  steps?: { title: string; items: string[] };
+  /** Paragraphs after the box and the instructions. */
+  closing?: string[];
+  /** The last lines of the message: who it is from, then a short motto. */
+  signOff?: { name: string; motto?: string };
   action?: { label: string; url: string };
   footnote?: string;
 };
@@ -25,10 +33,73 @@ const first = (fullName: string) => fullName.trim().split(/\s+/)[0];
 
 type OutreachInfo = { title: string; date: string; time: string; venue: string; slug: string };
 
+const CHURCH = "Church of God Mission International, Living Springs";
+
+/**
+ * The registration email for a blood donor: their ID in a box with its QR
+ * code, and what to do on the day. Other things they signed up for at the same
+ * time are listed under it.
+ */
+function donorRegistration(data: { fullName: string; reference: string; parts: string[]; outreach: OutreachInfo | null; donorNumber: string }, locale: Locale): EmailContent {
+  const o = data.outreach;
+  const image = { url: link(`/donor-qr/${data.donorNumber}`), alt: data.donorNumber };
+  if (locale === "fr") {
+    return {
+      subject: `Inscription au don de sang - ${data.donorNumber}`,
+      heading: SITE_NAME,
+      paragraphs: [
+        `Bonjour ${data.fullName.trim()},`,
+        o ? `Merci de votre intérêt pour le don de sang lors de ${o.title}, le ${o.date} à ${o.time}, ${o.venue}.` : "Merci de votre intérêt pour notre collecte de sang.",
+        "Votre inscription a bien été reçue.",
+      ],
+      highlight: { label: "Votre identifiant de donneur", value: data.donorNumber, image, caption: "Gardez cet identifiant et ce code QR à portée de main le jour de la collecte." },
+      steps: {
+        title: "Consignes importantes",
+        items: [
+          "Conservez précieusement votre identifiant de donneur.",
+          "Présentez votre identifiant et votre nom complet au bureau de vérification.",
+          "L’examen médical sera réalisé par du personnel de santé qualifié.",
+          "Votre identifiant servira à vérifier votre inscription et à enregistrer la remise de votre colis.",
+        ],
+      },
+      closing: ["L’inscription ne garantit ni l’aptitude médicale au don, ni qu’un don a eu lieu.", "Merci de soutenir cette initiative qui sauve des vies."],
+      signOff: { name: CHURCH, motto: "Ensemble, nous pouvons sauver des vies." },
+      list: data.parts.length > 1 ? data.parts : undefined,
+      action: { label: "Voir mon inscription", url: link(`/thanks/${data.reference}`) },
+      footnote: "Vous recevez cet e-mail parce que vous vous êtes inscrit sur notre site. Pour faire corriger ou supprimer vos informations, répondez à ce message.",
+    };
+  }
+  return {
+    subject: `Blood Donation Registration - ${data.donorNumber}`,
+    heading: SITE_NAME,
+    paragraphs: [
+      `Dear ${data.fullName.trim()},`,
+      o ? `Thank you for expressing interest in giving blood at ${o.title} on ${o.date} at ${o.time}, ${o.venue}.` : "Thank you for expressing interest in giving blood at our next blood donation drive.",
+      "Your registration has been received successfully.",
+    ],
+    highlight: { label: "Your donor registration ID", value: data.donorNumber, image, caption: "Keep this ID and QR code available on the event day." },
+    steps: {
+      title: "Important instructions",
+      items: [
+        "Keep your donor registration ID safe.",
+        "Present your ID and full name at the verification desk.",
+        "Medical screening will be conducted by qualified healthcare personnel.",
+        "Your ID will be used to verify your registration and record package collection.",
+      ],
+    },
+    closing: ["Registration does not guarantee medical eligibility or confirm that a donation has taken place.", "Thank you for supporting this life-saving initiative."],
+    signOff: { name: CHURCH, motto: "Together, we can save lives." },
+    list: data.parts.length > 1 ? data.parts : undefined,
+    action: { label: "See my sign-up", url: link(`/thanks/${data.reference}`) },
+    footnote: "You are receiving this because you signed up on our website. To have your details corrected or removed, reply to this email.",
+  };
+}
+
 export const templates = {
   /** To someone who has just signed up and gave an email address. */
   signupConfirmation(data: { fullName: string; reference: string; parts: string[]; outreach: OutreachInfo | null; donorNumber?: string | null }, locale: Locale): EmailContent {
     const o = data.outreach;
+    if (data.donorNumber) return donorRegistration({ ...data, donorNumber: data.donorNumber }, locale);
     if (locale === "fr") {
       return {
         subject: `Votre inscription à ${SITE_NAME}`,
@@ -36,7 +107,6 @@ export const templates = {
         paragraphs: [
           o ? `Votre inscription est enregistrée pour ${o.title}, le ${o.date} à ${o.time}, ${o.venue}.` : "Votre inscription est enregistrée. L’équipe vous contactera avant la prochaine campagne.",
           `Votre référence est ${data.reference}. Conservez-la : elle pourra vous être demandée à l’accueil.`,
-          ...(data.donorNumber ? [`Votre numéro d’inscription de donneur de sang est ${data.donorNumber}. Gardez-le précieusement : l’équipe de l’hôpital qui réalise le don vous le demandera le jour même.`] : []),
         ],
         list: data.parts,
         action: { label: "Voir mon inscription", url: link(`/thanks/${data.reference}`) },
@@ -49,7 +119,6 @@ export const templates = {
       paragraphs: [
         o ? `You are signed up for ${o.title} on ${o.date} at ${o.time}, ${o.venue}.` : "You are signed up. The team will be in touch before the next outreach.",
         `Your reference is ${data.reference}. Keep it: you may be asked for it at the desk.`,
-        ...(data.donorNumber ? [`Your blood donor registration number is ${data.donorNumber}. Please keep it safe: the hospital team carrying out the donation will ask for it on the day.`] : []),
       ],
       list: data.parts,
       action: { label: "See my sign-up", url: link(`/thanks/${data.reference}`) },
@@ -64,14 +133,14 @@ export const templates = {
       return {
         subject: `Rappel : ${o.title}, le ${o.date}`,
         heading: `À bientôt, ${first(data.fullName)}.`,
-        paragraphs: [`Petit rappel : ${o.title} a lieu le ${o.date} à ${o.time}, ${o.venue}.`, `Votre référence est ${data.reference}.`, ...(data.donorNumber ? [`Votre numéro d’inscription de donneur de sang est ${data.donorNumber}. L’équipe de l’hôpital vous le demandera.`] : [])],
+        paragraphs: [`Petit rappel : ${o.title} a lieu le ${o.date} à ${o.time}, ${o.venue}.`, `Votre référence est ${data.reference}.`, ...(data.donorNumber ? [`Votre identifiant de donneur est ${data.donorNumber}. Présentez-le au bureau de vérification.`] : [])],
         action: { label: "Détails de la campagne", url: link(`/outreaches/${o.slug}`) },
       };
     }
     return {
       subject: `Reminder: ${o.title} is on ${o.date}`,
       heading: `See you soon, ${first(data.fullName)}.`,
-      paragraphs: [`A reminder that ${o.title} is on ${o.date} at ${o.time}, ${o.venue}.`, `Your reference is ${data.reference}.`, ...(data.donorNumber ? [`Your blood donor registration number is ${data.donorNumber}. The hospital team will ask for it.`] : [])],
+      paragraphs: [`A reminder that ${o.title} is on ${o.date} at ${o.time}, ${o.venue}.`, `Your reference is ${data.reference}.`, ...(data.donorNumber ? [`Your donor registration ID is ${data.donorNumber}. Present it at the verification desk.`] : [])],
       action: { label: "Outreach details", url: link(`/outreaches/${o.slug}`) },
     };
   },
@@ -143,12 +212,32 @@ export type TemplateName = keyof typeof templates;
 
 const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+const paragraph = (text: string) => `<p style="margin:0 0 14px;white-space:pre-line;">${escape(text)}</p>`;
+
+/** The tinted box holding a code to keep, its QR code and a line under it. */
+function highlightRow(box: NonNullable<EmailContent["highlight"]>): string {
+  return `<tr><td style="padding:4px 28px 18px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f7fa;border-radius:12px;">
+<tr><td align="center" style="padding:26px 16px 22px;">
+<p style="margin:0 0 12px;font-size:13px;font-weight:bold;letter-spacing:.06em;text-transform:uppercase;color:#3f4144;">${escape(box.label)}</p>
+<p style="margin:0;font-size:24px;line-height:1.2;font-weight:bold;letter-spacing:.02em;color:#c8141f;">${escape(box.value)}</p>
+${box.image ? `<img src="${escape(box.image.url)}" alt="${escape(box.image.alt)}" width="180" height="180" style="display:block;margin:18px auto 0;border:10px solid #ffffff;background:#ffffff;">` : ""}
+${box.caption ? `<p style="margin:16px 0 0;font-size:14px;line-height:1.5;color:#3f4144;">${escape(box.caption)}</p>` : ""}
+</td></tr>
+</table>
+</td></tr>`;
+}
+
 /** Turns content into the subject, a plain-text version and an HTML version. */
 export function renderEmail(content: EmailContent): { subject: string; text: string; html: string } {
   const text = [
     content.heading,
     "",
     ...content.paragraphs.flatMap((p) => [p, ""]),
+    ...(content.highlight ? [`${content.highlight.label}: ${content.highlight.value}`, ...(content.highlight.caption ? [content.highlight.caption] : []), ""] : []),
+    ...(content.steps ? [content.steps.title, ...content.steps.items.map((item, i) => `${i + 1}. ${item}`), ""] : []),
+    ...(content.closing ?? []).flatMap((p) => [p, ""]),
+    ...(content.signOff ? [content.signOff.name, ...(content.signOff.motto ? [content.signOff.motto] : []), ""] : []),
     ...(content.list?.length ? [...content.list.map((item) => `- ${item}`), ""] : []),
     ...(content.action ? [`${content.action.label}: ${content.action.url}`, ""] : []),
     ...(content.footnote ? [content.footnote, ""] : []),
@@ -166,7 +255,13 @@ export function renderEmail(content: EmailContent): { subject: string; text: str
 <tr><td style="padding:24px 28px 8px;"><img src="${SITE_URL}/hhb-logo.png" alt="${escape(SITE_NAME)}" width="150" style="display:block;border:0;height:auto;"></td></tr>
 <tr><td style="padding:8px 28px 4px;"><h1 style="margin:0;font-size:22px;line-height:1.25;color:#3f4144;">${escape(content.heading)}</h1></td></tr>
 <tr><td style="padding:8px 28px 4px;font-size:16px;line-height:1.55;">
-${content.paragraphs.map((p) => `<p style="margin:0 0 14px;white-space:pre-line;">${escape(p)}</p>`).join("\n")}
+${content.paragraphs.map(paragraph).join("\n")}
+</td></tr>
+${content.highlight ? highlightRow(content.highlight) : ""}
+<tr><td style="padding:0 28px 4px;font-size:16px;line-height:1.55;">
+${content.steps ? `<h2 style="margin:6px 0 10px;font-size:17px;line-height:1.3;color:#3f4144;">${escape(content.steps.title)}</h2><ol style="margin:0 0 14px;padding-left:22px;">${content.steps.items.map((item) => `<li style="margin:0 0 6px;">${escape(item)}</li>`).join("")}</ol>` : ""}
+${(content.closing ?? []).map(paragraph).join("\n")}
+${content.signOff ? `<p style="margin:0 0 6px;font-weight:bold;">${escape(content.signOff.name)}</p>${content.signOff.motto ? `<p style="margin:0 0 14px;font-style:italic;">${escape(content.signOff.motto)}</p>` : ""}` : ""}
 ${content.list?.length ? `<ul style="margin:0 0 14px;padding-left:20px;">${content.list.map((item) => `<li style="margin:0 0 4px;">${escape(item)}</li>`).join("")}</ul>` : ""}
 </td></tr>
 ${content.action ? `<tr><td style="padding:6px 28px 22px;"><a href="${escape(content.action.url)}" style="display:inline-block;background:#c8141f;color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:13px 22px;border-radius:999px;">${escape(content.action.label)}</a></td></tr>` : ""}

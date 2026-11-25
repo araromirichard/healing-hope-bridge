@@ -29,7 +29,7 @@ test("a blood pledge reaches the check-in desk", async ({ page, browser }) => {
   expect(reference).toMatch(/^HHB-/);
   // A blood donor also gets a registration number for the hospital team.
   const donorNumber = (await page.locator(".thanks__reference--donor .thanks__reference-code").textContent())?.trim();
-  expect(donorNumber).toMatch(/^BD-\d{4}-\d{4}$/);
+  expect(donorNumber).toMatch(/^CGMI-BD-\d{4}-\d{4}$/);
   // Only the first name is shown on a page anyone with the link can open.
   await expect(page.getByText(name)).toHaveCount(0);
 

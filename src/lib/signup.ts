@@ -6,7 +6,7 @@ import { messagesFor } from "./i18n/server";
 import { templates } from "./mail/templates";
 import { alertTeam, logPhoneMessage, sendEmail } from "./messaging";
 import { generateReference } from "./reference";
-import { TIME_ZONE } from "./site";
+import { DONOR_NUMBER_PREFIX, FIRST_SITE_DONOR_SEQUENCE, TIME_ZONE } from "./site";
 import type { GetInvolvedInput } from "./validation";
 
 type SignupOutreach = { id: string; slug: string; title: string; startsAt: Date; venueName: string } | null;
@@ -16,8 +16,10 @@ type SignupOutreach = { id: string; slug: string; title: string; startsAt: Date;
  * submission updates the same record and adds to what they already chose.
  * `walkIn` marks people added at the desk on the day. `silent` records the
  * sign-up without emailing anyone, for answers imported from elsewhere.
+ * `donorNumber` is a registration ID the person was already given elsewhere
+ * (the church's earlier form): it is kept, and replaces one the site gave.
  */
-export async function recordSignup(input: GetInvolvedInput, outreach: SignupOutreach, options: { walkIn?: boolean; locale?: Locale; silent?: boolean; teamAlert?: boolean } = {}) {
+export async function recordSignup(input: GetInvolvedInput, outreach: SignupOutreach, options: { walkIn?: boolean; locale?: Locale; silent?: boolean; teamAlert?: boolean; donorNumber?: string } = {}) {
   const wants = (intent: GetInvolvedInput["intents"][number]) => input.intents.includes(intent);
   const now = new Date();
 
@@ -49,7 +51,7 @@ export async function recordSignup(input: GetInvolvedInput, outreach: SignupOutr
         firstTimeDonor: wants("blood") ? input.firstTimeDonor : (current?.firstTimeDonor ?? null),
       };
       // A donor keeps the registration number they were first given.
-      donorNumber = current?.donorNumber ?? (participation.isDonor ? await nextDonorNumber(tx, outreach.startsAt) : null);
+      donorNumber = !participation.isDonor ? null : (options.donorNumber ?? current?.donorNumber ?? (await nextDonorNumber(tx, outreach.startsAt)));
       if (current) await tx.participation.update({ where: { id: current.id }, data: { ...participation, donorNumber } });
       else await tx.participation.create({ data: { ...participation, donorNumber, personId: person.id, outreachId: outreach.id, isWalkIn: options.walkIn ?? false } });
     }
@@ -115,7 +117,7 @@ export async function recordSignup(input: GetInvolvedInput, outreach: SignupOutr
         personId: person.id,
         recipient: person.phone,
         template: "signupConfirmation",
-        body: `Thank you, ${person.fullName.split(" ")[0]}. You are signed up with Healing & Hope Bridge${when}. Your reference is ${person.reference}.${person.donorNumber ? ` Your blood donor registration number is ${person.donorNumber}: the hospital team will ask for it on the day.` : ""}`,
+        body: `Thank you, ${person.fullName.split(" ")[0]}. You are signed up with Healing & Hope Bridge${when}. Your reference is ${person.reference}.${person.donorNumber ? ` Your donor registration ID is ${person.donorNumber}: present it at the verification desk on the day.` : ""}`,
       });
     }
 
@@ -127,11 +129,13 @@ export async function recordSignup(input: GetInvolvedInput, outreach: SignupOutr
   return person;
 }
 
-/** The next free number for the outreach's year: BD-2026-0001, BD-2026-0002, and so on. */
+/** The next free ID for the outreach's year: CGMI-BD-2026-1001, CGMI-BD-2026-1002, and so on. */
 async function nextDonorNumber(tx: Prisma.TransactionClient, outreachDate: Date): Promise<string> {
-  const prefix = `BD-${new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, year: "numeric" }).format(outreachDate)}-`;
-  const last = await tx.participation.findFirst({ where: { donorNumber: { startsWith: prefix } }, orderBy: { donorNumber: "desc" }, select: { donorNumber: true } });
-  const next = last?.donorNumber ? Number(last.donorNumber.slice(prefix.length)) + 1 : 1;
+  const prefix = `${DONOR_NUMBER_PREFIX}-${new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, year: "numeric" }).format(outreachDate)}-`;
+  const first = `${prefix}${FIRST_SITE_DONOR_SEQUENCE}`;
+  // IDs below the first one came from the earlier form and are left alone.
+  const last = await tx.participation.findFirst({ where: { donorNumber: { startsWith: prefix, gte: first } }, orderBy: { donorNumber: "desc" }, select: { donorNumber: true } });
+  const next = last?.donorNumber ? Number(last.donorNumber.slice(prefix.length)) + 1 : FIRST_SITE_DONOR_SEQUENCE;
   return `${prefix}${String(next).padStart(4, "0")}`;
 }
 
