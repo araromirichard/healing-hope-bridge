@@ -124,6 +124,7 @@ The blood donation itself is carried out by a partner hospital. The site's part 
 - **Donor list for the hospital.** Admin → People → **Donor list for hospital** downloads the donors for the chosen outreach (number, name, phone, age, sex, stated blood group and genotype). Coordinators and Owners only; each download is logged.
 - **What is not recorded.** The site records only whether a donor came (Pledged, Attended, No-show). Whether someone donated or was deferred is the hospital's record.
 - **Bringing in the Google Form's answers.** Admin → People → **Import answers** takes the form's "Download responses (.csv)" file. People are matched by phone number, so importing again adds nobody twice; rows without a valid phone number or the consent tick are skipped and listed. Nobody is emailed unless the box is ticked.
+- **Automatic import from the Google Sheet.** A script in the form's sheet sends new answers to `POST /api/google-form` every 5 minutes, with the shared secret `GOOGLE_FORM_SYNC_SECRET`. They go to the outreach chosen on the Import answers page and are handled like a downloaded file; skipped rows are listed there. Setup: [`docs/google-form-sync.md`](docs/google-form-sync.md).
 
 ## Privacy policy
 

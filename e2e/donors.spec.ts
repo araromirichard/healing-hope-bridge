@@ -1,4 +1,4 @@
-import { storageState } from "./env";
+import { serverEnv, storageState } from "./env";
 import { VISITOR, expect, freshAddress, test } from "./fixtures";
 
 // What the Google Form used to collect, now on the site: age, sex and genotype
@@ -174,5 +174,50 @@ test.describe("importing the Google Form's answers", () => {
     await theirs.goto("/admin/people/import");
     await expect(theirs.getByRole("heading", { name: "Import answers" })).toHaveCount(0);
     await desk.close();
+  });
+});
+
+test.describe("automatic import from the Google Sheet", () => {
+  test.describe.configure({ mode: "serial" });
+  test.use({ storageState: storageState("coordinator") });
+
+  const name = `Synced Donor${stamp}`;
+  const csv = [
+    "Timestamp,Full Name,Phone Number,Email Address,Age,Sex,Blood Group,Genotype,Consent",
+    `12/01/2026 09:00:00,${name},818${stamp},,35,Male,B+,AA,I consent.`,
+    `12/01/2026 09:05:00,Synced Bad${stamp},12345,,35,Male,B+,AA,I consent.`,
+  ].join("\r\n");
+  const send = (request: import("@playwright/test").APIRequestContext, secret = serverEnv.GOOGLE_FORM_SYNC_SECRET) =>
+    request.post("/api/google-form", { data: csv, headers: { Authorization: `Bearer ${secret}`, "Content-Type": "text/csv", "X-First-Row": "40" } });
+
+  test("refuses a wrong secret, and holds answers until an outreach is chosen", async ({ page }) => {
+    expect((await send(page.request, "not-the-secret")).status()).toBe(401);
+
+    await page.goto("/admin/people/import");
+    await page.getByLabel("New answers go to").selectOption("");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Saved.")).toBeVisible();
+    expect((await send(page.request)).status()).toBe(409);
+  });
+
+  test("imports the rows sent into the chosen outreach, with the sheet's row numbers", async ({ page }) => {
+    await page.goto("/admin/people/import");
+    await page.getByLabel("New answers go to").selectOption({ index: 1 });
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Saved.")).toBeVisible();
+
+    const response = await send(page.request);
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toMatchObject({ added: 1, updated: 0, skipped: 1 });
+
+    await page.reload();
+    const automatic = page.locator("#automatic");
+    await expect(automatic).toContainText("sheet rows 40–41");
+    await expect(automatic.locator("tr", { hasText: `Synced Bad${stamp}` })).toContainText("41");
+
+    // Sent again, nobody is added twice.
+    expect(await (await send(page.request)).json()).toMatchObject({ added: 0, updated: 1 });
+    await page.goto(`/admin/people?outreach=all&q=${encodeURIComponent(name)}`);
+    await expect(page.locator("tr", { hasText: name })).toContainText("B+");
   });
 });

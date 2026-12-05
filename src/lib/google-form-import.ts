@@ -63,8 +63,11 @@ export type ParsedImport = { rows: ImportRow[] } | { error: string };
 
 export const MAX_IMPORT_ROWS = 2000;
 
-/** Each answer as a sign-up to give blood, or the reason it cannot be used. Row numbers match the spreadsheet. */
-export function readGoogleFormCsv(text: string): ParsedImport {
+/**
+ * Each answer as a sign-up to give blood, or the reason it cannot be used. Row numbers match the spreadsheet:
+ * `firstRow` is the sheet row of the first answer, for a part of the sheet sent under its heading.
+ */
+export function readGoogleFormCsv(text: string, firstRow = 2): ParsedImport {
   const [header, ...lines] = parseCsv(text);
   if (!header) return { error: "That file is empty." };
 
@@ -76,7 +79,7 @@ export function readGoogleFormCsv(text: string): ParsedImport {
 
   const rows = lines.map((line, index): ImportRow => {
     const get = (key: Column) => (at[key] === -1 ? "" : (line[at[key]] ?? "").trim());
-    const row = index + 2; // the heading is row 1
+    const row = index + firstRow;
     const name = get("fullName");
 
     if (at.consent !== -1 && get("consent") === "") return { row, name, reason: "Did not tick the consent box." };

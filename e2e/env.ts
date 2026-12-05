@@ -23,6 +23,7 @@ export const serverEnv = {
   DATABASE_URL_UNPOOLED: TEST_DATABASE_URL,
   NEXT_PUBLIC_SITE_URL: BASE_URL,
   SESSION_SECRET: "e2e-only-session-secret-e2e-only-session-secret",
+  GOOGLE_FORM_SYNC_SECRET: "e2e-only-google-form-sync-secret",
   SEED_ADMIN_NAME: USERS.owner.name,
   SEED_ADMIN_EMAIL: USERS.owner.email,
   SEED_ADMIN_PASSWORD: USERS.owner.password,
