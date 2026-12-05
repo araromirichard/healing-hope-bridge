@@ -52,6 +52,11 @@ describe("readGoogleFormCsv", () => {
     expect(rows[2]).toMatchObject({ row: 4, reason: "Did not tick the consent box." });
   });
 
+  it("numbers rows from the sheet row a part of the sheet starts at", () => {
+    const result = readGoogleFormCsv([HEADER, `x,Ada Obi,08031234567,,,Male,,,${CONSENT}`, `x,Bad Phone,12345,,,Male,,,${CONSENT}`].join("\r\n"), 40);
+    expect("rows" in result && result.rows.map((r) => r.row)).toEqual([40, 41]);
+  });
+
   it("finds columns by heading, whatever their order", () => {
     const result = readGoogleFormCsv(`Phone Number,Consent,Full Name\r\n08031234567,${CONSENT},Ada Obi`);
     expect("rows" in result && "input" in result.rows[0] && result.rows[0].input.fullName).toBe("Ada Obi");
