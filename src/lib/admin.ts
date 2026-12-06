@@ -1,4 +1,4 @@
-import type { DonorStatus, GiftCategory, Prisma } from "@prisma/client";
+import type { DonationStatus, DonorStatus, GiftCategory, Prisma, ScreeningStatus } from "@prisma/client";
 import { db } from "./db";
 import { normalisePhone } from "./phone";
 
@@ -7,6 +7,11 @@ export const DONOR_STATUS_LABELS: Record<DonorStatus, string> = {
   ATTENDED: "Attended",
   NO_SHOW: "No-show",
 };
+
+/** Words used in the hospital's list, the same as the church's Donor Registrations sheet. */
+export const ATTENDANCE_LABELS: Record<DonorStatus, string> = { PLEDGED: "Not arrived", ATTENDED: "Arrived", NO_SHOW: "No-show" };
+export const SCREENING_LABELS: Record<ScreeningStatus, string> = { NOT_SCREENED: "Not screened", PASSED: "Passed", DEFERRED: "Deferred" };
+export const DONATION_LABELS: Record<DonationStatus, string> = { NOT_STARTED: "Not started", DONATED: "Donated", NOT_COMPLETED: "Not completed" };
 
 export const GIFT_LABELS: Record<GiftCategory, string> = { FOOD: "Food", CLOTHES: "Clothes", CASH: "Cash" };
 

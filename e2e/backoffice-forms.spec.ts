@@ -258,6 +258,36 @@ test.describe("check-in desk", () => {
     await expect(row.getByRole("button", { name: "No-show", exact: true })).toBeVisible();
   });
 
+  test("an arrived donor's screening, donation and package are recorded", async ({ page }) => {
+    const name = `Day Donor${stamp()}`;
+    await addWalkIn(page, null, { name, phone: phone() });
+    await page.goto(`/admin/check-in?q=${encodeURIComponent(name)}`);
+    const row = page.locator(".checkin__person", { hasText: name });
+    await expect(row).toContainText("Screening: Not screened · Donation: Not started · Package: Not collected");
+
+    // Deferred at screening, so not donated.
+    await row.getByRole("button", { name: "Deferred", exact: true }).click();
+    await expect(row).toContainText("Screening: Deferred · Donation: Not started");
+
+    // Recording a donation means they passed screening after all.
+    await row.getByRole("button", { name: "Donated", exact: true }).click();
+    await expect(row).toContainText("Screening: Passed · Donation: Donated");
+    await row.getByRole("button", { name: "Package collected", exact: true }).click();
+    await expect(row).toContainText("Package: Collected");
+    await expect(row.getByRole("button", { name: "Package collected ✓" })).toBeVisible();
+
+    // Deferring afterwards takes the donation away.
+    await row.getByRole("button", { name: "Deferred", exact: true }).click();
+    await expect(row).toContainText("Screening: Deferred · Donation: Not started");
+
+    // Marking a no-show clears the day; the buttons are only for donors who arrived.
+    await row.getByRole("button", { name: "No-show", exact: true }).click();
+    await expect(row).not.toContainText("Screening:");
+    await expect(row.getByRole("button", { name: "Donated", exact: true })).toHaveCount(0);
+    await row.getByRole("button", { name: "Check in", exact: true }).click();
+    await expect(row).toContainText("Screening: Not screened · Donation: Not started · Package: Not collected");
+  });
+
   test("a volunteer is marked as having served", async ({ page }) => {
     const name = `Served Helper${stamp()}`;
     await addWalkIn(page, null, { name, phone: phone(), donor: false, volunteer: true });

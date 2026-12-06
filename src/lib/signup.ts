@@ -18,8 +18,13 @@ type SignupOutreach = { id: string; slug: string; title: string; startsAt: Date;
  * sign-up without emailing anyone, for answers imported from elsewhere.
  * `donorNumber` is a registration ID the person was already given elsewhere
  * (the church's earlier form): it is kept, and replaces one the site gave.
+ * `registeredAt` and `sheetEmailStatus` come from the church's Google Sheet, for the hospital's list.
  */
-export async function recordSignup(input: GetInvolvedInput, outreach: SignupOutreach, options: { walkIn?: boolean; locale?: Locale; silent?: boolean; teamAlert?: boolean; donorNumber?: string } = {}) {
+export async function recordSignup(
+  input: GetInvolvedInput,
+  outreach: SignupOutreach,
+  options: { walkIn?: boolean; locale?: Locale; silent?: boolean; teamAlert?: boolean; donorNumber?: string; registeredAt?: Date; sheetEmailStatus?: string } = {},
+) {
   const wants = (intent: GetInvolvedInput["intents"][number]) => input.intents.includes(intent);
   const now = new Date();
 
@@ -49,6 +54,8 @@ export async function recordSignup(input: GetInvolvedInput, outreach: SignupOutr
         isDonor: wants("blood") || current?.isDonor || false,
         isVolunteer: wants("volunteer") || current?.isVolunteer || false,
         firstTimeDonor: wants("blood") ? input.firstTimeDonor : (current?.firstTimeDonor ?? null),
+        ...(options.registeredAt ? { registeredAt: options.registeredAt } : {}),
+        ...(options.sheetEmailStatus ? { sheetEmailStatus: options.sheetEmailStatus } : {}),
       };
       // A donor keeps the registration number they were first given.
       donorNumber = !participation.isDonor ? null : (options.donorNumber ?? current?.donorNumber ?? (await nextDonorNumber(tx, outreach.startsAt)));

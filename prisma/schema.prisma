@@ -25,6 +25,19 @@ enum DonorStatus {
   NO_SHOW
 }
 
+/// Recorded on the day, for the hospital's list. Only for donors who arrived.
+enum ScreeningStatus {
+  NOT_SCREENED
+  PASSED
+  DEFERRED
+}
+
+enum DonationStatus {
+  NOT_STARTED
+  DONATED
+  NOT_COMPLETED
+}
+
 enum GiftCategory {
   FOOD
   CLOTHES
@@ -161,23 +174,31 @@ model Person {
 
 /// A person's part in one outreach.
 model Participation {
-  id             String         @id @default(cuid())
-  personId       String
-  outreachId     String
-  isDonor        Boolean        @default(false)
+  id                 String          @id @default(cuid())
+  personId           String
+  outreachId         String
+  isDonor            Boolean         @default(false)
   /// Blood donor registration number, e.g. BD-2026-0001. Given to the donor and shared with the hospital.
-  donorNumber    String?        @unique
-  isVolunteer    Boolean        @default(false)
-  firstTimeDonor Boolean?
-  donorStatus    DonorStatus    @default(PLEDGED)
-  checkedInAt    DateTime?
-  isWalkIn       Boolean        @default(false)
-  assignedTeamId String?
-  served         Boolean        @default(false)
-  createdAt      DateTime       @default(now())
-  person         Person         @relation(fields: [personId], references: [id], onDelete: Cascade)
-  outreach       Outreach       @relation(fields: [outreachId], references: [id], onDelete: Cascade)
-  assignedTeam   VolunteerTeam? @relation(fields: [assignedTeamId], references: [id], onDelete: SetNull)
+  donorNumber        String?         @unique
+  isVolunteer        Boolean         @default(false)
+  firstTimeDonor     Boolean?
+  donorStatus        DonorStatus     @default(PLEDGED)
+  screeningStatus    ScreeningStatus @default(NOT_SCREENED)
+  donationStatus     DonationStatus  @default(NOT_STARTED)
+  /// When the donor collected their package; null while not collected.
+  packageCollectedAt DateTime?
+  /// For donors brought in from the Google Sheet: when they registered there, and
+  /// whether the sheet emailed them their ID. The site's own sign-ups use createdAt and the message log.
+  registeredAt       DateTime?
+  sheetEmailStatus   String?
+  checkedInAt        DateTime?
+  isWalkIn           Boolean         @default(false)
+  assignedTeamId     String?
+  served             Boolean         @default(false)
+  createdAt          DateTime        @default(now())
+  person             Person          @relation(fields: [personId], references: [id], onDelete: Cascade)
+  outreach           Outreach        @relation(fields: [outreachId], references: [id], onDelete: Cascade)
+  assignedTeam       VolunteerTeam?  @relation(fields: [assignedTeamId], references: [id], onDelete: SetNull)
 
   @@unique([personId, outreachId])
   @@index([outreachId])

@@ -51,14 +51,30 @@ const COLUMNS = {
   bloodGroup: "blood group",
   genotype: "genotype",
   consent: "consent",
+  timestamp: "timestamp",
+  registrationDate: "registration date",
+  emailStatus: "email status",
 } as const;
 type Column = keyof typeof COLUMNS;
 
 const SEX_VALUES: Record<string, string> = { male: "MALE", female: "FEMALE", "prefer not to say": "UNDISCLOSED" };
 const unknown = (value: string) => (/^don.?t know$/i.test(value) ? "" : value);
 
-/** `donorNumber` is the registration ID the form already emailed to the person, when the file has it. */
-export type ImportRow = { row: number; name: string } & ({ input: GetInvolvedInput; donorNumber?: string } | { reason: string });
+/**
+ * `donorNumber` is the registration ID the form already emailed to the person, when the file has it.
+ * `registeredAt` and `emailStatus` come from the Donor Registrations tab, for the hospital's list.
+ */
+export type ImportRow = { row: number; name: string } & ({ input: GetInvolvedInput; donorNumber?: string; registeredAt?: Date; emailStatus?: string } | { reason: string });
+
+/** Reads a Google Sheets date such as "11/1/2026 14:43:04" (month first), as Lagos time (UTC+1, no daylight saving). */
+export function readSheetDate(value: string): Date | undefined {
+  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(value.trim());
+  if (!match) return undefined;
+  const [month, day, year, hour, minute, second] = match.slice(1).map((part) => Number(part ?? 0));
+  const calendar = new Date(Date.UTC(year, month - 1, day));
+  if (calendar.getUTCMonth() !== month - 1 || calendar.getUTCDate() !== day || hour > 23 || minute > 59 || second > 59) return undefined;
+  return new Date(Date.UTC(year, month - 1, day, hour - 1, minute, second));
+}
 export type ParsedImport = { rows: ImportRow[] } | { error: string };
 
 export const MAX_IMPORT_ROWS = 2000;
@@ -107,8 +123,17 @@ export function readGoogleFormCsv(text: string, firstRow = 2): ParsedImport {
     if (!parsed.success) return { row, name, reason: Object.values(fieldErrors(parsed.error)).join(" ") };
     // The ID sits in a column the form's owner added, so look for it by its shape, not its heading.
     const donorNumber = line.map((cell) => cell.trim().toUpperCase()).find((cell) => DONOR_NUMBER_PATTERN.test(cell));
-    return { row, name, input: parsed.data, ...(donorNumber ? { donorNumber } : {}) };
+    const registeredAt = readSheetDate(get("registrationDate") || get("timestamp"));
+    const emailStatus = get("emailStatus").slice(0, 40);
+    return { row, name, input: parsed.data, ...(donorNumber ? { donorNumber } : {}), ...(registeredAt ? { registeredAt } : {}), ...(emailStatus ? { emailStatus } : {}) };
   });
 
   return { rows };
+}
+
+/** The reverse of readSheetDate: "11/1/2026 14:43:04" in Lagos time, as the church's sheet shows dates. */
+export function formatSheetDate(date: Date): string {
+  const lagos = new Date(date.getTime() + 60 * 60 * 1000);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${lagos.getUTCMonth() + 1}/${lagos.getUTCDate()}/${lagos.getUTCFullYear()} ${pad(lagos.getUTCHours())}:${pad(lagos.getUTCMinutes())}:${pad(lagos.getUTCSeconds())}`;
 }

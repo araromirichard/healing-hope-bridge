@@ -126,6 +126,38 @@ export const templates = {
     };
   },
 
+  /**
+   * To a donor who registered on the website and on the church's Google Form, and so was
+   * emailed two IDs. The form's is the one kept; this says so, once.
+   */
+  donorIdChanged(data: { fullName: string; donorNumber: string; previous: string }, locale: Locale): EmailContent {
+    const image = { url: link(`/donor-qr/${data.donorNumber}`), alt: data.donorNumber };
+    if (locale === "fr") {
+      return {
+        subject: `Votre identifiant de donneur - ${data.donorNumber}`,
+        heading: SITE_NAME,
+        paragraphs: [
+          `Bonjour ${data.fullName.trim()},`,
+          `Vous vous êtes inscrit au don de sang sur notre site et sur notre formulaire Google, et avez donc reçu deux identifiants. Merci d’utiliser celui ci-dessous le jour de la collecte. L’identifiant ${data.previous} n’est plus valable.`,
+        ],
+        highlight: { label: "Votre identifiant de donneur", value: data.donorNumber, image, caption: "Gardez cet identifiant et ce code QR à portée de main le jour de la collecte." },
+        signOff: { name: CHURCH, motto: "Ensemble, nous pouvons sauver des vies." },
+        footnote: "Vous recevez cet e-mail parce que vous vous êtes inscrit au don de sang. Pour faire corriger ou supprimer vos informations, répondez à ce message.",
+      };
+    }
+    return {
+      subject: `Your donor registration ID - ${data.donorNumber}`,
+      heading: SITE_NAME,
+      paragraphs: [
+        `Dear ${data.fullName.trim()},`,
+        `You registered to give blood both on our website and on our Google Form, so you were sent two IDs. Please use the one below on the event day. The ID ${data.previous} is no longer in use.`,
+      ],
+      highlight: { label: "Your donor registration ID", value: data.donorNumber, image, caption: "Keep this ID and QR code available on the event day." },
+      signOff: { name: CHURCH, motto: "Together, we can save lives." },
+      footnote: "You are receiving this because you registered to give blood. To have your details corrected or removed, reply to this email.",
+    };
+  },
+
   /** The day-before reminder, sent from the dashboard. */
   reminder(data: { fullName: string; reference: string; outreach: OutreachInfo; donorNumber?: string | null }, locale: Locale): EmailContent {
     const o = data.outreach;

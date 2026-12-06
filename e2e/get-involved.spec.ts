@@ -43,9 +43,8 @@ test("a blood pledge reaches the check-in desk", async ({ page, browser }) => {
   await expect(row.getByRole("button", { name: /Checked in/ })).toBeVisible();
   await expect(row).toContainText(`Donor no. ${donorNumber}`);
   await expect(row).toContainText("Donor · Attended");
-  // The desk records only whether a donor came; the donation itself is the hospital's record.
-  await expect(row.getByRole("button", { name: "Donated" })).toHaveCount(0);
-  await expect(row.getByRole("button", { name: "Deferred" })).toHaveCount(0);
+  // Once they have arrived, the desk can record how their day went.
+  await expect(row).toContainText("Screening: Not screened · Donation: Not started · Package: Not collected");
 
   // The desk can also find them by their donor number.
   await admin.goto(`/admin/check-in?q=${donorNumber}`);

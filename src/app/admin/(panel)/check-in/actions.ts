@@ -1,8 +1,8 @@
 "use server";
 
-import type { DonorStatus } from "@prisma/client";
+import type { DonationStatus, DonorStatus, ScreeningStatus } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { DONOR_STATUS_LABELS } from "@/lib/admin";
+import { DONATION_LABELS, DONOR_STATUS_LABELS, SCREENING_LABELS } from "@/lib/admin";
 import { audit } from "@/lib/audit";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -26,13 +26,18 @@ export async function checkIn(form: FormData) {
       // Arriving makes a donor "attended", even one marked as a no-show by
       // mistake; undoing puts an attended donor back to "pledged".
       donorStatus: !participation.isDonor ? participation.donorStatus : undo ? (participation.donorStatus === "ATTENDED" ? "PLEDGED" : participation.donorStatus) : "ATTENDED",
+      // Someone who has not arrived cannot have been screened or have donated.
+      ...(undo ? NOT_STARTED : {}),
     },
   });
   await audit(admin.id, undo ? "check-in-undo" : "check-in", "Participation", id);
   revalidatePath("/admin/check-in");
 }
 
-/** Records whether a donor came. What happens at the donation itself is the hospital's record. */
+/** What a donor's day goes back to when they turn out not to have arrived. */
+const NOT_STARTED = { screeningStatus: "NOT_SCREENED", donationStatus: "NOT_STARTED", packageCollectedAt: null } as const;
+
+/** Records whether a donor came. */
 export async function setDonorStatus(form: FormData) {
   const admin = await requireAdmin("DESK");
   const id = String(form.get("participationId") ?? "");
@@ -44,8 +49,36 @@ export async function setDonorStatus(form: FormData) {
   // Arrived and no-show cannot both be true: a no-show has no arrival time,
   // and taking a no-show back leaves the donor expected, not arrived.
   const checkedInAt = status === "ATTENDED" ? (participation.checkedInAt ?? new Date()) : null;
-  await db.participation.update({ where: { id }, data: { donorStatus: status as DonorStatus, checkedInAt } });
+  await db.participation.update({ where: { id }, data: { donorStatus: status as DonorStatus, checkedInAt, ...(status === "ATTENDED" ? {} : NOT_STARTED) } });
   await audit(admin.id, "donor-status", "Participation", id, status);
+  revalidatePath("/admin/check-in");
+}
+
+/**
+ * Records how far an arrived donor got, for the hospital's list: screening, donation and package collection.
+ * A deferred donor did not donate; recording a donation means they passed screening.
+ */
+export async function setDonorDay(form: FormData) {
+  const admin = await requireAdmin("DESK");
+  const id = String(form.get("participationId") ?? "");
+  const step = String(form.get("step") ?? "");
+  const value = String(form.get("value") ?? "");
+  const participation = await db.participation.findUnique({ where: { id } });
+  if (!participation?.isDonor || participation.donorStatus !== "ATTENDED") return;
+
+  let data;
+  if (step === "screening" && value in SCREENING_LABELS) {
+    const screeningStatus = value as ScreeningStatus;
+    data = { screeningStatus, ...(screeningStatus === "PASSED" ? {} : { donationStatus: "NOT_STARTED" as const }) };
+  } else if (step === "donation" && value in DONATION_LABELS) {
+    const donationStatus = value as DonationStatus;
+    data = { donationStatus, ...(donationStatus === "NOT_STARTED" ? {} : { screeningStatus: "PASSED" as const }) };
+  } else if (step === "package") {
+    data = { packageCollectedAt: value === "1" ? (participation.packageCollectedAt ?? new Date()) : null };
+  } else return;
+
+  await db.participation.update({ where: { id }, data });
+  await audit(admin.id, "donor-day", "Participation", id, `${step}: ${value}`);
   revalidatePath("/admin/check-in");
 }
 

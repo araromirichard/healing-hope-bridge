@@ -76,10 +76,11 @@ test.describe("a blood donor's details and registration number", () => {
     const link = page.getByRole("link", { name: "Donor list for hospital" });
     const response = await page.request.get((await link.getAttribute("href"))!);
     expect(response.headers()["content-disposition"]).toContain("hhb-donor-list-");
-    const csv = await response.text();
-    expect(csv.split("\r\n")[0]).toContain("Donor registration number,Name,Phone,Age,Sex,Blood group (as stated),Genotype (as stated),First-time donor");
-    expect(csv).toContain(`${donorNumber},${name},`);
-    expect(csv).toMatch(new RegExp(`${donorNumber},${name},[^\\r\\n]*,34,Male,B\\+,AS,`));
+    const csv = (await response.text()).replace(/^\uFEFF/, "");
+    expect(csv.split("\r\n")[0]).toBe(
+      "Registration Date,Donor ID,Full Name,Phone Number,Email Address,Age,Sex,Blood Group,Genotype,Email Status,Attendance,Screening Status,Donation Status,Package Collection,Collection Date",
+    );
+    expect(csv).toMatch(new RegExp(`,${donorNumber},${name},[^,]*,${email},34,Male,B\\+,AS,[^,]*,Not arrived,Not screened,Not started,Not collected,`));
   });
 
   test("signing up again keeps the same registration number", async ({ browser }) => {
@@ -182,10 +183,12 @@ test.describe("automatic import from the Google Sheet", () => {
   test.use({ storageState: storageState("coordinator") });
 
   const name = `Synced Donor${stamp}`;
+  const id = `CGMI-BD-2026-${String((Number(stamp) % 900) + 100).padStart(4, "0")}`;
+  // The Donor Registrations tab, as the sheet's script sends it.
   const csv = [
-    "Timestamp,Full Name,Phone Number,Email Address,Age,Sex,Blood Group,Genotype,Consent",
-    `12/01/2026 09:00:00,${name},818${stamp},,35,Male,B+,AA,I consent.`,
-    `12/01/2026 09:05:00,Synced Bad${stamp},12345,,35,Male,B+,AA,I consent.`,
+    "Registration Date,Donor ID,Full Name,Phone Number,Email Address,Age,Sex,Blood Group,Genotype,Email Status,Attendance,Screening Status,Donation Status,Package Collection,Collection Date",
+    `12/1/2026 09:00:00,${id},${name},818${stamp},,35,Male,B+,AA,Sent,Not arrived,Not screened,Not started,Not collected,`,
+    `12/1/2026 09:05:00,,Synced Bad${stamp},12345,,35,Male,B+,AA,Sent,Not arrived,Not screened,Not started,Not collected,`,
   ].join("\r\n");
   const send = (request: import("@playwright/test").APIRequestContext, secret = serverEnv.GOOGLE_FORM_SYNC_SECRET) =>
     request.post("/api/google-form", { data: csv, headers: { Authorization: `Bearer ${secret}`, "Content-Type": "text/csv", "X-First-Row": "40" } });
@@ -203,6 +206,7 @@ test.describe("automatic import from the Google Sheet", () => {
   test("imports the rows sent into the chosen outreach, with the sheet's row numbers", async ({ page }) => {
     await page.goto("/admin/people/import");
     await page.getByLabel("New answers go to").selectOption({ index: 1 });
+    const outreachId = await page.getByLabel("New answers go to").inputValue();
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText("Saved.")).toBeVisible();
 
@@ -219,5 +223,72 @@ test.describe("automatic import from the Google Sheet", () => {
     expect(await (await send(page.request)).json()).toMatchObject({ added: 0, updated: 1 });
     await page.goto(`/admin/people?outreach=all&q=${encodeURIComponent(name)}`);
     await expect(page.locator("tr", { hasText: name })).toContainText("B+");
+
+    // The hospital's list keeps the sheet's ID, registration date and email status.
+    const list = await (await page.request.get(`/admin/people/donor-list?outreach=${outreachId}`)).text();
+    expect(list).toContain(`12/1/2026 09:00:00,${id},${name},`);
+    expect(list).toMatch(new RegExp(`,${id},${name},[^\\r\\n]*,Sent,Not arrived,`));
+  });
+
+  const HEAD = "Registration Date,Donor ID,Full Name,Phone Number,Email Address,Age,Sex,Blood Group,Genotype,Email Status,Attendance,Screening Status,Donation Status,Package Collection,Collection Date";
+  const sendRows = (request: import("@playwright/test").APIRequestContext, rows: string[], firstRow = 60) =>
+    request.post("/api/google-form", { data: [HEAD, ...rows].join("\r\n"), headers: { Authorization: `Bearer ${serverEnv.GOOGLE_FORM_SYNC_SECRET}`, "Content-Type": "text/csv", "X-First-Row": String(firstRow) } });
+  const sheetId = (offset: number) => `CGMI-BD-2026-${String(((Number(stamp) + offset) % 900) + 100).padStart(4, "0")}`;
+
+  test("a phone number corrected in the sheet updates the same donor, found by their ID", async ({ page }) => {
+    const who = `Moved Phone${stamp}`;
+    const id = sheetId(1);
+    const row = (phone: string) => `12/2/2026 10:00:00,${id},${who},${phone},,30,Female,A+,AA,Sent,Not arrived,Not screened,Not started,Not collected,`;
+    expect(await (await sendRows(page.request, [row(`0819${stamp}`)])).json()).toMatchObject({ added: 1, skipped: 0 });
+    expect(await (await sendRows(page.request, [row(`0709${stamp}`)])).json()).toMatchObject({ added: 0, updated: 1, skipped: 0 });
+
+    await page.goto(`/admin/people?outreach=all&q=${encodeURIComponent(who)}`);
+    await expect(page.locator("tbody tr", { hasText: who })).toHaveCount(1);
+    await expect(page.locator("tr", { hasText: who })).toContainText(`0709`);
+  });
+
+  test("someone who also signed up on the website is told which ID to use", async ({ page, browser }) => {
+    const who = `Twice Registered${stamp}`;
+    const phone = `0705${stamp}`;
+    const email = `twice-reg-${stamp}@e2e.test`;
+    const visitor = await browser.newContext({ storageState: VISITOR, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
+    const theirs = await visitor.newPage();
+    await theirs.goto("/get-involved?intent=blood");
+    await theirs.getByLabel("Full name").fill(who);
+    await theirs.getByLabel("Phone number").fill(phone);
+    await theirs.getByLabel("Email").fill(email);
+    await theirs.getByLabel("Sex").selectOption({ label: "Female" });
+    await theirs.getByLabel(/I agree that Healing/).check();
+    await theirs.getByRole("button", { name: "Count me in" }).click();
+    await expect(theirs).toHaveURL(/\/thanks\/HHB-/);
+    const siteId = (await theirs.locator(".thanks__reference--donor .thanks__reference-code").textContent())!.trim();
+    await visitor.close();
+
+    // The sheet's rows go to the outreach they signed up for.
+    await page.goto(`/admin/check-in?q=${encodeURIComponent(who)}`);
+    await expect(page.locator(".checkin__person", { hasText: who })).toHaveCount(1);
+    const outreachId = await page.locator("#outreach").inputValue();
+    await page.goto("/admin/people/import");
+    await page.getByLabel("New answers go to").selectOption(outreachId);
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Saved.")).toBeVisible();
+
+    const id = sheetId(2);
+    const row = `12/2/2026 11:00:00,${id},${who},${phone},${email},29,Female,O+,AA,Sent,Not arrived,Not screened,Not started,Not collected,`;
+    expect(await (await sendRows(page.request, [row])).json()).toMatchObject({ updated: 1 });
+    // Sent again, they are not told twice.
+    await sendRows(page.request, [row]);
+
+    const owner = await browser.newContext({ storageState: storageState("owner") });
+    const log = await owner.newPage();
+    await log.goto(`/admin/audit?q=${email}`);
+    const told = log.locator("#messages tbody tr", { hasText: "Please use the one below" });
+    await expect(told).toHaveCount(1);
+    await expect(told).toContainText(id);
+    await expect(told).toContainText(siteId);
+    await owner.close();
+
+    await page.goto(`/admin/check-in?q=${encodeURIComponent(who)}`);
+    await expect(page.locator(".checkin__person", { hasText: who })).toContainText(`Donor no. ${id}`);
   });
 });
