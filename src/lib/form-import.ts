@@ -1,4 +1,7 @@
 import { db } from "./db";
+import type { Locale } from "./i18n/fill";
+import { templates } from "./mail/templates";
+import { sendEmail } from "./messaging";
 import type { ImportRow } from "./google-form-import";
 import { recordSignup } from "./signup";
 
@@ -28,17 +31,32 @@ export async function importAnswers(rows: ImportRow[], outreach: ImportOutreach,
     }
     seen.add(row.input.phone);
     try {
-      const existing = await db.person.findUnique({ where: { phone: row.input.phone }, select: { id: true } });
+      let existing = await db.person.findUnique({ where: { phone: row.input.phone }, select: { id: true } });
       if (row.donorNumber) {
-        // An ID belongs to one person: refuse the row rather than give it to a second.
         const holder = await db.participation.findUnique({ where: { donorNumber: row.donorNumber }, select: { personId: true } });
         if (holder && holder.personId !== existing?.id) {
-          skipped.push({ row: row.row, name: row.name, reason: `Registration ID ${row.donorNumber} already belongs to someone else on record.` });
-          continue;
+          // An ID belongs to one person: refuse the row rather than give it to a second.
+          if (existing) {
+            skipped.push({ row: row.row, name: row.name, reason: `Registration ID ${row.donorNumber} already belongs to someone else on record.` });
+            continue;
+          }
+          // The person with this ID, under a phone number corrected in the sheet: the ID is what identifies them.
+          await db.person.update({ where: { id: holder.personId }, data: { phone: row.input.phone } });
+          existing = { id: holder.personId };
         }
       }
-      const signedUp = newOnly && existing ? await db.participation.findUnique({ where: { personId_outreachId: { personId: existing.id, outreachId: outreach.id } }, select: { id: true } }) : null;
-      await recordSignup(row.input, outreach, { silent: !notify || Boolean(signedUp), teamAlert: false, donorNumber: row.donorNumber });
+      const current = existing ? await db.participation.findUnique({ where: { personId_outreachId: { personId: existing.id, outreachId: outreach.id } }, select: { donorNumber: true } }) : null;
+      // The website's own ID, about to be replaced by the one the sheet gave.
+      const replaced = row.donorNumber && current?.donorNumber && current.donorNumber !== row.donorNumber ? current.donorNumber : null;
+
+      await recordSignup(row.input, outreach, {
+        silent: !notify || (newOnly && Boolean(current)),
+        teamAlert: false,
+        donorNumber: row.donorNumber,
+        registeredAt: row.registeredAt,
+        sheetEmailStatus: row.emailStatus,
+      });
+      if (replaced && row.donorNumber) await tellOfNewId(existing!.id, replaced, row.donorNumber);
       if (existing) updated++;
       else added++;
     } catch (error) {
@@ -47,6 +65,19 @@ export async function importAnswers(rows: ImportRow[], outreach: ImportOutreach,
     }
   }
   return { added, updated, skipped };
+}
+
+/**
+ * Someone who signed up on the website and on the Google Form was emailed two IDs.
+ * The form's is kept, so if the website's had been sent to them, they are told which to use.
+ */
+async function tellOfNewId(personId: string, previous: string, donorNumber: string) {
+  const person = await db.person.findUnique({ where: { id: personId }, select: { fullName: true, email: true, locale: true } });
+  if (!person?.email) return;
+  const told = await db.messageLog.findFirst({ where: { personId, template: "signupConfirmation", body: { contains: previous } }, select: { id: true } });
+  if (!told) return;
+  const locale: Locale = person.locale === "fr" ? "fr" : "en";
+  await sendEmail({ to: person.email, template: "donorIdChanged", content: templates.donorIdChanged({ fullName: person.fullName, donorNumber, previous }, locale), personId });
 }
 
 /** Where the automatic import from the Google Sheet puts answers, and how the last delivery went. Kept in SiteSetting. */

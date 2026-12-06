@@ -35,7 +35,7 @@ export default async function ImportPage() {
           <p className="admin-card__hint">Add an outreach first, so the answers have somewhere to go.</p>
         ) : (
           <>
-            <p className="admin-card__hint">The Google Sheet sends new answers here every few minutes. While no outreach is chosen, they wait in the sheet and are sent once one is.</p>
+            <p className="admin-card__hint">The Google Sheet sends new rows of its Donor Registrations tab here every few minutes, with the Donor ID each person was already emailed. While no outreach is chosen, they wait in the sheet and are sent once one is. Leave the email box unticked: the sheet already emails donors their ID.</p>
             <SyncForm outreaches={options} outreachId={sync.outreachId} notify={sync.notify} />
             {sync.last ? (
               <div className="import-sync" role="status">

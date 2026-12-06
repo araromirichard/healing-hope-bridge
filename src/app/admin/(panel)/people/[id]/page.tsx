@@ -1,7 +1,7 @@
 import { SEX_LABELS, type Sex } from "@/lib/validation";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { DONOR_STATUS_LABELS, GIFT_LABELS, personInclude } from "@/lib/admin";
+import { DONATION_LABELS, DONOR_STATUS_LABELS, GIFT_LABELS, SCREENING_LABELS, personInclude } from "@/lib/admin";
 import { audit } from "@/lib/audit";
 import { hasRole, requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -124,6 +124,11 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
                     {p.isDonor && <span className="admin-badge admin-badge--red">Donor · {DONOR_STATUS_LABELS[p.donorStatus]}</span>}
                     {p.isVolunteer && <span className="admin-badge admin-badge--navy">Volunteer{p.assignedTeam ? ` · ${p.assignedTeam.name}` : ""}</span>}
                     {p.isWalkIn && <span className="admin-badge">Walk-in</span>}
+                    {p.isDonor && p.donorStatus === "ATTENDED" && (
+                      <div className="admin-table__muted">
+                        Screening: {SCREENING_LABELS[p.screeningStatus]} · Donation: {DONATION_LABELS[p.donationStatus]} · Package: {p.packageCollectedAt ? `Collected ${formatDateTime(p.packageCollectedAt)}` : "Not collected"}
+                      </div>
+                    )}
                   </td>
                   <td>{p.checkedInAt ? formatDateTime(p.checkedInAt) : ""}</td>
                 </tr>

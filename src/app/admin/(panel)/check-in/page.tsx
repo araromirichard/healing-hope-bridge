@@ -1,15 +1,24 @@
 import { OutreachPicker } from "@/components/admin/OutreachPicker";
-import { DONOR_STATUS_LABELS, peopleWhere, pickOutreach } from "@/lib/admin";
+import { DONATION_LABELS, DONOR_STATUS_LABELS, SCREENING_LABELS, peopleWhere, pickOutreach } from "@/lib/admin";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatTime } from "@/lib/format";
 import { displayPhone } from "@/lib/phone";
 import { WalkInForm } from "./WalkInForm";
-import { checkIn, setDonorStatus, setServed } from "./actions";
+import { checkIn, setDonorDay, setDonorStatus, setServed } from "./actions";
 
 export const metadata = { title: "Check-in" };
 
 const OUTCOMES = ["NO_SHOW"] as const;
+
+/** The buttons for an arrived donor's day. Pressing one that is on turns it back off. */
+const DAY_STEPS = [
+  { step: "screening", value: "PASSED", off: "NOT_SCREENED", label: "Screening passed" },
+  { step: "screening", value: "DEFERRED", off: "NOT_SCREENED", label: "Deferred" },
+  { step: "donation", value: "DONATED", off: "NOT_STARTED", label: "Donated" },
+  { step: "donation", value: "NOT_COMPLETED", off: "NOT_STARTED", label: "Donation not completed" },
+  { step: "package", value: "1", off: "0", label: "Package collected" },
+] as const;
 
 export default async function CheckInPage({ searchParams }: { searchParams: Promise<{ outreach?: string; q?: string }> }) {
   await requireAdmin("DESK");
@@ -96,6 +105,11 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
                 {p.isDonor && ` · Blood group: ${p.person.bloodGroup ?? "not sure"}`}
                 {p.checkedInAt && ` · Arrived ${formatTime(p.checkedInAt)}`}
               </div>
+              {p.isDonor && p.donorStatus === "ATTENDED" && (
+                <div className="checkin__meta">
+                  Screening: {SCREENING_LABELS[p.screeningStatus]} · Donation: {DONATION_LABELS[p.donationStatus]} · Package: {p.packageCollectedAt ? `Collected ${formatTime(p.packageCollectedAt)}` : "Not collected"}
+                </div>
+              )}
             </div>
             <div className="admin-button__group checkin__actions">
               <form action={checkIn}>
@@ -116,6 +130,22 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
                     </button>
                   </form>
                 ))}
+              {p.isDonor &&
+                p.donorStatus === "ATTENDED" &&
+                DAY_STEPS.map(({ step, value, off, label }) => {
+                  const on = step === "screening" ? p.screeningStatus === value : step === "donation" ? p.donationStatus === value : Boolean(p.packageCollectedAt);
+                  return (
+                    <form action={setDonorDay} key={`${step}-${value}`}>
+                      <input type="hidden" name="participationId" value={p.id} />
+                      <input type="hidden" name="step" value={step} />
+                      <input type="hidden" name="value" value={on ? off : value} />
+                      <button className={on ? "admin-button admin-button--on" : "admin-button"} type="submit">
+                        {label}
+                        {on ? " ✓" : ""}
+                      </button>
+                    </form>
+                  );
+                })}
               {p.isVolunteer && (
                 <form action={setServed}>
                   <input type="hidden" name="participationId" value={p.id} />

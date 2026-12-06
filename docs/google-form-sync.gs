@@ -2,8 +2,13 @@
  * Healing & Hope Bridge: send the blood donation form's answers to the website.
  *
  * Lives in the Google Sheet that collects the form's responses
- * (Extensions → Apps Script). Every 5 minutes it sends the rows added since
- * the last successful send to /api/google-form, under the sheet's heading row.
+ * (Extensions → Apps Script). Every 5 minutes it sends the rows of the
+ * "Donor Registrations" tab added since the last successful send to
+ * /api/google-form, under the tab's heading row. That tab, not the raw
+ * responses, carries the Donor ID each person was already emailed, so the
+ * website keeps the same ID. A row someone corrects by hand is sent again on the
+ * next run, so the sheet is the one place to correct a donor's details.
+ * Nothing here changes the Google Form itself.
  * The website matches people by phone number, so a row sent twice is harmless.
  *
  * Setup: see docs/google-form-sync.md in the website's repository.
@@ -12,8 +17,8 @@
  *   SECRET    the same value as GOOGLE_FORM_SYNC_SECRET on the website
  */
 
-/** The tab holding the form's responses: the number after "gid=" in the sheet's address. */
-var RESPONSES_TAB_ID = 876634844;
+/** The tab with one row per donor and their Donor ID. */
+var DONOR_TAB = "Donor Registrations";
 /** Rows per request, to keep each one well inside the website's time limit. */
 var CHUNK = 150;
 
@@ -36,9 +41,35 @@ function setup() {
   sendNewAnswers();
 }
 
+/**
+ * Runs by itself when someone edits the sheet by hand (not when a script or the form adds rows).
+ * It only notes which rows of the donor tab changed; the next run sends them again.
+ */
+function onEdit(e) {
+  var range = e && e.range;
+  if (!range || range.getSheet().getName() !== DONOR_TAB) return;
+  var props = PropertiesService.getScriptProperties();
+  var sent = Number(props.getProperty("LAST_SENT_ROW") || "1");
+  var edited = readEdited(props);
+  for (var row = Math.max(2, range.getRow()); row <= range.getLastRow(); row++) {
+    if (row <= sent) edited[row] = true; // rows not sent yet go with the new ones
+  }
+  props.setProperty("EDITED_ROWS", Object.keys(edited).join(","));
+}
+
+function readEdited(props) {
+  var edited = {};
+  (props.getProperty("EDITED_ROWS") || "").split(",").forEach(function (row) {
+    if (row) edited[row] = true;
+  });
+  return edited;
+}
+
 /** Sends everything from the first answer, e.g. after correcting rows the website skipped. */
 function sendAllAnswersAgain() {
-  PropertiesService.getScriptProperties().setProperty("LAST_SENT_ROW", "1");
+  var props = PropertiesService.getScriptProperties();
+  props.setProperty("LAST_SENT_ROW", "1");
+  props.deleteProperty("EDITED_ROWS");
   sendNewAnswers();
 }
 
@@ -51,24 +82,16 @@ function sendNewAnswers() {
     var secret = props.getProperty("SECRET") || "";
     if (!siteUrl || !secret) throw new Error("Set SITE_URL and SECRET under Project Settings → Script properties.");
 
-    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets().filter(function (s) {
-      return s.getSheetId() === RESPONSES_TAB_ID;
-    })[0];
-    if (!sheet) throw new Error("No tab with id " + RESPONSES_TAB_ID + ". Update RESPONSES_TAB_ID.");
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DONOR_TAB);
+    if (!sheet) throw new Error('No tab called "' + DONOR_TAB + '". Update DONOR_TAB.');
 
     var lastRow = sheet.getLastRow();
     var lastCol = sheet.getLastColumn();
-    var sent = Number(props.getProperty("LAST_SENT_ROW") || "1");
-    if (lastRow <= sent) return;
-
     // Display values keep phone numbers and dates as people see them.
     var heading = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
-    while (sent < lastRow) {
-      var first = sent + 1;
-      var count = Math.min(CHUNK, lastRow - sent);
+    var post = function (first, count) {
       var rows = sheet.getRange(first, 1, count, lastCol).getDisplayValues();
       var csv = [heading].concat(rows).map(toCsvLine).join("\r\n");
-
       var response = UrlFetchApp.fetch(siteUrl + "/api/google-form", {
         method: "post",
         contentType: "text/csv; charset=utf-8",
@@ -77,15 +100,41 @@ function sendNewAnswers() {
         muteHttpExceptions: true,
       });
       var code = response.getResponseCode();
-      if (code !== 200) {
-        // Nothing is marked as sent, so these rows go again on the next run.
-        console.warn("Website answered " + code + " for rows " + first + "–" + (first + count - 1) + ": " + response.getContentText());
-        return;
-      }
-      console.log("Rows " + first + "–" + (first + count - 1) + ": " + response.getContentText());
-      sent = first + count - 1;
+      var rowsText = "Rows " + first + "–" + (first + count - 1);
+      if (code !== 200) console.warn("Website answered " + code + " for " + rowsText + ": " + response.getContentText());
+      else console.log(rowsText + ": " + response.getContentText());
+      return code === 200;
+    };
+
+    // New rows first. Nothing is marked as sent until the website accepts it, so a failure is retried next run.
+    var sent = Number(props.getProperty("LAST_SENT_ROW") || "1");
+    while (sent < lastRow) {
+      var count = Math.min(CHUNK, lastRow - sent);
+      if (!post(sent + 1, count)) return;
+      sent += count;
       props.setProperty("LAST_SENT_ROW", String(sent));
     }
+
+    // Then rows corrected by hand, each run of neighbouring rows in one request.
+    var edited = Object.keys(readEdited(props)).map(Number).filter(function (row) {
+      return row >= 2 && row <= lastRow;
+    }).sort(function (a, b) {
+      return a - b;
+    });
+    var done = {};
+    for (var i = 0; i < edited.length; ) {
+      var start = edited[i];
+      var end = start;
+      while (i + 1 < edited.length && edited[i + 1] === end + 1 && end - start + 1 < CHUNK) end = edited[++i];
+      i++;
+      if (!post(start, end - start + 1)) break;
+      for (var row = start; row <= end; row++) done[row] = true;
+    }
+    // Keep what failed, and anything edited while this run was sending.
+    var left = Object.keys(readEdited(props)).filter(function (row) {
+      return !done[row];
+    });
+    props.setProperty("EDITED_ROWS", left.join(","));
   } finally {
     lock.releaseLock();
   }
