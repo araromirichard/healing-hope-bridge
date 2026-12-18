@@ -19,9 +19,24 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   const page = Math.max(1, Number(params.page) || 1);
 
   const where = peopleWhere({ ...filter, outreachId });
-  const [total, people] = await Promise.all([
+  // Unfiltered, the heading also says what the people are taking part as. One
+  // person can be several (a donor who also volunteers), so these can add up to more than the total.
+  const unfiltered = !filter.q && !filter.type && !filter.status;
+  const kinds = [
+    ["donor", "blood donor", "blood donors"],
+    ["volunteer", "volunteer", "volunteers"],
+    ["patient", "patient", "patients"],
+    ["giver", "giver", "givers"],
+  ] as const;
+  const [total, people, breakdown] = await Promise.all([
     db.person.count({ where }),
     db.person.findMany({ where, include: personInclude(outreachId), orderBy: { createdAt: "desc" }, skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE }),
+    unfiltered
+      ? Promise.all(kinds.map(async ([type, one, many]) => {
+          const n = await db.person.count({ where: peopleWhere({ type, outreachId }) });
+          return n ? `${n} ${n === 1 ? one : many}` : null;
+        }))
+      : [],
   ]);
 
   const query = new URLSearchParams();
@@ -40,6 +55,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
           <p className="admin-head__sub">
             {total} {total === 1 ? "person" : "people"}
             {outreachId ? ` in ${selected?.title}` : " on record"}
+            {breakdown.filter(Boolean).map((part) => ` · ${part}`)}
           </p>
         </div>
         <div className="admin-head__actions">

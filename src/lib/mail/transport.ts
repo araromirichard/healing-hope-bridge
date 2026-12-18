@@ -23,6 +23,15 @@ export const PROVIDER_NAMES: Record<MailProvider, string> = { resend: "Resend", 
 
 export type OutgoingEmail = { to: string; subject: string; text: string; html: string };
 
+const RATE_LIMIT_RETRIES = 6;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** How long to wait after a 429: what Retry-After says (in seconds), else 1s, 2s, 3s… */
+export function retryDelay(retryAfter: string | null, attempt: number): number {
+  const seconds = Number(retryAfter);
+  return Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds, 10) * 1000 : (attempt + 1) * 1000;
+}
+
 /** Sends one email. Throws when the provider refuses it or cannot be reached. */
 export async function deliver(email: OutgoingEmail): Promise<void> {
   const from = process.env.MAIL_FROM!;
@@ -30,14 +39,23 @@ export async function deliver(email: OutgoingEmail): Promise<void> {
 
   switch (mailProvider()) {
     case "resend": {
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from, to: [email.to], subject: email.subject, text: email.text, html: email.html, ...(replyTo ? { reply_to: replyTo } : {}) }),
-        signal: AbortSignal.timeout(15_000),
-      });
-      if (!response.ok) throw new Error(`Resend refused the email (${response.status}): ${(await response.text()).slice(0, 200)}`);
-      return;
+      const body = JSON.stringify({ from, to: [email.to], subject: email.subject, text: email.text, html: email.html, ...(replyTo ? { reply_to: replyTo } : {}) });
+      // Resend accepts only a few emails a second. When a reminder to everyone
+      // goes over that, it answers 429: wait as it asks, then try again.
+      for (let attempt = 0; ; attempt++) {
+        const response = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+          body,
+          signal: AbortSignal.timeout(15_000),
+        });
+        if (response.ok) return;
+        if (response.status === 429 && attempt < RATE_LIMIT_RETRIES) {
+          await sleep(retryDelay(response.headers.get("retry-after"), attempt));
+          continue;
+        }
+        throw new Error(`Resend refused the email (${response.status}): ${(await response.text()).slice(0, 200)}`);
+      }
     }
     case "smtp": {
       const port = Number(process.env.SMTP_PORT) || 587;

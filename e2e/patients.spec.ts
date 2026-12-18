@@ -43,6 +43,10 @@ test.describe("patients", () => {
 
     await page.goto(`/admin/people?outreach=${outreachId}&type=patient`);
     await expect(page.getByText(`Amaka Grace Patient${stamp}`)).toBeVisible();
+
+    // Unfiltered, the heading says what people are taking part as.
+    await page.goto(`/admin/people?outreach=${outreachId}`);
+    await expect(page.locator(".admin-head__sub")).toHaveText(`1 person in Health day ${stamp} · 1 patient`);
   });
 
   test("it says what is missing and keeps what was typed", async ({ page }) => {
