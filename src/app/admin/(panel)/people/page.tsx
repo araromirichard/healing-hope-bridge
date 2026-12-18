@@ -10,7 +10,7 @@ const PAGE_SIZE = 50;
 export const metadata = { title: "People" };
 
 export default async function PeoplePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireAdmin("COORDINATOR");
+  await requireAdmin("people");
   const params = await searchParams;
   const requested = typeof params.outreach === "string" ? params.outreach : undefined;
   const { outreaches, selected } = await pickOutreach(requested);
@@ -86,6 +86,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
             <option value="donor">Blood donors</option>
             <option value="volunteer">Volunteers</option>
             <option value="giver">Givers</option>
+            <option value="patient">Patients</option>
           </select>
         </div>
         <div className="field">
@@ -142,6 +143,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                   <td>
                     {donor && <span className={donor.donorStatus === "ATTENDED" ? "admin-badge admin-badge--green" : "admin-badge admin-badge--red"}>Donor · {DONOR_STATUS_LABELS[donor.donorStatus]}</span>}
                     {volunteering && <span className="admin-badge admin-badge--navy">Volunteer</span>}
+                    {person.participations.some((p) => p.isPatient) && <span className="admin-badge admin-badge--navy">Patient</span>}
                     {[...new Set(person.gifts.map((g) => g.category))].map((category) => (
                       <span className="admin-badge admin-badge--amber" key={category}>
                         {GIFT_LABELS[category]}

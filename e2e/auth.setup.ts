@@ -10,7 +10,8 @@ for (const role of Object.keys(USERS) as Role[]) {
     await page.getByLabel("Password").fill(user.password);
     await page.getByRole("button", { name: "Sign in" }).click();
     // The first sign-in on a cold server can take a while (bcrypt plus first render).
-    await expect(page).toHaveURL(/\/admin$/, { timeout: 20_000 });
+    // Each role lands on the first page it can use.
+    await expect(page).toHaveURL(/\/admin(\/check-in|\/patients)?$/, { timeout: 20_000 });
     await page.context().storageState({ path: storageState(role) });
   });
 }

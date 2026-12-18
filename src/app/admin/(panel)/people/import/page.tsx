@@ -9,7 +9,7 @@ import { SyncForm } from "./SyncForm";
 export const metadata = { title: "Import answers" };
 
 export default async function ImportPage() {
-  await requireAdmin("COORDINATOR");
+  await requireAdmin("people");
   const { outreaches, selected } = await pickOutreach();
   const sync = await getSyncSettings();
   const options = outreaches.map((o) => ({ id: o.id, label: `${o.title} · ${formatDateCompact(o.startsAt)}` }));

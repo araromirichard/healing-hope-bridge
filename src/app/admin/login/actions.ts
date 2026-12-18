@@ -3,9 +3,10 @@
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { audit } from "@/lib/audit";
-import { createSession, destroySession, getAdmin } from "@/lib/auth";
+import { createSession, destroySession, getAdmin, homeFor } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { clientIp, isRateLimited } from "@/lib/rate-limit";
+import { dashboardOpen } from "@/lib/team-access";
 
 export type LoginState = { message?: string; email?: string };
 
@@ -22,17 +23,24 @@ export async function login(_prev: LoginState, form: FormData): Promise<LoginSta
     return { message: "Too many attempts. Please wait fifteen minutes and try again.", email };
   }
 
-  const admin = email ? await db.adminUser.findUnique({ where: { email } }) : null;
+  const admin = email ? await db.adminUser.findUnique({ where: { email }, include: { teamRole: true } }) : null;
   const ok = await bcrypt.compare(password, admin?.passwordHash ?? DUMMY_HASH);
   if (!admin || !ok || !admin.isActive) {
     await audit(null, "login-failed", "AdminUser", admin?.id, email.slice(0, 120));
     return { message: "That email and password do not match.", email };
   }
 
+  // A temporary password works for 24 hours, then the super admin must send a new one.
+  if (admin.tempPasswordExpiresAt && admin.tempPasswordExpiresAt <= new Date()) {
+    await audit(null, "login-failed", "AdminUser", admin.id, "temporary password expired");
+    return { message: "Your temporary password has expired. Ask the super admin to send you a new one.", email };
+  }
+
   await createSession(admin.id);
   await db.adminUser.update({ where: { id: admin.id }, data: { lastLoginAt: new Date() } });
   await audit(admin.id, "login", "AdminUser", admin.id);
-  redirect("/admin");
+  if (admin.tempPasswordExpiresAt) redirect("/admin/account?first=1");
+  redirect((await dashboardOpen(admin)) ? homeFor(admin) : "/admin/closed");
 }
 
 export async function logout() {

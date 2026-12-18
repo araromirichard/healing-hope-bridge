@@ -20,7 +20,7 @@ const MAX_BYTES = 1024 * 1024;
  * file twice changes nothing. Nobody is emailed unless the box is ticked.
  */
 export async function importGoogleForm(_prev: ImportState, form: FormData): Promise<ImportState> {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("people");
 
   const outreach = await db.outreach.findUnique({ where: { id: String(form.get("outreachId") ?? "") }, select: { id: true, slug: true, title: true, startsAt: true, venueName: true } });
   if (!outreach) return { message: "Choose the outreach these answers are for." };
@@ -44,7 +44,7 @@ export type SyncState = { message?: string; saved?: boolean };
 
 /** Chooses the outreach that answers sent from the Google Sheet go to, or turns the automatic import off. */
 export async function saveFormSync(_prev: SyncState, form: FormData): Promise<SyncState> {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("people");
   const outreachId = String(form.get("outreachId") ?? "");
   const outreach = outreachId ? await db.outreach.findUnique({ where: { id: outreachId }, select: { title: true } }) : null;
   if (outreachId && !outreach) return { message: "Choose an outreach from the list." };

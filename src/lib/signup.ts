@@ -4,7 +4,7 @@ import { formatDate, formatTime } from "./format";
 import type { Locale } from "./i18n/fill";
 import { messagesFor } from "./i18n/server";
 import { templates } from "./mail/templates";
-import { alertTeam, logPhoneMessage, sendEmail } from "./messaging";
+import { alertTeam, sendSms, sendEmail } from "./messaging";
 import { generateReference } from "./reference";
 import { DONOR_NUMBER_PREFIX, FIRST_SITE_DONOR_SEQUENCE, TIME_ZONE } from "./site";
 import type { GetInvolvedInput } from "./validation";
@@ -120,7 +120,7 @@ export async function recordSignup(
       await sendEmail({ to: person.email, template: "signupConfirmation", content, personId: person.id });
     } else {
       const when = info ? ` for ${info.title} on ${info.date} at ${info.time}, ${info.venue}` : "";
-      await logPhoneMessage({
+      await sendSms({
         personId: person.id,
         recipient: person.phone,
         template: "signupConfirmation",
@@ -146,7 +146,7 @@ async function nextDonorNumber(tx: Prisma.TransactionClient, outreachDate: Date)
   return `${prefix}${String(next).padStart(4, "0")}`;
 }
 
-async function uniqueReference(tx: Prisma.TransactionClient): Promise<string> {
+export async function uniqueReference(tx: Prisma.TransactionClient): Promise<string> {
   for (let attempt = 0; attempt < 5; attempt++) {
     const reference = generateReference();
     if (!(await tx.person.findUnique({ where: { reference } }))) return reference;

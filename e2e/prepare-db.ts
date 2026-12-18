@@ -26,9 +26,10 @@ async function prepareDatabase() {
 
     execSync("npx prisma db seed", { env, stdio: "pipe" });
 
-    for (const user of [USERS.coordinator, USERS.desk]) {
+    for (const user of [USERS.medical, USERS.desk]) {
       await db.adminUser.create({
-        data: { email: user.email, name: user.name, role: user.role, passwordHash: await bcrypt.hash(user.password, 4) },
+        // Extended far ahead, so the tests run outside outreach-day hours too.
+        data: { email: user.email, name: user.name, role: user.role, passwordHash: await bcrypt.hash(user.password, 4), accessExtendedUntil: new Date("2099-01-01T00:00:00Z") },
       });
     }
   } finally {

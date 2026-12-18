@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { OutreachPicker } from "@/components/admin/OutreachPicker";
 import { GIFT_LABELS, pickOutreach } from "@/lib/admin";
-import { hasRole, requireAdmin } from "@/lib/auth";
+import { can, requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, formatDateCompact } from "@/lib/format";
 import { TIME_ZONE } from "@/lib/site";
@@ -25,7 +25,7 @@ function Bars({ rows }: { rows: [string, number][] }) {
 }
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ outreach?: string; denied?: string }> }) {
-  const admin = await requireAdmin("DESK");
+  const admin = await requireAdmin("people");
   const params = await searchParams;
   const { outreaches, selected } = await pickOutreach(params.outreach);
 
@@ -76,7 +76,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <OutreachPicker outreaches={outreaches} selectedId={outreachId} />
       </header>
 
-      {params.denied && <p className="notice">Your login does not have access to that page. Ask an Owner if you need it.</p>}
+      {params.denied && <p className="notice">Your login does not have access to that page. Ask the super admin if you need it.</p>}
 
       {!selected ? (
         <p className="notice notice--info">No outreach has been set up yet.</p>
@@ -174,7 +174,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <span className="admin-stats__label">New enquiries</span>
           </div>
         </div>
-        {hasRole(admin, "COORDINATOR") && (
+        {can(admin, "people") && (
           <p>
             <Link className="admin-button" href="/admin/people">
               See everyone

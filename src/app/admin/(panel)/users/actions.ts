@@ -5,42 +5,142 @@ import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { audit } from "@/lib/audit";
-import { ROLE_LABELS, requireAdmin } from "@/lib/auth";
+import { ROLE_LABELS, requireAdmin, roleName } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { str } from "@/lib/form";
+import { formatDateTime } from "@/lib/format";
+import { templates } from "@/lib/mail/templates";
+import { sendEmail } from "@/lib/messaging";
+import { SITE_URL } from "@/lib/site";
 
 const back = (message: string, ok = false): never => redirect(`/admin/users?${ok ? "saved" : "error"}=${encodeURIComponent(message)}`);
 
+/**
+ * Reads the role picker: "OWNER", "MEDICAL_LEAD", or "team:<id>" for a team role.
+ * Returns null when it names nothing that exists.
+ */
+async function readRole(form: FormData): Promise<{ role: AdminRole; teamRoleId: string | null; label: string } | null> {
+  const value = str(form, "role");
+  if (value === "OWNER" || value === "MEDICAL_LEAD") return { role: value, teamRoleId: null, label: ROLE_LABELS[value] };
+  if (!value.startsWith("team:")) return null;
+  const teamRole = await db.teamRole.findUnique({ where: { id: value.slice(5) } });
+  return teamRole ? { role: "DESK", teamRoleId: teamRole.id, label: teamRole.name } : null;
+}
+
+/** There is only ever one Medical lead. Returns a message when `role` would make a second. */
+async function secondMedicalLead(role: AdminRole, userId?: string) {
+  if (role !== "MEDICAL_LEAD") return null;
+  const lead = await db.adminUser.findFirst({ where: { role: "MEDICAL_LEAD", NOT: userId ? { id: userId } : undefined } });
+  return lead ? `${lead.name} is already the Medical lead. There can only be one: change their role first.` : null;
+}
+
 const passwordProblem = (password: string) => (password.length < 12 ? "Passwords need at least 12 characters." : password.length > 200 ? "That password is too long." : null);
 
-export async function addUser(form: FormData) {
-  const admin = await requireAdmin("OWNER");
-  const name = str(form, "name", 120);
+/** A temporary password that is easy to read out and type: three groups of four, no look-alike characters. */
+function temporaryPassword(): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  const chars = [...bytes].map((b) => alphabet[b % alphabet.length]);
+  return [chars.slice(0, 4), chars.slice(4, 8), chars.slice(8)].map((g) => g.join("")).join("-");
+}
+
+const TEMP_HOURS = 24;
+
+/** Gives a login a fresh temporary password for 24 hours and emails it. Returns what happened to the email. */
+async function sendTemporaryPassword(user: { id: string; name: string; email: string; role: string }, roleLabel: string) {
+  const password = temporaryPassword();
+  const expires = new Date(Date.now() + TEMP_HOURS * 3600e3);
+  await db.adminUser.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(password, 12), tempPasswordExpiresAt: expires, sessionsValidFrom: new Date() } });
+  const content = templates.teamLogin({ name: user.name, email: user.email, password, role: roleLabel, anyTime: user.role === "OWNER" || user.role === "MEDICAL_LEAD", expires: formatDateTime(expires), loginUrl: `${SITE_URL}/admin/login`, accountUrl: `${SITE_URL}/admin/account` });
+  // Once email is connected the password is not kept in the message log.
+  return sendEmail({ to: user.email, template: "teamLogin", content, secret: true });
+}
+
+const emailOutcome = (status: string, email: string) =>
+  status === "sent"
+    ? `A welcome email with their sign-in details went to ${email}. The temporary password works for ${TEMP_HOURS} hours.`
+    : status === "failed"
+      ? "The welcome email could not be sent. Try “Send new temporary password” once email is working."
+      : "No mail provider is connected, so the email is only in the activity log.";
+
+/** Creates a login from an email and a role, and emails a welcome with a temporary password. */
+export async function inviteUser(form: FormData) {
+  const admin = await requireAdmin("owner");
   const email = str(form, "email", 200).toLowerCase();
-  const role = str(form, "role") as AdminRole;
-  const password = String(form.get("password") ?? "");
-
-  if (!name) back("Enter the person’s name.");
+  const chosen = await readRole(form);
   if (!z.email().safeParse(email).success) back("Enter a valid email address.");
-  if (!(role in ROLE_LABELS)) back("Choose a role.");
-  const problem = passwordProblem(password);
-  if (problem) back(problem);
+  if (!chosen) back("Choose a role.");
+  const { role, teamRoleId, label } = chosen!;
+  // Without a name, use the part of the email before the @, tidied: "funmi.eko" → "Funmi Eko".
+  const name = str(form, "name", 120) || email.split("@")[0].split(/[._-]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
   if (await db.adminUser.findUnique({ where: { email } })) back("Someone already has a login with that email.");
+  const clash = await secondMedicalLead(role);
+  if (clash) back(clash);
 
-  const user = await db.adminUser.create({ data: { name, email, role, passwordHash: await bcrypt.hash(password, 12) } });
-  await audit(admin.id, "user-added", "AdminUser", user.id, `${email} · ${role}`);
-  back(`Login created for ${name}. Share the password with them privately and ask them to keep it safe.`, true);
+  // A random password nobody knows until the temporary one is sent below.
+  const user = await db.adminUser.create({ data: { name, email, role, teamRoleId, passwordHash: await bcrypt.hash(crypto.randomUUID(), 12) } });
+  await audit(admin.id, "user-added", "AdminUser", user.id, `${email} · ${label}`);
+  const status = await sendTemporaryPassword(user, label);
+  back(`Login created for ${name}. ${emailOutcome(status, email)}`, status !== "failed");
+}
+
+/** For someone whose temporary password expired or got lost. Signs them out everywhere. */
+export async function resendTemporaryPassword(form: FormData) {
+  const admin = await requireAdmin("owner");
+  const user = await db.adminUser.findUnique({ where: { id: str(form, "id") }, include: { teamRole: true } });
+  if (!user) back("That login no longer exists.");
+  if (user!.id === admin.id) back("Change your own password under My account.");
+  const status = await sendTemporaryPassword(user!, roleName(user!));
+  await audit(admin.id, "temporary-password-sent", "AdminUser", user!.id, status);
+  back(`New temporary password for ${user!.name}. ${emailOutcome(status, user!.email)}`, status !== "failed");
+}
+
+/** "2026-12-19T18:00" typed in Lagos time → a Date, or null. */
+function lagosDateTime(value: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}:00+01:00`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** Lets one login use the dashboard outside outreach-day hours until a set time, or ends that. */
+export async function extendAccess(form: FormData) {
+  const admin = await requireAdmin("owner");
+  const user = await db.adminUser.findUnique({ where: { id: str(form, "id") } });
+  if (!user) back("That login no longer exists.");
+  const end = form.get("end") === "1";
+  const until = end ? null : lagosDateTime(str(form, "until", 16));
+  if (!end && (!until || until <= new Date())) back("Choose a date and time in the future to extend access until.");
+  await db.adminUser.update({ where: { id: user!.id }, data: { accessExtendedUntil: until } });
+  await audit(admin.id, "access-extended", "AdminUser", user!.id, until ? until.toISOString() : "ended");
+  back(until ? `${user!.name} can use the dashboard until ${formatDateTime(until)}.` : `${user!.name} is back to outreach-day hours only.`, true);
+}
+
+/** The same, for every active login except super admins. */
+export async function extendEveryone(form: FormData) {
+  const admin = await requireAdmin("owner");
+  const end = form.get("end") === "1";
+  const until = end ? null : lagosDateTime(str(form, "until", 16));
+  if (!end && (!until || until <= new Date())) back("Choose a date and time in the future to extend access until.");
+  const { count } = await db.adminUser.updateMany({ where: { role: { notIn: ["OWNER", "MEDICAL_LEAD"] }, isActive: true }, data: { accessExtendedUntil: until } });
+  await audit(admin.id, "access-extended", "AdminUser", null, `everyone (${count}) · ${until ? until.toISOString() : "ended"}`);
+  back(until ? `All ${count} team logins can use the dashboard until ${formatDateTime(until)}.` : `All ${count} team logins are back to outreach-day hours only.`, true);
 }
 
 export async function updateUser(form: FormData) {
-  const admin = await requireAdmin("OWNER");
+  const admin = await requireAdmin("owner");
   const id = str(form, "id");
   const user = await db.adminUser.findUnique({ where: { id } });
   if (!user) back("That login no longer exists.");
 
-  const role = str(form, "role") as AdminRole;
+  const chosen = await readRole(form);
   const isActive = form.get("isActive") === "on";
-  if (!(role in ROLE_LABELS)) back("Choose a role.");
+  const email = str(form, "email", 200).toLowerCase() || user!.email;
+  if (!chosen) back("Choose a role.");
+  const { role, teamRoleId, label } = chosen!;
+  if (!z.email().safeParse(email).success) back("Enter a valid email address.");
+  if (email !== user!.email && (await db.adminUser.findUnique({ where: { email } }))) back("Someone already has a login with that email.");
+  const clash = await secondMedicalLead(role, id);
+  if (clash) back(clash);
 
   // There must always be at least one active Owner, and nobody can lock themselves out.
   const losingOwner = user!.role === "OWNER" && user!.isActive && (role !== "OWNER" || !isActive);
@@ -51,7 +151,7 @@ export async function updateUser(form: FormData) {
   }
 
   const password = String(form.get("password") ?? "");
-  const data: { role: AdminRole; isActive: boolean; passwordHash?: string; sessionsValidFrom?: Date } = { role, isActive };
+  const data: { role: AdminRole; teamRoleId: string | null; isActive: boolean; email: string; passwordHash?: string; sessionsValidFrom?: Date } = { role, teamRoleId, isActive, email };
   if (password) {
     const problem = passwordProblem(password);
     if (problem) back(problem);
@@ -62,6 +162,6 @@ export async function updateUser(form: FormData) {
   }
 
   await db.adminUser.update({ where: { id }, data });
-  await audit(admin.id, "user-updated", "AdminUser", id, `${role} · ${isActive ? "active" : "deactivated"}${password ? " · password reset" : ""}`);
+  await audit(admin.id, "user-updated", "AdminUser", id, `${label} · ${isActive ? "active" : "deactivated"}${email !== user!.email ? ` · email ${user!.email} → ${email}` : ""}${password ? " · password reset" : ""}`);
   back(`Saved changes for ${user!.name}.`, true);
 }

@@ -28,7 +28,7 @@ export type PeopleFilter = {
   /** An outreach id, or undefined for everyone on record. */
   outreachId?: string;
   q?: string;
-  type?: "donor" | "volunteer" | "giver" | "";
+  type?: "donor" | "volunteer" | "giver" | "patient" | "";
   status?: DonorStatus | "";
 };
 
@@ -41,12 +41,14 @@ export function peopleWhere({ outreachId, q, type, status }: PeopleFilter): Pris
     if (type === "donor") and.push({ participations: { some: { outreachId, isDonor: true } } });
     else if (type === "volunteer") and.push({ participations: { some: { outreachId, isVolunteer: true } } });
     else if (type === "giver") and.push({ gifts: { some: { outreachId } } });
+    else if (type === "patient") and.push({ participations: { some: { outreachId, isPatient: true } } });
     else and.push({ OR: inOutreach });
     if (status) and.push({ participations: { some: { outreachId, isDonor: true, donorStatus: status } } });
   } else {
     if (type === "donor") and.push({ participations: { some: { isDonor: true } } });
     else if (type === "volunteer") and.push({ volunteer: { isNot: null } });
     else if (type === "giver") and.push({ gifts: { some: {} } });
+    else if (type === "patient") and.push({ participations: { some: { isPatient: true } } });
   }
 
   const term = q?.trim();
@@ -82,7 +84,7 @@ export function parsePeopleFilter(params: Record<string, string | string[] | und
   const status = one("status");
   return {
     q: one("q").slice(0, 100),
-    type: type === "donor" || type === "volunteer" || type === "giver" ? type : "",
+    type: type === "donor" || type === "volunteer" || type === "giver" || type === "patient" ? type : "",
     status: status in DONOR_STATUS_LABELS ? (status as DonorStatus) : "",
   };
 }

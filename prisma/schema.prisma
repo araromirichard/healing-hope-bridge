@@ -49,8 +49,12 @@ enum GiftStatus {
   RECEIVED
 }
 
+/// OWNER is the super admin. MEDICAL_LEAD (one person) checks in blood donors.
+/// Everyone else is DESK, and what they can open comes from their team role.
+/// COORDINATOR is no longer given out and is treated like DESK.
 enum AdminRole {
   OWNER
+  MEDICAL_LEAD
   COORDINATOR
   DESK
 }
@@ -149,6 +153,12 @@ model VolunteerTeam {
 model Person {
   id            String   @id @default(cuid())
   fullName      String
+  /// Name parts, where they were taken separately (patients registered at the desk). fullName is built from them.
+  firstName     String?
+  middleName    String?
+  lastName      String?
+  /// An age band such as "25-34", where an exact age was not asked.
+  ageRange      String?
   /// Short code shown to the person and used at the desk, e.g. HHB-4F7KQ2.
   reference     String   @unique
   phone         String   @unique
@@ -181,6 +191,10 @@ model Participation {
   /// Blood donor registration number, e.g. BD-2026-0001. Given to the donor and shared with the hospital.
   donorNumber        String?         @unique
   isVolunteer        Boolean         @default(false)
+  /// Came for care at the outreach, registered by the team.
+  isPatient          Boolean         @default(false)
+  /// What a patient came for: COUNSELLING, MEDICAL.
+  patientServices    String[]        @default([])
   firstTimeDonor     Boolean?
   donorStatus        DonorStatus     @default(PLEDGED)
   screeningStatus    ScreeningStatus @default(NOT_SCREENED)
@@ -268,8 +282,27 @@ model AdminUser {
   createdAt         DateTime        @default(now())
   /// Sessions started before this moment are no longer accepted (set when the password changes).
   sessionsValidFrom DateTime?
+  /// Set while the login still has the temporary password it was sent: it stops
+  /// working at this time, and must be changed before any page opens.
+  tempPasswordExpiresAt DateTime?
+  /// Lets this login use the dashboard outside outreach-day hours, until this time. Set by the super admin.
+  accessExtendedUntil   DateTime?
+  /// For DESK logins: the team role (Counsellor, Media, …) that says which pages they can open.
+  teamRoleId        String?
+  teamRole          TeamRole?       @relation(fields: [teamRoleId], references: [id], onDelete: SetNull)
   auditLogs         AuditLog[]
   passwordResets    PasswordReset[]
+}
+
+/// A team role the super admin creates, such as Counsellor or Media, and the
+/// dashboard areas it opens (see AREAS in src/lib/auth.ts). Checking in blood
+/// donors, settings and team logins are never part of a team role.
+model TeamRole {
+  id        String      @id @default(cuid())
+  name      String      @unique
+  access    String[]    @default([])
+  createdAt DateTime    @default(now())
+  users     AdminUser[]
 }
 
 /// A one-time link for resetting a forgotten dashboard password. Only a hash

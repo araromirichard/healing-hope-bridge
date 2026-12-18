@@ -20,8 +20,8 @@ const DAY_STEPS = [
   { step: "package", value: "1", off: "0", label: "Package collected" },
 ] as const;
 
-export default async function CheckInPage({ searchParams }: { searchParams: Promise<{ outreach?: string; q?: string }> }) {
-  await requireAdmin("DESK");
+export default async function CheckInPage({ searchParams }: { searchParams: Promise<{ outreach?: string; q?: string; denied?: string }> }) {
+  await requireAdmin("checkIn");
   const params = await searchParams;
   const { outreaches, selected } = await pickOutreach(params.outreach);
   const q = (params.q ?? "").slice(0, 100);
@@ -62,6 +62,8 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
         <OutreachPicker outreaches={outreaches} selectedId={outreachId} />
       </header>
 
+      {params.denied && <p className="notice">Your login does not have access to that page. Ask the super admin if you need it.</p>}
+
       <div className="admin-stats">
         <div className="admin-stats__tile">
           <span className="admin-stats__value">{expected}</span>
@@ -98,6 +100,7 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
               <span className="checkin__name">{p.person.fullName}</span>{" "}
               {p.isDonor && <span className={p.donorStatus === "ATTENDED" ? "admin-badge admin-badge--green" : "admin-badge admin-badge--red"}>Donor · {DONOR_STATUS_LABELS[p.donorStatus]}</span>}
               {p.isVolunteer && <span className="admin-badge admin-badge--navy">Volunteer{p.assignedTeam ? ` · ${p.assignedTeam.name}` : ""}</span>}
+              {p.isPatient && <span className="admin-badge admin-badge--navy">Patient</span>}
               {p.isWalkIn && <span className="admin-badge">Walk-in</span>}
               <div className="checkin__meta">
                 {displayPhone(p.person.phone)} · {p.person.reference}

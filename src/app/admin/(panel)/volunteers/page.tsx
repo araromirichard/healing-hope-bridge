@@ -9,7 +9,7 @@ import { addToOutreach, assignTeam } from "./actions";
 export const metadata = { title: "Volunteers" };
 
 export default async function VolunteersPage({ searchParams }: { searchParams: Promise<{ outreach?: string; health?: string }> }) {
-  await requireAdmin("COORDINATOR");
+  await requireAdmin("volunteers");
   const params = await searchParams;
   const { outreaches, selected } = await pickOutreach(params.outreach);
   const healthOnly = params.health === "1";

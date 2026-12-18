@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getAdmin } from "@/lib/auth";
+import { getAdmin, homeFor } from "@/lib/auth";
 import { LoginForm } from "./LoginForm";
 import { LoginShell } from "./LoginShell";
 
 export const metadata: Metadata = { title: "Team sign in", robots: { index: false } };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ reset?: string }> }) {
-  if (await getAdmin()) redirect("/admin");
+  const admin = await getAdmin();
+  if (admin) redirect(homeFor(admin));
   const { reset } = await searchParams;
 
   return (

@@ -5,11 +5,11 @@ import { toCsv } from "@/lib/csv";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { displayPhone } from "@/lib/phone";
-import { SEX_LABELS, type Sex } from "@/lib/validation";
+import { PATIENT_SERVICE_LABELS, type PatientService, SEX_LABELS, type Sex } from "@/lib/validation";
 
 /** CSV of the People list with the same filters. Coordinators and Owners only; every export is logged. */
 export async function GET(request: Request) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("people");
   const params = Object.fromEntries(new URL(request.url).searchParams);
   const { selected } = await pickOutreach(params.outreach);
   const outreachId = params.outreach === "all" ? undefined : selected?.id;
@@ -28,6 +28,7 @@ export async function GET(request: Request) {
       person.email,
       person.sex ? SEX_LABELS[person.sex as Sex] : "",
       person.age,
+      person.ageRange,
       yesNo(Boolean(donor)),
       donor?.donorNumber,
       person.bloodGroup,
@@ -38,6 +39,8 @@ export async function GET(request: Request) {
       part?.assignedTeam?.name ?? person.volunteer?.preferredTeam?.name,
       yesNo(person.volunteer?.isHealthProfessional),
       person.volunteer?.profession,
+      yesNo(person.participations.some((p) => p.isPatient)),
+      [...new Set(person.participations.flatMap((p) => p.patientServices))].map((s) => PATIENT_SERVICE_LABELS[s as PatientService] ?? s).join("; "),
       person.gifts.map((g) => `${GIFT_LABELS[g.category]}${g.description ? `: ${g.description}` : ""}${g.amount ? `: ₦${g.amount}` : ""} (${g.status.toLowerCase()})`).join("; "),
       yesNo(part?.isWalkIn),
       part?.checkedInAt ? formatDateTime(part.checkedInAt) : "",
@@ -47,7 +50,7 @@ export async function GET(request: Request) {
   });
 
   const csv = toCsv(
-    ["Reference", "Name", "Phone", "Email", "Sex", "Age", "Blood donor", "Donor number", "Blood group", "Genotype", "First-time donor", "Donor status", "Volunteer", "Team", "Health professional", "Field", "Gifts", "Walk-in", "Checked in", "Future contact", "Signed up"],
+    ["Reference", "Name", "Phone", "Email", "Sex", "Age", "Age range", "Blood donor", "Donor number", "Blood group", "Genotype", "First-time donor", "Donor status", "Volunteer", "Team", "Health professional", "Field", "Patient", "Here for", "Gifts", "Walk-in", "Checked in", "Future contact", "Signed up"],
     rows,
   );
 

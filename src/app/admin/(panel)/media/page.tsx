@@ -15,7 +15,7 @@ const KINDS: Record<AssetKind, string> = { PHOTO: "Photo", FLYER: "Flyer", FILE:
 const FILTERS: [string, string][] = [["", "Everything"], ["PHOTO", "Photos"], ["FLYER", "Flyers"], ["FILE", "Other files"]];
 
 export default async function MediaPage({ searchParams }: { searchParams: Promise<{ kind?: string; error?: string; saved?: string }> }) {
-  await requireAdmin("COORDINATOR");
+  await requireAdmin("media");
   const params = await searchParams;
   const kind = params.kind && params.kind in KINDS ? (params.kind as AssetKind) : undefined;
 

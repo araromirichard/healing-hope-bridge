@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { storageState } from "./env";
 import { expect, freshAddress, test, VISITOR } from "./fixtures";
+import { addLogin } from "./helpers";
 
 // Email: what is sent to people who sign up, and resetting a forgotten password.
 // No mail provider is connected in tests, so every email is recorded in the
@@ -102,14 +103,7 @@ test.describe("resetting a forgotten password", () => {
   }
 
   test("asking for a link says the same thing whether or not the login exists", async ({ page, browser }) => {
-    await page.goto("/admin/users");
-    const add = page.locator(".admin-card", { hasText: "Add a login" });
-    await add.getByLabel("Name").fill(`Forgetful Desk ${stamp}`);
-    await add.getByLabel("Email").fill(email);
-    await add.getByLabel("Role").selectOption({ label: "Desk" });
-    await add.getByLabel("Password").fill(oldPassword);
-    await add.getByRole("button", { name: "Create login" }).click();
-    await expect(page.getByText(`Login created for Forgetful Desk ${stamp}.`)).toBeVisible();
+    await addLogin(page, browser, { name: `Forgetful Desk ${stamp}`, email, role: "Admin", password: oldPassword });
 
     const context = await cleanBrowser(browser);
     const theirs = await context.newPage();
@@ -147,7 +141,7 @@ test.describe("resetting a forgotten password", () => {
     const before = await cleanBrowser(browser);
     const old = await before.newPage();
     await signIn(old, oldPassword);
-    await expect(old).toHaveURL(/\/admin$/, { timeout: 20_000 });
+    await expect(old).toHaveURL(/\/admin\/patients$/, { timeout: 20_000 });
 
     const context = await cleanBrowser(browser);
     const page = await context.newPage();
@@ -176,7 +170,7 @@ test.describe("resetting a forgotten password", () => {
     await signIn(page, oldPassword);
     await expect(page.getByText("That email and password do not match.")).toBeVisible();
     await signIn(page, newPassword);
-    await expect(page).toHaveURL(/\/admin$/, { timeout: 20_000 });
+    await expect(page).toHaveURL(/\/admin\/patients$/, { timeout: 20_000 });
 
     // The session from before the reset has been ended.
     await old.goto("/admin");

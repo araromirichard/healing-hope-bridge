@@ -20,7 +20,7 @@ async function outreachOr404(form: FormData) {
 }
 
 export async function saveStat(form: FormData) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("results");
   const outreachId = await outreachOr404(form);
   const id = str(form, "id");
   const label = str(form, "label", 80);
@@ -36,7 +36,7 @@ export async function saveStat(form: FormData) {
 }
 
 export async function deleteStat(form: FormData) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("results");
   const outreachId = await outreachOr404(form);
   await db.impactStat.deleteMany({ where: { id: str(form, "id"), outreachId } });
   await audit(admin.id, "stat-removed", "Outreach", outreachId);
@@ -45,7 +45,7 @@ export async function deleteStat(form: FormData) {
 
 /** Starts the figures off from what was recorded at check-in. The team can then correct them. */
 export async function fillFromRecords(form: FormData) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("results");
   const outreachId = await outreachOr404(form);
   const [donors, firstTime, served, givers] = await Promise.all([
     db.participation.count({ where: { outreachId, isDonor: true, donorStatus: "ATTENDED" } }),
@@ -72,7 +72,7 @@ export async function fillFromRecords(form: FormData) {
 }
 
 export async function addImage(form: FormData) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("results");
   const outreachId = await outreachOr404(form);
   const url = safeUrl(optional(form, "url", 600));
   if (!url) done(outreachId, "Enter a link to the photo, starting with https://");
@@ -82,7 +82,7 @@ export async function addImage(form: FormData) {
 }
 
 export async function deleteImage(form: FormData) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("results");
   const outreachId = await outreachOr404(form);
   const image = await db.galleryImage.findFirst({ where: { id: str(form, "id"), outreachId } });
   if (image) {
@@ -95,7 +95,7 @@ export async function deleteImage(form: FormData) {
 }
 
 export async function saveCaption(form: FormData) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("results");
   const outreachId = await outreachOr404(form);
   await db.galleryImage.updateMany({ where: { id: str(form, "id"), outreachId }, data: { caption: optional(form, "caption", 200), order: int(form, "order") } });
   await audit(admin.id, "photo-caption", "Outreach", outreachId);

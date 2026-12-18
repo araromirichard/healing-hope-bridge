@@ -9,7 +9,7 @@ export const metadata = { title: "Enquiries" };
 
 async function setHandled(form: FormData) {
   "use server";
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("enquiries");
   const id = String(form.get("id") ?? "");
   const handled = form.get("handled") === "1";
   if (!(await db.enquiry.findUnique({ where: { id } }))) return;
@@ -19,7 +19,7 @@ async function setHandled(form: FormData) {
 }
 
 export default async function EnquiriesPage() {
-  await requireAdmin("COORDINATOR");
+  await requireAdmin("enquiries");
   const [enquiries, subscribers] = await Promise.all([
     db.enquiry.findMany({ orderBy: [{ status: "asc" }, { createdAt: "desc" }], take: 200 }),
     db.subscriber.findMany({ where: { unsubscribedAt: null }, orderBy: { consentAt: "desc" }, take: 500 }),

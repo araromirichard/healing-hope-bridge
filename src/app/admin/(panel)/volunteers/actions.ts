@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 
 /** Assigns a volunteer to a team for one outreach. */
 export async function assignTeam(form: FormData) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("volunteers");
   const id = String(form.get("participationId") ?? "");
   const teamId = String(form.get("teamId") ?? "") || null;
   if (teamId && !(await db.volunteerTeam.findUnique({ where: { id: teamId } }))) return;
@@ -22,7 +22,7 @@ export async function assignTeam(form: FormData) {
  * contacted about future outreaches can be added this way.
  */
 export async function addToOutreach(form: FormData) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("volunteers");
   const personId = String(form.get("personId") ?? "");
   const outreachId = String(form.get("outreachId") ?? "");
   const person = await db.person.findUnique({ where: { id: personId }, include: { volunteer: true } });

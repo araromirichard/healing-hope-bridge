@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { displayPhone, normalisePhone } from "../phone";
 import { isRateLimited } from "../rate-limit";
 import { generateReference, normaliseReference } from "../reference";
-import { enquirySchema, fieldErrors, getInvolvedSchema, parsePublicSignup, subscribeSchema } from "../validation";
+import { enquirySchema, fieldErrors, getInvolvedSchema, joinName, parsePublicSignup, patientSchema, subscribeSchema } from "../validation";
 
 describe("normalisePhone", () => {
   it.each([
@@ -176,5 +176,37 @@ describe("parsePublicSignup", () => {
 
   it("reports them together with any other mistake", () => {
     expect(Object.keys(errors({ ...base, intents: ["blood"], age: "old" })).sort()).toEqual(["age", "email", "sex"]);
+  });
+});
+
+describe("patientSchema", () => {
+  const valid = {
+    firstName: " Ada ",
+    middleName: "",
+    lastName: "Obi",
+    email: "",
+    phone: "0803 123 4567",
+    sex: "FEMALE",
+    ageRange: "25-34",
+    services: ["COUNSELLING"],
+    consent: true,
+    futureContact: false,
+  };
+
+  it("accepts a patient with only the required details", () => {
+    const parsed = patientSchema.parse(valid);
+    expect(parsed).toMatchObject({ firstName: "Ada", middleName: null, lastName: "Obi", email: null, phone: "+2348031234567" });
+    expect(joinName(parsed.firstName, parsed.middleName, parsed.lastName)).toBe("Ada Obi");
+    expect(joinName("Ada", "Chioma", "Obi")).toBe("Ada Chioma Obi");
+  });
+
+  it("names every missing or invalid field", () => {
+    const result = patientSchema.safeParse({ ...valid, firstName: "", lastName: " ", phone: "123", email: "nope", sex: "", ageRange: "30", services: [], consent: false });
+    expect(result.success).toBe(false);
+    expect(Object.keys(fieldErrors(result.error!)).sort()).toEqual(["ageRange", "consent", "email", "firstName", "lastName", "phone", "services", "sex"]);
+  });
+
+  it("refuses services it does not offer", () => {
+    expect(patientSchema.safeParse({ ...valid, services: ["DENTAL"] }).success).toBe(false);
   });
 });

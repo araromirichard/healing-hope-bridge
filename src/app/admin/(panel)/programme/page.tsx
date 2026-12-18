@@ -94,7 +94,7 @@ function TeamForm({ team }: { team?: VolunteerTeam }) {
 }
 
 export default async function ProgrammePage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
-  await requireAdmin("COORDINATOR");
+  await requireAdmin("programme");
   const query = await searchParams;
   const [areas, teams] = await Promise.all([db.programmeArea.findMany({ orderBy: { order: "asc" } }), db.volunteerTeam.findMany({ orderBy: { order: "asc" } })]);
 

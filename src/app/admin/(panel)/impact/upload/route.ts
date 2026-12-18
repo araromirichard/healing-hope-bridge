@@ -11,7 +11,7 @@ import { readUpload, uploadError as fail } from "@/lib/upload";
  * loses the photo in flight.
  */
 export async function POST(request: Request) {
-  const upload = await readUpload(request, "COORDINATOR", "photos");
+  const upload = await readUpload(request, "results", "photos");
   if (upload instanceof Response) return upload;
   const { admin, form } = upload;
 

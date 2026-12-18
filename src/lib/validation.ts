@@ -105,6 +105,46 @@ export const getInvolvedSchema = z.object({
 
 export type GetInvolvedInput = z.infer<typeof getInvolvedSchema>;
 
+/** Age bands for patients, where the desk asks a range rather than an exact age. */
+export const AGE_RANGES = ["0-12", "13-17", "18-24", "25-34", "35-44", "45-54", "55-64", "65+"] as const;
+export type AgeRange = (typeof AGE_RANGES)[number];
+export const AGE_RANGE_LABELS: Record<AgeRange, string> = {
+  "0-12": "12 or under",
+  "13-17": "13 to 17",
+  "18-24": "18 to 24",
+  "25-34": "25 to 34",
+  "35-44": "35 to 44",
+  "45-54": "45 to 54",
+  "55-64": "55 to 64",
+  "65+": "65 or over",
+};
+
+/** What a patient can come to an outreach for. */
+export const PATIENT_SERVICES = ["COUNSELLING", "MEDICAL"] as const;
+export type PatientService = (typeof PATIENT_SERVICES)[number];
+export const PATIENT_SERVICE_LABELS: Record<PatientService, string> = { COUNSELLING: "Counselling", MEDICAL: "Medical treatment" };
+
+const namePart = (label: string) => z.string().trim().min(1, `Enter the ${label}.`).max(60, "That name is too long.");
+
+/** A patient registered by the team at an outreach, for counselling or medical treatment. */
+export const patientSchema = z.object({
+  firstName: namePart("first name"),
+  middleName: optionalText(60),
+  lastName: namePart("last name"),
+  email: optionalEmail,
+  phone,
+  sex: z.enum(SEXES, "Choose an option. Prefer not to say is fine."),
+  ageRange: z.enum(AGE_RANGES, "Choose an age range."),
+  services: z.array(z.enum(PATIENT_SERVICES)).min(1, "Tick counselling, medical treatment or both."),
+  consent: z.literal(true, "Confirm that the person agreed to their details being kept."),
+  futureContact: z.boolean(),
+});
+
+export type PatientInput = z.infer<typeof patientSchema>;
+
+/** "Ada", null, "Obi" → "Ada Obi". */
+export const joinName = (first: string, middle: string | null, last: string) => [first, middle, last].filter(Boolean).join(" ");
+
 export const enquirySchema = z
   .object({
     kind: z.enum(["PARTNER", "CONTACT"]),

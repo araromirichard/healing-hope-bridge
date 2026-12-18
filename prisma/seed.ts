@@ -198,6 +198,17 @@ async function main() {
     }
   }
 
+  // Starting team roles, the same as the team_roles migration adds. Only created
+  // when missing, so the super admin's changes to them are kept.
+  const roles = [
+    { id: "role_admin", name: "Admin", access: ["patients"] },
+    { id: "role_counsellor", name: "Counsellor", access: ["patients"] },
+    { id: "role_protocol", name: "Protocol", access: ["patients"] },
+    { id: "role_welfare", name: "Welfare", access: ["patients", "gifts"] },
+    { id: "role_media", name: "Media", access: ["media", "results"] },
+  ];
+  if ((await db.teamRole.count()) === 0) await db.teamRole.createMany({ data: roles, skipDuplicates: true });
+
   // First admin, only when there is none yet.
   const { SEED_ADMIN_EMAIL: email, SEED_ADMIN_PASSWORD: password, SEED_ADMIN_NAME: name } = process.env;
   if ((await db.adminUser.count()) === 0) {

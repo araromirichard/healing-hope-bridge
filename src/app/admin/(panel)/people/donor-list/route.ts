@@ -18,7 +18,7 @@ const EMAIL_STATUS: Record<string, string> = { sent: "Sent", failed: "Failed", "
  * they got on the day. Coordinators and Owners only; every download is logged.
  */
 export async function GET(request: Request) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("people");
   const outreachId = new URL(request.url).searchParams.get("outreach") ?? "";
   const outreach = await db.outreach.findUnique({ where: { id: outreachId }, select: { id: true, slug: true, title: true } });
   if (!outreach) notFound();

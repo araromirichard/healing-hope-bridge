@@ -7,11 +7,13 @@ import { audit } from "@/lib/audit";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { checked, frenchFields, int, optional, safeUrl, str } from "@/lib/form";
-import { formatDate, formatTime } from "@/lib/format";
+import { formatDate, formatDateShort, formatTime } from "@/lib/format";
 import { parseLines, parseTitled, slugify } from "@/lib/lines";
 import type { Locale } from "@/lib/i18n/fill";
 import { templates } from "@/lib/mail/templates";
-import { logPhoneMessage, sendEmail } from "@/lib/messaging";
+import { sendSms, sendEmail } from "@/lib/messaging";
+import { TIME_ZONE } from "@/lib/site";
+import { smsProvider } from "@/lib/sms";
 
 const STATUSES: OutreachStatus[] = ["DRAFT", "PUBLISHED", "COMPLETED"];
 
@@ -20,7 +22,7 @@ function fail(path: string, message: string): never {
 }
 
 export async function saveOutreach(form: FormData) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("outreaches");
   const id = str(form, "id");
   const back = id ? `/admin/outreaches/${id}` : "/admin/outreaches/new";
 
@@ -76,7 +78,7 @@ export async function saveOutreach(form: FormData) {
 }
 
 export async function saveService(form: FormData) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("outreaches");
   const outreachId = str(form, "outreachId");
   const id = str(form, "id");
   const back = `/admin/outreaches/${outreachId}`;
@@ -102,7 +104,7 @@ export async function saveService(form: FormData) {
 }
 
 export async function deleteService(form: FormData) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("outreaches");
   const outreachId = str(form, "outreachId");
   await db.outreachService.deleteMany({ where: { id: str(form, "id"), outreachId } });
   await audit(admin.id, "service-removed", "Outreach", outreachId);
@@ -116,7 +118,7 @@ export async function deleteService(form: FormData) {
  * mail provider is connected); everyone else is recorded in the message log.
  */
 export async function sendOutreachMessages(form: FormData) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("outreaches");
   const outreachId = str(form, "outreachId");
   const kind = str(form, "kind");
   const outreach = await db.outreach.findUnique({ where: { id: outreachId } });
@@ -138,7 +140,7 @@ export async function sendOutreachMessages(form: FormData) {
     } else {
       // No email address: recorded so the team can see who still needs a call or a text.
       const first = person.fullName.split(" ")[0];
-      await logPhoneMessage({
+      await sendSms({
         personId: person.id,
         recipient: person.phone,
         template: kind,
@@ -153,12 +155,80 @@ export async function sendOutreachMessages(form: FormData) {
   redirect(`/admin/outreaches/${outreachId}?sent=${participations.length}&emailed=${emailed}`);
 }
 
+/** "today" or "tomorrow" when the outreach falls on one of them in Lagos, otherwise null. */
+function relativeDay(startsAt: Date, now = new Date()): "today" | "tomorrow" | null {
+  const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(d);
+  if (day(startsAt) === day(now)) return "today";
+  if (day(startsAt) === day(new Date(now.getTime() + 864e5))) return "tomorrow";
+  return null;
+}
+
+/**
+ * Thanks every blood donor for volunteering and reminds them of the drive,
+ * with their ID, QR code and how to prepare. Donors marked as no-shows are left
+ * out, and so is anyone already sent this reminder in the last three days, so
+ * pressing the button twice does not email people twice.
+ */
+export async function sendDonorReminder(form: FormData) {
+  const admin = await requireAdmin("outreaches");
+  const outreachId = str(form, "outreachId");
+  const outreach = await db.outreach.findUnique({ where: { id: outreachId } });
+  if (!outreach) redirect("/admin/outreaches");
+  const back = `/admin/outreaches/${outreachId}`;
+  if (outreach.endsAt < new Date()) fail(back, "This outreach is over.");
+
+  const donors = await db.participation.findMany({ where: { outreachId, isDonor: true, donorStatus: { not: "NO_SHOW" } }, include: { person: true } });
+  const recent = await db.messageLog.findMany({
+    where: { template: "donorReminder", status: { in: ["sent", "not-sent"] }, personId: { in: donors.map((d) => d.personId) }, createdAt: { gte: new Date(Date.now() - 3 * 864e5) } },
+    select: { personId: true },
+  });
+  const already = new Set(recent.map((r) => r.personId));
+  const day = relativeDay(outreach.startsAt);
+
+  // Everyone is texted once SMS is connected; those with an email are also emailed.
+  const texting = smsProvider() !== "none";
+  let emailed = 0;
+  let texted = 0;
+  let failed = 0;
+  let skipped = 0;
+  let phoneOnly = 0;
+  for (const { person, donorNumber } of donors) {
+    if (already.has(person.id)) {
+      skipped++;
+      continue;
+    }
+    const locale: Locale = person.locale === "fr" ? "fr" : "en";
+    const fr = (outreach.fr ?? {}) as { prepare?: string[] };
+    const info = { title: outreach.title, date: formatDate(outreach.startsAt, locale), time: formatTime(outreach.startsAt, locale), venue: outreach.venueName, address: outreach.address, slug: outreach.slug };
+    if (person.email) {
+      const content = templates.donorReminder({ fullName: person.fullName, donorNumber, reference: person.reference, outreach: info, day, prepare: locale === "fr" && fr.prepare?.length ? fr.prepare : outreach.prepare }, locale);
+      const status = await sendEmail({ to: person.email, template: "donorReminder", content, personId: person.id });
+      if (status === "sent") emailed++;
+      if (status === "failed") failed++;
+    }
+    if (texting || !person.email) {
+      if (!person.email && !texting) phoneOnly++;
+      const short = formatDateShort(outreach.startsAt).replace(/ \d{4}$/, "");
+      const status = await sendSms({
+        personId: person.id,
+        recipient: person.phone,
+        template: "donorReminder",
+        body: `Hello ${person.fullName.split(" ")[0]}, thank you for volunteering to give blood. ${info.title} is ${day ? `${day}, ` : ""}${short}, ${info.time} at ${info.venue}.${donorNumber ? ` Donor ID: ${donorNumber}.` : ""} Eat well and drink plenty of water before you come. See you!`,
+      });
+      if (status === "sent") texted++;
+      if (status === "failed") failed++;
+    }
+  }
+  await audit(admin.id, "messages-donor-reminder", "Outreach", outreachId, `${emailed} emailed · ${texted} texted · ${failed} failed · ${phoneOnly} phone only · ${skipped} already reminded`);
+  redirect(`${back}?donorReminded=${emailed}&texted=${texted}&failed=${failed}&phoneOnly=${phoneOnly}&skipped=${skipped}`);
+}
+
 /**
  * Removes personal details for everyone whose only connection to the programme
  * is this outreach, once the retention period has passed. Counts are kept.
  */
 export async function anonymiseOutreach(form: FormData) {
-  const admin = await requireAdmin("OWNER");
+  const admin = await requireAdmin("owner");
   const outreachId = str(form, "outreachId");
   const outreach = await db.outreach.findUnique({ where: { id: outreachId } });
   if (!outreach) redirect("/admin/outreaches");

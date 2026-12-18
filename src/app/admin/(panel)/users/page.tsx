@@ -1,31 +1,44 @@
-import { ROLE_LABELS, requireAdmin } from "@/lib/auth";
+import Link from "next/link";
+import { ROLE_LABELS, requireAdmin, roleName } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
-import { addUser, updateUser } from "./actions";
+import { extendAccess, extendEveryone, inviteUser, resendTemporaryPassword, updateUser } from "./actions";
 
 export const metadata = { title: "Team logins" };
 
-const ROLE_HELP = [
-  ["Desk", "Check-in on the day: find people, mark them present, add walk-ins. Cannot export or delete."],
-  ["Coordinator", "Everything Desk can do, plus people, export, volunteers, gifts, outreaches and enquiries."],
-  ["Owner", "Everything, plus settings, account details, team logins and removing personal data."],
-];
-
-function RoleSelect({ id, defaultValue }: { id: string; defaultValue?: string }) {
+/** The role picker: the two built-in roles, then every team role. Medical lead is left out while someone else holds it. */
+function RoleSelect({ id, value, leadTaken, teamRoles }: { id: string; value?: string; leadTaken: boolean; teamRoles: { id: string; name: string }[] }) {
   return (
-    <select className="field__input" id={id} name="role" defaultValue={defaultValue ?? "DESK"}>
-      {Object.entries(ROLE_LABELS).map(([value, label]) => (
-        <option key={value} value={value}>
-          {label}
+    <select className="field__input" id={id} name="role" defaultValue={value ?? (teamRoles[0] ? `team:${teamRoles[0].id}` : "")} required>
+      {!value && !teamRoles.length && <option value="">Create a team role first</option>}
+      {teamRoles.map((role) => (
+        <option key={role.id} value={`team:${role.id}`}>
+          {role.name}
         </option>
       ))}
+      {(!leadTaken || value === "MEDICAL_LEAD") && <option value="MEDICAL_LEAD">{ROLE_LABELS.MEDICAL_LEAD}</option>}
+      <option value="OWNER">{ROLE_LABELS.OWNER}</option>
     </select>
   );
 }
 
+/** "2026-12-19T16:00" in Lagos, for a datetime-local input. */
+const lagosInput = (d: Date) => new Date(d.getTime() + 3600e3).toISOString().slice(0, 16);
+
+/** The picker's value for a login: "OWNER", "MEDICAL_LEAD", or "team:<id>". Admins from before team roles show as Admin. */
+const roleValue = (user: { role: string; teamRoleId: string | null }, adminRoleId?: string) =>
+  user.role === "OWNER" || user.role === "MEDICAL_LEAD" ? user.role : user.teamRoleId ? `team:${user.teamRoleId}` : adminRoleId ? `team:${adminRoleId}` : undefined;
+
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
-  const admin = await requireAdmin("OWNER");
-  const [users, query] = await Promise.all([db.adminUser.findMany({ orderBy: [{ isActive: "desc" }, { name: "asc" }] }), searchParams]);
+  const admin = await requireAdmin("owner");
+  const [users, teamRoles, query] = await Promise.all([
+    db.adminUser.findMany({ include: { teamRole: true }, orderBy: [{ isActive: "desc" }, { name: "asc" }] }),
+    db.teamRole.findMany({ orderBy: { name: "asc" } }),
+    searchParams,
+  ]);
+  const leadTaken = users.some((u) => u.role === "MEDICAL_LEAD");
+  const now = new Date();
+  const adminRoleId = teamRoles.find((r) => r.name === "Admin")?.id;
 
   return (
     <>
@@ -44,15 +57,27 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             {user.name} {user.id === admin.id && <span className="admin-badge">You</span>} {!user.isActive && <span className="admin-badge admin-badge--red">Deactivated</span>}
           </h2>
           <p className="admin-card__hint">
-            {user.email} · {user.lastLoginAt ? `last signed in ${formatDateTime(user.lastLoginAt)}` : "never signed in"}
+            {roleName(user)} · {user.email} · {user.lastLoginAt ? `last signed in ${formatDateTime(user.lastLoginAt)}` : "never signed in"}
+            {user.tempPasswordExpiresAt &&
+              (user.tempPasswordExpiresAt > now ? ` · temporary password until ${formatDateTime(user.tempPasswordExpiresAt)}` : " · temporary password expired")}
+            {user.role === "MEDICAL_LEAD" && " · can sign in any time"}
+            {user.role !== "OWNER" &&
+              user.role !== "MEDICAL_LEAD" &&
+              (user.accessExtendedUntil && user.accessExtendedUntil > now ? ` · access extended until ${formatDateTime(user.accessExtendedUntil)}` : " · outreach-day hours only")}
           </p>
           <form className="admin-form" action={updateUser}>
             <input type="hidden" name="id" value={user.id} />
             <div className="field field--half">
+              <label className="field__label" htmlFor={`email-${user.id}`}>
+                Email
+              </label>
+              <input className="field__input" id={`email-${user.id}`} name="email" type="email" autoComplete="off" defaultValue={user.email} required />
+            </div>
+            <div className="field field--half">
               <label className="field__label" htmlFor={`role-${user.id}`}>
                 Role
               </label>
-              <RoleSelect id={`role-${user.id}`} defaultValue={user.role} />
+              <RoleSelect id={`role-${user.id}`} value={roleValue(user, adminRoleId)} leadTaken={leadTaken} teamRoles={teamRoles} />
             </div>
             <div className="field field--half">
               <label className="field__label" htmlFor={`password-${user.id}`}>
@@ -72,18 +97,50 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               </button>
             </div>
           </form>
+          {user.id !== admin.id && (
+            <div className="admin-form">
+              {user.role !== "OWNER" && user.role !== "MEDICAL_LEAD" && (
+                <form className="admin-form admin-form--inline" action={extendAccess}>
+                  <input type="hidden" name="id" value={user.id} />
+                  <div className="field">
+                    <label className="field__label" htmlFor={`until-${user.id}`}>
+                      Extend access until (Lagos time)
+                    </label>
+                    <input
+                      className="field__input"
+                      id={`until-${user.id}`}
+                      name="until"
+                      type="datetime-local"
+                      defaultValue={user.accessExtendedUntil && user.accessExtendedUntil > now ? lagosInput(user.accessExtendedUntil) : undefined}
+                    />
+                  </div>
+                  <button className="admin-button" type="submit">
+                    Extend access
+                  </button>
+                  {user.accessExtendedUntil && user.accessExtendedUntil > now && (
+                    <button className="admin-button" type="submit" name="end" value="1" formNoValidate>
+                      End extension
+                    </button>
+                  )}
+                </form>
+              )}
+              <form action={resendTemporaryPassword}>
+                <input type="hidden" name="id" value={user.id} />
+                <button className="admin-button" type="submit">
+                  Send new temporary password
+                </button>
+              </form>
+            </div>
+          )}
         </section>
       ))}
 
       <section className="admin-card">
         <h2 className="admin-card__title">Add a login</h2>
-        <form className="admin-form" action={addUser}>
-          <div className="field field--half">
-            <label className="field__label" htmlFor="name">
-              Name
-            </label>
-            <input className="field__input" id="name" name="name" required />
-          </div>
+        <p className="admin-card__hint">
+          They are emailed a welcome with a temporary password that works for 24 hours, and choose their own password when they first sign in.
+        </p>
+        <form className="admin-form" action={inviteUser}>
           <div className="field field--half">
             <label className="field__label" htmlFor="email">
               Email
@@ -94,19 +151,41 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             <label className="field__label" htmlFor="role-new">
               Role
             </label>
-            <RoleSelect id="role-new" />
+            <RoleSelect id="role-new" leadTaken={leadTaken} teamRoles={teamRoles} />
           </div>
           <div className="field field--half">
-            <label className="field__label" htmlFor="password">
-              Password <span className="field__optional">(12 characters or more)</span>
+            <label className="field__label" htmlFor="name">
+              Name <span className="field__optional">(optional)</span>
             </label>
-            <input className="field__input" id="password" name="password" type="password" autoComplete="new-password" minLength={12} required />
+            <input className="field__input" id="name" name="name" />
           </div>
           <div className="admin-form__actions">
             <button className="admin-button admin-button--primary" type="submit">
-              Create login
+              Create login and send welcome email
             </button>
           </div>
+        </form>
+      </section>
+
+      <section className="admin-card">
+        <h2 className="admin-card__title">Team access hours</h2>
+        <p className="admin-card__hint">
+          Team roles can use the dashboard only on outreach days, from 8:00 am to 4:00 pm. The super admin and the Medical lead can sign in at any time. Outside those hours they see a “dashboard
+          closed” page. Extend access for one person on their card above, or for everyone here.
+        </p>
+        <form className="admin-form admin-form--inline" action={extendEveryone}>
+          <div className="field">
+            <label className="field__label" htmlFor="until-all">
+              Extend everyone until (Lagos time)
+            </label>
+            <input className="field__input" id="until-all" name="until" type="datetime-local" />
+          </div>
+          <button className="admin-button" type="submit">
+            Extend for everyone
+          </button>
+          <button className="admin-button" type="submit" name="end" value="1" formNoValidate>
+            End all extensions
+          </button>
         </form>
       </section>
 
@@ -114,12 +193,20 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         <h2 className="admin-card__title">What each role can do</h2>
         <table className="admin-table">
           <tbody>
-            {ROLE_HELP.map(([role, help]) => (
-              <tr key={role}>
-                <td className="admin-table__strong">{role}</td>
-                <td>{help}</td>
-              </tr>
-            ))}
+            <tr>
+              <td className="admin-table__strong">{ROLE_LABELS.OWNER}</td>
+              <td>Everything, including settings, team logins, roles, and the Medical lead’s email.</td>
+            </tr>
+            <tr>
+              <td className="admin-table__strong">{ROLE_LABELS.MEDICAL_LEAD}</td>
+              <td>Checks in blood donors and records their day, adds walk-ins, and registers patients. Can sign in at any time. Only one person holds this role.</td>
+            </tr>
+            <tr>
+              <td className="admin-table__strong">Team roles</td>
+              <td>
+                {teamRoles.map((r) => r.name).join(", ") || "None yet"}: each opens the pages chosen for it under <Link href="/admin/roles">Roles</Link>.
+              </td>
+            </tr>
           </tbody>
         </table>
       </section>

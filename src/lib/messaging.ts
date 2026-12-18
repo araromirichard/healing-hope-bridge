@@ -2,6 +2,7 @@ import { db } from "./db";
 import { type EmailContent, type TemplateName, renderEmail } from "./mail/templates";
 import { deliver, mailProvider } from "./mail/transport";
 import { getSettings } from "./settings";
+import { deliverSms, smsProvider } from "./sms";
 
 export type MessageStatus = "sent" | "failed" | "not-sent";
 
@@ -46,12 +47,24 @@ export async function sendEmail(options: { to: string; template: TemplateName; c
 }
 
 /**
- * Records a message for someone who can only be reached by phone. There is no
- * SMS or WhatsApp provider, so these are never delivered: the log shows the
- * team who still needs a call or a text.
+ * Texts someone and records it in the message log. Never throws. With no SMS
+ * provider connected the text is only recorded ("not-sent"), so the log shows
+ * the team who still needs a call or a text.
  */
-export async function logPhoneMessage(message: { personId?: string | null; recipient: string; template: string; body: string }) {
-  await log({ ...message, channel: "log", status: "not-sent" });
+export async function sendSms(message: { personId?: string | null; recipient: string; template: string; body: string }): Promise<MessageStatus> {
+  const provider = smsProvider();
+  let status: MessageStatus = "not-sent";
+  if (provider !== "none") {
+    try {
+      await deliverSms(message.recipient, message.body);
+      status = "sent";
+    } catch (error) {
+      status = "failed";
+      console.error(`SMS ${message.template} to ${message.recipient} failed`, error);
+    }
+  }
+  await log({ ...message, channel: provider === "none" ? "log" : `sms:${provider}`, status });
+  return status;
 }
 
 /** The team addresses that receive alerts, from Settings. */

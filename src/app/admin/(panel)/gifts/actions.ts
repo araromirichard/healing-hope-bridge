@@ -9,7 +9,7 @@ import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 
 export async function setGiftReceived(form: FormData) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("gifts");
   const id = String(form.get("giftId") ?? "");
   const received = form.get("received") === "1";
   if (!(await db.gift.findUnique({ where: { id } }))) return;
@@ -20,7 +20,7 @@ export async function setGiftReceived(form: FormData) {
 
 /** Records a gift that was brought without a pledge. */
 export async function addGift(form: FormData) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("gifts");
   const category = String(form.get("category") ?? "");
   const outreachId = String(form.get("outreachId") ?? "") || null;
   const back = `/admin/gifts?outreach=${outreachId ?? "all"}`;

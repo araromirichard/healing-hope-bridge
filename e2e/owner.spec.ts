@@ -1,5 +1,6 @@
 import { USERS, storageState } from "./env";
 import { expect, freshAddress, test, VISITOR } from "./fixtures";
+import { addLogin } from "./helpers";
 
 const stamp = String(Date.now()).slice(-7);
 
@@ -11,14 +12,8 @@ test.describe("team logins", () => {
   const password = "a-long-enough-password";
 
   test("an Owner adds a login, and deactivating it cuts off access at once", async ({ page, browser }) => {
+    await addLogin(page, browser, { name: `New Desk ${stamp}`, email, role: "Admin", password });
     await page.goto("/admin/users");
-    const add = page.locator(".admin-card", { hasText: "Add a login" });
-    await add.getByLabel("Name").fill(`New Desk ${stamp}`);
-    await add.getByLabel("Email").fill(email);
-    await add.getByLabel("Role").selectOption({ label: "Desk" });
-    await add.getByLabel("Password").fill(password);
-    await add.getByRole("button", { name: "Create login" }).click();
-    await expect(page.getByText(`Login created for New Desk ${stamp}.`)).toBeVisible();
 
     // They can sign in...
     // A clean browser: no inherited Owner session.
@@ -28,7 +23,7 @@ test.describe("team logins", () => {
     await them.getByLabel("Email").fill(email);
     await them.getByLabel("Password").fill(password);
     await them.getByRole("button", { name: "Sign in" }).click();
-    await expect(them).toHaveURL(/\/admin$/, { timeout: 20_000 });
+    await expect(them).toHaveURL(/\/admin\/patients$/, { timeout: 20_000 });
 
     // ...until an Owner deactivates them, which applies to their open session too.
     const card = page.locator(".admin-card", { hasText: email });
@@ -46,13 +41,15 @@ test.describe("team logins", () => {
     const card = page.locator(".admin-card", { hasText: email });
     await page.goto("/admin/users");
     // Too short: past the browser's own check, refused by the server.
-    await card.locator("form").evaluate((form: HTMLFormElement) => (form.noValidate = true));
+    await card.locator("form").first().evaluate((form: HTMLFormElement) => (form.noValidate = true));
     await card.getByLabel(/New password/).fill("short");
     await card.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText("Passwords need at least 12 characters.")).toBeVisible();
 
     const newPassword = "another-long-password";
-    await card.getByLabel("Role").selectOption({ label: "Coordinator" });
+    // The medical lead role is taken (by the test medical lead), so it is not offered.
+    await expect(card.getByLabel("Role").locator("option", { hasText: "Medical lead" })).toHaveCount(0);
+    await card.getByLabel("Role").selectOption({ label: "Super admin" });
     await card.getByLabel("Can sign in").check();
     await card.getByLabel(/New password/).fill(newPassword);
     await card.getByRole("button", { name: "Save" }).click();
@@ -68,7 +65,7 @@ test.describe("team logins", () => {
     await them.getByLabel("Password").fill(newPassword);
     await them.getByRole("button", { name: "Sign in" }).click();
     await expect(them).toHaveURL(/\/admin$/, { timeout: 20_000 });
-    await expect(them.locator(".admin__user-role")).toHaveText("Coordinator");
+    await expect(them.locator(".admin__user-role")).toHaveText("Super admin");
     await expect(them.locator(".admin__side").getByRole("link", { name: "People" })).toBeVisible();
 
     // Signing out ends the session in this browser.
@@ -82,17 +79,15 @@ test.describe("team logins", () => {
   test("an email can only have one login", async ({ page }) => {
     await page.goto("/admin/users");
     const add = page.locator(".admin-card", { hasText: "Add a login" });
-    await add.getByLabel("Name").fill("Duplicate");
     await add.getByLabel("Email").fill(USERS.desk.email);
-    await add.getByLabel("Password").fill(password);
-    await add.getByRole("button", { name: "Create login" }).click();
+    await add.getByRole("button", { name: "Create login and send welcome email" }).click();
     await expect(page.getByText("Someone already has a login with that email.")).toBeVisible();
   });
 
   test("an Owner cannot remove their own Owner access", async ({ page }) => {
     await page.goto("/admin/users");
     const mine = page.locator(".admin-card", { hasText: USERS.owner.email });
-    await mine.getByLabel("Role").selectOption({ label: "Desk" });
+    await mine.getByLabel("Role").selectOption({ label: "Admin" });
     await mine.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText("You cannot remove your own Owner access.")).toBeVisible();
   });
@@ -185,7 +180,7 @@ test.describe("settings", () => {
     await page.goto("/admin/settings");
     await expect(page.getByText("Email is not connected.")).toBeVisible();
     await page.getByLabel("Send a test email to").fill(`tester-${stamp}@e2e.test`);
-    await page.getByRole("button", { name: "Send test" }).click();
+    await page.getByRole("button", { name: "Send test email" }).click();
     await expect(page.getByText("Email is not connected yet, so the test was only recorded in the activity log.")).toBeVisible();
 
     await page.goto(`/admin/audit?q=tester-${stamp}@e2e.test`);
@@ -198,11 +193,11 @@ test.describe("settings", () => {
   });
 
   test("only Owners can change settings", async ({ browser }) => {
-    const coordinator = await browser.newContext({ storageState: storageState("coordinator") });
-    const page = await coordinator.newPage();
+    const medical = await browser.newContext({ storageState: storageState("medical") });
+    const page = await medical.newPage();
     await page.goto("/admin/settings");
     await expect(page).toHaveURL(/denied=1/);
-    await coordinator.close();
+    await medical.close();
   });
 });
 

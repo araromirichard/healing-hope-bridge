@@ -3,9 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { type FrenchField, FrenchFields } from "@/components/admin/FrenchFields";
 import { OutreachForm } from "@/components/admin/OutreachForm";
-import { hasRole, requireAdmin } from "@/lib/auth";
+import { can, requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { anonymiseOutreach, deleteService, saveService, sendOutreachMessages } from "../actions";
+import { anonymiseOutreach, deleteService, saveService, sendDonorReminder, sendOutreachMessages } from "../actions";
 
 export const metadata = { title: "Edit outreach" };
 
@@ -86,7 +86,7 @@ function ServiceForm({ outreachId, areas, service }: { outreachId: string; areas
 }
 
 export default async function EditOutreachPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("outreaches");
   const { id } = await params;
   const query = await searchParams;
   const [outreach, areas] = await Promise.all([
@@ -127,6 +127,15 @@ export default async function EditOutreachPage({ params, searchParams }: { param
             : "People with an email address are emailed once email is connected; everyone is listed in the activity log."}
         </p>
       )}
+      {query.donorReminded !== undefined && (
+        <p className={Number(query.failed) > 0 ? "notice" : "notice notice--success"}>
+          Donor reminder: {query.donorReminded} emailed
+          {Number(query.texted) > 0 && `, ${query.texted} texted`}
+          {Number(query.failed) > 0 && `, ${query.failed} could not be sent (see the activity log)`}
+          {Number(query.phoneOnly) > 0 && `, ${query.phoneOnly} have no email and are listed in the activity log for a call or a text`}
+          {Number(query.skipped) > 0 && `, ${query.skipped} skipped because they were already reminded`}.
+        </p>
+      )}
       {query.anonymised && <p className="notice notice--success">Personal details removed for {query.anonymised} people.</p>}
 
       <section className="admin-card">
@@ -159,9 +168,21 @@ export default async function EditOutreachPage({ params, searchParams }: { param
             Send thank-you
           </button>
         </form>
+        <h3 className="admin-card__subtitle">Blood donors</h3>
+        <p className="admin-card__hint">
+          Thanks each donor for volunteering and reminds them of the day: by email with their donor ID, QR code and the &ldquo;how to prepare&rdquo; list
+          above, and by text message to every donor once SMS is connected under Settings.
+          Anyone already reminded in the last three days is skipped, so it is safe to press again.
+        </p>
+        <form className="admin-form__actions" action={sendDonorReminder}>
+          <input type="hidden" name="outreachId" value={outreach.id} />
+          <button className="admin-button admin-button--primary" type="submit" disabled={over}>
+            Remind blood donors
+          </button>
+        </form>
       </section>
 
-      {hasRole(admin, "OWNER") && over && (
+      {can(admin, "owner") && over && (
         <section className="admin-card">
           <h2 className="admin-card__title">Remove personal details</h2>
           <p className="admin-card__hint">
