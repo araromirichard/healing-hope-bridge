@@ -13,7 +13,7 @@ export type WalkInState = { message?: string; success?: boolean; errors?: Record
 
 /** Marks someone as arrived. */
 export async function checkIn(form: FormData) {
-  const admin = await requireAdmin("DESK");
+  const admin = await requireAdmin("checkIn");
   const id = String(form.get("participationId") ?? "");
   const undo = form.get("undo") === "1";
   const participation = await db.participation.findUnique({ where: { id } });
@@ -39,7 +39,7 @@ const NOT_STARTED = { screeningStatus: "NOT_SCREENED", donationStatus: "NOT_STAR
 
 /** Records whether a donor came. */
 export async function setDonorStatus(form: FormData) {
-  const admin = await requireAdmin("DESK");
+  const admin = await requireAdmin("checkIn");
   const id = String(form.get("participationId") ?? "");
   const status = String(form.get("status") ?? "");
   if (!(status in DONOR_STATUS_LABELS)) return;
@@ -59,7 +59,7 @@ export async function setDonorStatus(form: FormData) {
  * A deferred donor did not donate; recording a donation means they passed screening.
  */
 export async function setDonorDay(form: FormData) {
-  const admin = await requireAdmin("DESK");
+  const admin = await requireAdmin("checkIn");
   const id = String(form.get("participationId") ?? "");
   const step = String(form.get("step") ?? "");
   const value = String(form.get("value") ?? "");
@@ -83,7 +83,7 @@ export async function setDonorDay(form: FormData) {
 }
 
 export async function setServed(form: FormData) {
-  const admin = await requireAdmin("DESK");
+  const admin = await requireAdmin("checkIn");
   const id = String(form.get("participationId") ?? "");
   const served = form.get("served") === "1";
   const participation = await db.participation.findUnique({ where: { id } });
@@ -95,7 +95,7 @@ export async function setServed(form: FormData) {
 
 /** Adds someone who arrived without signing up, and checks them in. */
 export async function addWalkIn(_prev: WalkInState, form: FormData): Promise<WalkInState> {
-  const admin = await requireAdmin("DESK");
+  const admin = await requireAdmin("checkIn");
   const outreach = await db.outreach.findUnique({ where: { id: String(form.get("outreachId") ?? "") } });
   if (!outreach) return { message: "Choose an outreach first." };
 

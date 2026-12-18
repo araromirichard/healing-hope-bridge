@@ -35,7 +35,7 @@ async function addWalkIn(page: Page, outreachId: string | null, person: { name: 
 
 test.describe("programme areas and volunteer teams", () => {
   test.describe.configure({ mode: "serial" });
-  test.use({ storageState: storageState("coordinator") });
+  test.use({ storageState: storageState("owner") });
   const area = `Dental care ${stamp()}`;
   const team = `First aid ${stamp()}`;
 
@@ -128,7 +128,7 @@ test.describe("programme areas and volunteer teams", () => {
 });
 
 test.describe("gifts", () => {
-  test.use({ storageState: storageState("coordinator") });
+  test.use({ storageState: storageState("owner") });
 
   test("a gift brought in is recorded as received", async ({ page }) => {
     const what = `Rice from Mrs Ade ${stamp()}`;
@@ -180,7 +180,7 @@ test.describe("gifts", () => {
 });
 
 test.describe("volunteers", () => {
-  test.use({ storageState: storageState("coordinator") });
+  test.use({ storageState: storageState("owner") });
 
   test("a volunteer is given a team, and a standing volunteer is added to a later outreach", async ({ page }) => {
     const keen = `Keen Volunteer${stamp()}`;
@@ -209,7 +209,7 @@ test.describe("volunteers", () => {
 });
 
 test.describe("check-in desk", () => {
-  test.use({ storageState: storageState("desk") });
+  test.use({ storageState: storageState("medical") });
 
   test("check-in and each donor outcome can be undone", async ({ page }) => {
     const name = `Undo Donor${stamp()}`;
@@ -338,7 +338,7 @@ test.describe("check-in desk", () => {
 });
 
 test.describe("people and outreach pickers", () => {
-  test.use({ storageState: storageState("coordinator") });
+  test.use({ storageState: storageState("owner") });
 
   test("people can be filtered and opened", async ({ page }) => {
     const s = stamp();
@@ -379,7 +379,7 @@ test.describe("people and outreach pickers", () => {
 });
 
 test.describe("outreach and service forms", () => {
-  test.use({ storageState: storageState("coordinator") });
+  test.use({ storageState: storageState("owner") });
 
   test("refuses an end time before the start, and a web address in use", async ({ page }) => {
     await page.goto("/admin/outreaches/new");
@@ -441,7 +441,7 @@ test.describe("outreach and service forms", () => {
 
 test.describe("results, photos and thank-you messages for a past outreach", () => {
   test.describe.configure({ mode: "serial" });
-  test.use({ storageState: storageState("coordinator") });
+  test.use({ storageState: storageState("owner") });
   const s = stamp();
   const title = `E2E Past Results ${s}`;
   const slug = `e2e-past-results-${s}`;
@@ -514,7 +514,7 @@ test.describe("results, photos and thank-you messages for a past outreach", () =
 });
 
 test.describe("enquiries", () => {
-  test.use({ storageState: storageState("coordinator") });
+  test.use({ storageState: storageState("owner") });
 
   test("an enquiry is marked replied and reopened", async ({ page, browser }) => {
     const message = `Can I bring my children? ${stamp()}`;

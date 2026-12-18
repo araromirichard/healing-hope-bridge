@@ -6,7 +6,7 @@ const stamp = String(Date.now()).slice(-7);
 
 test.describe("an outreach from draft to published", () => {
   test.describe.configure({ mode: "serial" });
-  test.use({ storageState: storageState("coordinator") });
+  test.use({ storageState: storageState("owner") });
 
   const title = `E2E Health Fair ${stamp}`;
   const slug = `e2e-health-fair-${stamp}`;

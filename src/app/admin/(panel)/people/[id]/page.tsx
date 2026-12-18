@@ -1,9 +1,9 @@
-import { SEX_LABELS, type Sex } from "@/lib/validation";
+import { AGE_RANGE_LABELS, type AgeRange, PATIENT_SERVICE_LABELS, type PatientService, SEX_LABELS, type Sex, joinName } from "@/lib/validation";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { DONATION_LABELS, DONOR_STATUS_LABELS, GIFT_LABELS, SCREENING_LABELS, personInclude } from "@/lib/admin";
 import { audit } from "@/lib/audit";
-import { hasRole, requireAdmin } from "@/lib/auth";
+import { can, requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { displayPhone } from "@/lib/phone";
@@ -13,7 +13,7 @@ export const metadata = { title: "Person" };
 /** Deletes a person and everything tied to them, on their request. Owners only. */
 async function deletePerson(form: FormData) {
   "use server";
-  const admin = await requireAdmin("OWNER");
+  const admin = await requireAdmin("owner");
   const id = String(form.get("id") ?? "");
   const person = await db.person.findUnique({ where: { id } });
   if (!person) redirect("/admin/people");
@@ -32,7 +32,7 @@ async function deletePerson(form: FormData) {
 }
 
 export default async function PersonPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("people");
   const { id } = await params;
   const { error } = await searchParams;
   const person = await db.person.findUnique({ where: { id }, include: personInclude() });
@@ -54,6 +54,16 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
         <h2 className="admin-card__title">Details</h2>
         <table className="admin-table">
           <tbody>
+            {person.firstName && person.lastName && (
+              <tr>
+                <td className="admin-table__strong">Name</td>
+                <td>
+                  First: {person.firstName}
+                  {person.middleName && ` · Middle: ${person.middleName}`} · Last: {person.lastName}
+                  {joinName(person.firstName, person.middleName, person.lastName) !== person.fullName && <div className="admin-table__muted">Since updated to {person.fullName}</div>}
+                </td>
+              </tr>
+            )}
             <tr>
               <td className="admin-table__strong">Phone</td>
               <td>
@@ -74,7 +84,9 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
             </tr>
             <tr>
               <td className="admin-table__strong">Age</td>
-              <td>{person.age ?? <span className="admin-table__muted">Not given</span>}</td>
+              <td>
+                {person.age ?? (person.ageRange ? (AGE_RANGE_LABELS[person.ageRange as AgeRange] ?? person.ageRange) : <span className="admin-table__muted">Not given</span>)}
+              </td>
             </tr>
             <tr>
               <td className="admin-table__strong">Genotype</td>
@@ -123,6 +135,11 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
                   <td>
                     {p.isDonor && <span className="admin-badge admin-badge--red">Donor · {DONOR_STATUS_LABELS[p.donorStatus]}</span>}
                     {p.isVolunteer && <span className="admin-badge admin-badge--navy">Volunteer{p.assignedTeam ? ` · ${p.assignedTeam.name}` : ""}</span>}
+                    {p.isPatient && (
+                      <span className="admin-badge admin-badge--navy">
+                        Patient · {p.patientServices.map((s) => PATIENT_SERVICE_LABELS[s as PatientService] ?? s).join(", ")}
+                      </span>
+                    )}
                     {p.isWalkIn && <span className="admin-badge">Walk-in</span>}
                     {p.isDonor && p.donorStatus === "ATTENDED" && (
                       <div className="admin-table__muted">
@@ -158,7 +175,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
         </section>
       )}
 
-      {hasRole(admin, "OWNER") && (
+      {can(admin, "owner") && (
         <section className="admin-card">
           <h2 className="admin-card__title">Delete this person</h2>
           <p className="admin-card__hint">

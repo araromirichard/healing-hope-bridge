@@ -1,5 +1,6 @@
-import type { AdminRole, AdminUser } from "@prisma/client";
-import { getAdmin, hasRole } from "./auth";
+import type { SignedInAdmin } from "./auth";
+import { type Access, can, getAdmin } from "./auth";
+import { dashboardOpen } from "./team-access";
 
 export const uploadError = (status: number, error: string) => Response.json({ error }, { status });
 
@@ -8,10 +9,10 @@ export const uploadError = (status: number, error: string) => Response.json({ er
  * from the dashboard itself, and a readable form. Returns the admin and the
  * form, or the response to send back.
  */
-export async function readUpload(request: Request, min: AdminRole, what: string): Promise<{ admin: AdminUser; form: FormData } | Response> {
+export async function readUpload(request: Request, access: Access, what: string): Promise<{ admin: SignedInAdmin; form: FormData } | Response> {
   const admin = await getAdmin();
   if (!admin) return uploadError(401, "Please sign in again.");
-  if (!hasRole(admin, min)) return uploadError(403, `Your login cannot add ${what}.`);
+  if (!can(admin, access) || admin.tempPasswordExpiresAt || !(await dashboardOpen(admin))) return uploadError(403, `Your login cannot add ${what}.`);
 
   // Uploads must come from the dashboard itself, not from another site.
   const origin = request.headers.get("origin");

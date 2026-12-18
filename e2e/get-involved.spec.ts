@@ -34,7 +34,7 @@ test("a blood pledge reaches the check-in desk", async ({ page, browser }) => {
   await expect(page.getByText(name)).toHaveCount(0);
 
   // The desk finds them by reference and checks them in.
-  const desk = await browser.newContext({ storageState: storageState("desk") });
+  const desk = await browser.newContext({ storageState: storageState("medical") });
   const admin = await desk.newPage();
   await admin.goto(`/admin/check-in?q=${reference}`);
   const row = admin.locator(".checkin__person", { hasText: name });

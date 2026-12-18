@@ -114,7 +114,7 @@ test.describe("a blood donor's details and registration number", () => {
 
 test.describe("importing the Google Form's answers", () => {
   test.describe.configure({ mode: "serial" });
-  test.use({ storageState: storageState("coordinator") });
+  test.use({ storageState: storageState("owner") });
 
   const good = `Imported Good${stamp}`;
   const email = `imported-${stamp}@e2e.test`;
@@ -180,7 +180,7 @@ test.describe("importing the Google Form's answers", () => {
 
 test.describe("automatic import from the Google Sheet", () => {
   test.describe.configure({ mode: "serial" });
-  test.use({ storageState: storageState("coordinator") });
+  test.use({ storageState: storageState("owner") });
 
   const name = `Synced Donor${stamp}`;
   const id = `CGMI-BD-2026-${String((Number(stamp) % 900) + 100).padStart(4, "0")}`;

@@ -21,7 +21,7 @@ export async function assetUse(asset: { id: string; url: string }) {
 
 /** Deletes a file from the media library. Files in use on the site are kept. */
 export async function removeAsset(form: FormData) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("media");
   const asset = await db.asset.findUnique({ where: { id: str(form, "id") } });
   if (!asset) redirect("/admin/media");
   const use = await assetUse(asset);

@@ -15,7 +15,7 @@ const done = (hash: string, error?: string): never => {
 };
 
 export async function saveArea(form: FormData) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("programme");
   const id = str(form, "id");
   const name = str(form, "name", 80);
   const description = str(form, "description", 300);
@@ -35,7 +35,7 @@ export async function saveArea(form: FormData) {
 }
 
 export async function deleteArea(form: FormData) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("programme");
   const id = str(form, "id");
   await db.programmeArea.deleteMany({ where: { id } });
   await audit(admin.id, "area-removed", "ProgrammeArea", id);
@@ -43,7 +43,7 @@ export async function deleteArea(form: FormData) {
 }
 
 export async function saveTeam(form: FormData) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("programme");
   const id = str(form, "id");
   const name = str(form, "name", 80);
   const description = str(form, "description", 300);
@@ -58,7 +58,7 @@ export async function saveTeam(form: FormData) {
 }
 
 export async function deleteTeam(form: FormData) {
-  const admin = await requireAdmin("COORDINATOR");
+  const admin = await requireAdmin("programme");
   const id = str(form, "id");
   await db.volunteerTeam.deleteMany({ where: { id } });
   await audit(admin.id, "team-removed", "VolunteerTeam", id);

@@ -10,7 +10,7 @@ const pdf = Buffer.from("%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntraile
 
 test.describe("flyers", () => {
   test.describe.configure({ mode: "serial" });
-  test.use({ storageState: storageState("coordinator") });
+  test.use({ storageState: storageState("owner") });
 
   const title = `E2E Flyer Day ${stamp}`;
   const slug = `e2e-flyer-day-${stamp}`;
@@ -66,7 +66,7 @@ test.describe("flyers", () => {
 });
 
 test.describe("media library", () => {
-  test.use({ storageState: storageState("coordinator") });
+  test.use({ storageState: storageState("owner") });
 
   test("an image and a PDF are added, linked and deleted", async ({ page }) => {
     const image = `e2e-logo-${stamp}.jpg`;
@@ -141,7 +141,7 @@ test.describe("who can use the media library", () => {
 
     test("cannot open the library or upload to it", async ({ page }) => {
       await page.goto("/admin/media");
-      await expect(page).toHaveURL(/\/admin\?denied=1$/);
+      await expect(page).toHaveURL(/\/admin\/patients\?denied=1$/);
       const upload = await page.request.post("/admin/media/upload", { multipart: { kind: "FILE", file: { name: "a.pdf", mimeType: "application/pdf", buffer: pdf } } });
       expect(upload.status()).toBe(403);
     });
@@ -149,7 +149,7 @@ test.describe("who can use the media library", () => {
 });
 
 test.describe("a photo's file goes when the photo is removed", () => {
-  test.use({ storageState: storageState("coordinator") });
+  test.use({ storageState: storageState("owner") });
 
   test("removing a gallery photo deletes its file", async ({ page }) => {
     const id = await createOutreach(page, { title: `E2E Photo Tidy ${stamp}`, slug: `e2e-photo-tidy-${stamp}`, date: "2026-04-11", status: "Completed" });

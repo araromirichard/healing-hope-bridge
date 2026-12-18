@@ -11,7 +11,7 @@ import { readUpload, uploadError as fail } from "@/lib/upload";
  * are. Coordinators and Owners only.
  */
 export async function POST(request: Request) {
-  const upload = await readUpload(request, "COORDINATOR", "files");
+  const upload = await readUpload(request, "media", "files");
   if (upload instanceof Response) return upload;
   const { admin, form } = upload;
 

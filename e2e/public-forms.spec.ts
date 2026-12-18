@@ -19,7 +19,7 @@ test("a volunteer and gift pledge reaches the volunteers and gifts pages", async
   await page.getByRole("button", { name: "Count me in" }).click();
   await expect(page).toHaveURL(/\/thanks\//);
 
-  const coordinator = await browser.newContext({ storageState: storageState("coordinator") });
+  const coordinator = await browser.newContext({ storageState: storageState("owner") });
   const admin = await coordinator.newPage();
   await admin.goto("/admin/volunteers");
   await expect(admin.getByText(name).first()).toBeVisible();
@@ -47,7 +47,7 @@ test("contact and partner messages reach the enquiries page", async ({ page, bro
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByRole("status")).toBeVisible();
 
-  const coordinator = await browser.newContext({ storageState: storageState("coordinator") });
+  const coordinator = await browser.newContext({ storageState: storageState("owner") });
   const admin = await coordinator.newPage();
   await admin.goto("/admin/enquiries");
   await expect(admin.locator("tr", { hasText: contact })).toContainText("Contact");
@@ -67,7 +67,7 @@ test("stay in touch adds a subscriber", async ({ page, browser }) => {
   await page.getByRole("button", { name: "Keep me posted" }).click();
   await expect(page.getByRole("status")).toHaveText("Thank you. We will let you know when the next outreach is announced.");
 
-  const coordinator = await browser.newContext({ storageState: storageState("coordinator") });
+  const coordinator = await browser.newContext({ storageState: storageState("owner") });
   const admin = await coordinator.newPage();
   await admin.goto("/admin/enquiries");
   await expect(admin.getByText(email)).toBeVisible();
@@ -85,7 +85,7 @@ test("the hidden spam field rejects bots and saves nothing", async ({ page, brow
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText("Something went wrong and your details were not saved.")).toBeVisible();
 
-  const coordinator = await browser.newContext({ storageState: storageState("coordinator") });
+  const coordinator = await browser.newContext({ storageState: storageState("owner") });
   const admin = await coordinator.newPage();
   await admin.goto("/admin/enquiries");
   await expect(admin.getByText(message)).toHaveCount(0);

@@ -10,7 +10,7 @@ import { addImage, deleteImage, deleteStat, fillFromRecords, saveCaption, saveSt
 export const metadata = { title: "Results and photos" };
 
 export default async function ImpactAdminPage({ searchParams }: { searchParams: Promise<{ outreach?: string; error?: string; saved?: string }> }) {
-  await requireAdmin("COORDINATOR");
+  await requireAdmin("results");
   const params = await searchParams;
   const { outreaches, selected } = await pickOutreach(params.outreach);
 

@@ -17,23 +17,38 @@ test.describe("signed out", () => {
   });
 });
 
-test.describe("desk", () => {
+test.describe("admin (patient registration only)", () => {
   test.use({ storageState: storageState("desk") });
 
-  test("sees only desk pages", async ({ page }) => {
-    await page.goto("/admin");
+  test("sees only the patients page", async ({ page }) => {
+    await page.goto("/admin/patients");
     const nav = page.locator(".admin__side");
-    await expect(nav.getByRole("link", { name: "Check-in" })).toBeVisible();
-    await expect(nav.getByRole("link", { name: "People" })).toHaveCount(0);
-    await expect(nav.getByRole("link", { name: "Settings" })).toHaveCount(0);
+    await expect(nav.getByRole("link", { name: "Patients" })).toBeVisible();
+    for (const label of ["Dashboard", "Check-in", "People", "Settings"]) await expect(nav.getByRole("link", { name: label })).toHaveCount(0);
   });
 
-  test("is turned away from coordinator pages", async ({ page }) => {
-    for (const path of ["/admin/people", "/admin/settings", "/admin/users"]) {
+  test("is turned away from every other page", async ({ page }) => {
+    for (const path of ["/admin", "/admin/check-in", "/admin/people", "/admin/outreaches", "/admin/settings", "/admin/users"]) {
       await page.goto(path);
-      await expect(page).toHaveURL(/\/admin\?denied=1$/);
+      await expect(page, path).toHaveURL(/\/admin\/patients\?denied=1$/);
     }
     await expect(page.getByText("Your login does not have access to that page.")).toBeVisible();
+  });
+});
+
+test.describe("medical lead", () => {
+  test.use({ storageState: storageState("medical") });
+
+  test("sees check-in and patients, and nothing else", async ({ page }) => {
+    await page.goto("/admin/check-in");
+    const nav = page.locator(".admin__side");
+    await expect(nav.getByRole("link", { name: "Check-in" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Patients" })).toBeVisible();
+    for (const label of ["Dashboard", "People", "Outreaches", "Settings"]) await expect(nav.getByRole("link", { name: label })).toHaveCount(0);
+    for (const path of ["/admin", "/admin/people", "/admin/users"]) {
+      await page.goto(path);
+      await expect(page, path).toHaveURL(/\/admin\/check-in\?denied=1$/);
+    }
   });
 
   test("can add a walk-in", async ({ page }) => {
@@ -49,17 +64,15 @@ test.describe("desk", () => {
   });
 });
 
-test.describe("coordinator", () => {
-  test.use({ storageState: storageState("coordinator") });
+test.describe("super admin pages", () => {
+  test.use({ storageState: storageState("owner") });
 
-  test("can open coordinator pages but not owner pages", async ({ page }) => {
-    for (const path of ["/admin/people", "/admin/volunteers", "/admin/gifts", "/admin/outreaches", "/admin/enquiries"]) {
+  test("open for the super admin", async ({ page }) => {
+    for (const path of ["/admin/people", "/admin/volunteers", "/admin/gifts", "/admin/outreaches", "/admin/enquiries", "/admin/check-in", "/admin/patients"]) {
       const response = await page.goto(path);
       expect(response?.status(), path).toBe(200);
       await expect(page).toHaveURL(new RegExp(`${path}$`));
     }
-    await page.goto("/admin/users");
-    await expect(page).toHaveURL(/denied=1/);
   });
 
   test("can export people as CSV", async ({ page }) => {

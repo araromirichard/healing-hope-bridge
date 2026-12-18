@@ -20,15 +20,15 @@ test.describe("desk", () => {
 
   test("cannot export people or upload photos", async ({ page }) => {
     const exported = await page.request.get("/admin/people/export");
-    expect(exported.url()).toMatch(/\/admin\?denied=1$/);
+    expect(exported.url()).toMatch(/\/admin\/patients\?denied=1$/);
     expect(exported.headers()["content-type"]).not.toContain("text/csv");
 
     expect((await page.request.post("/admin/impact/upload", { multipart: await photo("x") })).status()).toBe(403);
   });
 });
 
-test.describe("coordinator", () => {
-  test.use({ storageState: storageState("coordinator") });
+test.describe("super admin", () => {
+  test.use({ storageState: storageState("owner") });
 
   test("the CSV export has the expected columns", async ({ page }) => {
     const response = await page.request.get("/admin/people/export?outreach=all");

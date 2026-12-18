@@ -16,7 +16,7 @@ const ERRORS: Record<string, string> = {
 };
 
 export default async function GiftsPage({ searchParams }: { searchParams: Promise<{ outreach?: string; error?: string }> }) {
-  await requireAdmin("COORDINATOR");
+  await requireAdmin("gifts");
   const params = await searchParams;
   const { outreaches, selected } = await pickOutreach(params.outreach);
   const outreachId = params.outreach === "all" ? undefined : selected?.id;

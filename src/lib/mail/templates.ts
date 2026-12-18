@@ -177,6 +177,55 @@ export const templates = {
     };
   },
 
+  /**
+   * To blood donors shortly before the drive: thanks for volunteering, when and
+   * where, their ID and QR code again, and how to prepare. `day` says whether
+   * the drive is today or tomorrow when the email goes out, so it can say so.
+   */
+  donorReminder(data: { fullName: string; donorNumber: string | null; reference: string; outreach: OutreachInfo & { address: string }; day: "today" | "tomorrow" | null; prepare: string[] }, locale: Locale): EmailContent {
+    const o = data.outreach;
+    const fr = { today: "aujourd’hui", tomorrow: "demain" } as const;
+    const whenFr = data.day ? `${fr[data.day]}, ${o.date}` : `le ${o.date}`;
+    const whenEn = data.day ? `${data.day}, ${o.date}` : `on ${o.date}`;
+    const image = data.donorNumber ? { url: link(`/donor-qr/${data.donorNumber}`), alt: data.donorNumber } : undefined;
+    if (locale === "fr") {
+      return {
+        subject: `Merci, et à ${data.day ? fr[data.day] : "bientôt"} : ${o.title}`,
+        heading: SITE_NAME,
+        paragraphs: [
+          `Bonjour ${data.fullName.trim()},`,
+          "Merci de vous être porté volontaire pour donner votre sang. Votre geste peut sauver des vies.",
+          `Petit rappel : ${o.title} a lieu ${whenFr} à ${o.time}, ${o.venue}, ${o.address}.`,
+        ],
+        highlight: data.donorNumber
+          ? { label: "Votre identifiant de donneur", value: data.donorNumber, image, caption: "Présentez cet identifiant (ou ce code QR) et votre nom complet au bureau de vérification." }
+          : { label: "Votre référence", value: data.reference, caption: "Présentez cette référence et votre nom complet au bureau de vérification." },
+        steps: data.prepare.length ? { title: "Pour bien vous préparer", items: data.prepare } : undefined,
+        closing: ["L’examen médical sur place détermine si vous pouvez donner ce jour-là.", "Merci encore pour votre générosité. À très vite !"],
+        signOff: { name: CHURCH, motto: "Ensemble, nous pouvons sauver des vies." },
+        action: { label: "Détails et itinéraire", url: link(`/outreaches/${o.slug}`) },
+        footnote: "Vous recevez cet e-mail parce que vous vous êtes inscrit au don de sang. Pour faire corriger ou supprimer vos informations, répondez à ce message.",
+      };
+    }
+    return {
+      subject: `Thank you, see you ${data.day ?? "soon"}: ${o.title}`,
+      heading: SITE_NAME,
+      paragraphs: [
+        `Dear ${data.fullName.trim()},`,
+        "Thank you for volunteering to give blood. Your donation can save lives, and we are grateful you have chosen to be part of this.",
+        `A reminder that ${o.title} is ${whenEn} at ${o.time}, ${o.venue}, ${o.address}.`,
+      ],
+      highlight: data.donorNumber
+        ? { label: "Your donor registration ID", value: data.donorNumber, image, caption: "Show this ID (or the QR code) and your full name at the verification desk." }
+        : { label: "Your reference", value: data.reference, caption: "Show this reference and your full name at the verification desk." },
+      steps: data.prepare.length ? { title: "How to prepare", items: data.prepare } : undefined,
+      closing: ["Medical screening on the day decides whether you can donate.", "Thank you again for your generosity. We look forward to seeing you!"],
+      signOff: { name: CHURCH, motto: "Together, we can save lives." },
+      action: { label: "Details and directions", url: link(`/outreaches/${o.slug}`) },
+      footnote: "You are receiving this because you registered to give blood. To have your details corrected or removed, reply to this email.",
+    };
+  },
+
   /** After an outreach, to those who came or served. */
   thankYou(data: { fullName: string; outreach: OutreachInfo }, locale: Locale): EmailContent {
     const o = data.outreach;
@@ -216,6 +265,22 @@ export const templates = {
       paragraphs: [`From ${data.name}${data.organisation ? `, ${data.organisation}` : ""}:`, data.message],
       action: { label: "Reply from the dashboard", url: link("/admin/enquiries") },
       footnote: "Their contact details are in the dashboard. Change who receives these alerts under Settings.",
+    };
+  },
+
+  /** To someone given a dashboard login: how to sign in, and to change the password they were given. */
+  teamLogin(data: { name: string; email: string; password: string; role: string; anyTime: boolean; expires: string; loginUrl: string; accountUrl: string }): EmailContent {
+    return {
+      subject: `Welcome to the ${SITE_NAME} team`,
+      heading: `Welcome, ${first(data.name)}.`,
+      paragraphs: [
+        `You have been given a login to the ${SITE_NAME} team dashboard, as ${data.role}.`,
+        `Email: ${data.email}\nTemporary password: ${data.password}`,
+        `This temporary password works until ${data.expires} (24 hours). When you sign in you will be asked to choose your own password straight away; you can also change it any time under My account (${data.accountUrl}).`,
+        `${data.anyTime ? "You can sign in at any time." : "The dashboard opens for the team on outreach days, from 8:00 am to 4:00 pm."} Keep your password to yourself: never share your login.`,
+      ],
+      action: { label: "Sign in", url: data.loginUrl },
+      footnote: "If you were not expecting this, reply to this email and let us know.",
     };
   },
 

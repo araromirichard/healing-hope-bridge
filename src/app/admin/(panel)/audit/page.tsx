@@ -6,7 +6,7 @@ import { displayPhone } from "@/lib/phone";
 export const metadata = { title: "Activity log" };
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  await requireAdmin("OWNER");
+  await requireAdmin("owner");
   const q = ((await searchParams).q ?? "").trim().slice(0, 100);
   const [entries, messages] = await Promise.all([
     db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 200, include: { adminUser: { select: { name: true } } } }),

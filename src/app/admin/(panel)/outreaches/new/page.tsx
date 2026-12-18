@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 export const metadata = { title: "New outreach" };
 
 export default async function NewOutreachPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  await requireAdmin("COORDINATOR");
+  await requireAdmin("outreaches");
   const { error } = await searchParams;
   return (
     <>

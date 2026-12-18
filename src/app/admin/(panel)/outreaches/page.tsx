@@ -8,7 +8,7 @@ export const metadata = { title: "Outreaches" };
 const BADGE = { DRAFT: "admin-badge admin-badge--amber", PUBLISHED: "admin-badge admin-badge--green", COMPLETED: "admin-badge admin-badge--navy" } as const;
 
 export default async function OutreachesPage() {
-  await requireAdmin("COORDINATOR");
+  await requireAdmin("outreaches");
   const outreaches = await db.outreach.findMany({ orderBy: { startsAt: "desc" }, include: { _count: { select: { participations: true, gifts: true } } } });
   const now = new Date();
 

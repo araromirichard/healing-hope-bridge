@@ -10,7 +10,7 @@ export const TEST_DATABASE_URL = process.env.E2E_DATABASE_URL ?? "postgresql://h
 
 export const USERS = {
   owner: { email: "owner@e2e.test", password: "e2e-owner-password", name: "Olu Owner", role: "OWNER" },
-  coordinator: { email: "coordinator@e2e.test", password: "e2e-coordinator-password", name: "Chidi Coordinator", role: "COORDINATOR" },
+  medical: { email: "medical@e2e.test", password: "e2e-medical-password", name: "Mope Medical", role: "MEDICAL_LEAD" },
   desk: { email: "desk@e2e.test", password: "e2e-desk-password", name: "Dami Desk", role: "DESK" },
 } as const;
 

@@ -6,8 +6,11 @@ import { db } from "@/lib/db";
 import { safeUrl, str } from "@/lib/form";
 import { templates } from "@/lib/mail/templates";
 import { PROVIDER_NAMES, mailProvider } from "@/lib/mail/transport";
-import { parseAddresses, sendEmail } from "@/lib/messaging";
+import { parseAddresses, sendEmail, sendSms } from "@/lib/messaging";
+import { normalisePhone } from "@/lib/phone";
 import { SETTING_KEYS, type SettingKey, getSettings } from "@/lib/settings";
+import { SITE_NAME } from "@/lib/site";
+import { smsProvider } from "@/lib/sms";
 
 export const metadata = { title: "Settings" };
 
@@ -15,7 +18,7 @@ const URL_KEYS: SettingKey[] = ["facebookUrl", "instagramUrl", "youtubeUrl", "xU
 
 async function saveSettings(form: FormData) {
   "use server";
-  const admin = await requireAdmin("OWNER");
+  const admin = await requireAdmin("owner");
   const before = await getSettings();
   const changed: string[] = [];
 
@@ -42,7 +45,7 @@ async function saveSettings(form: FormData) {
 /** Sends a test email, so an Owner can confirm the connection before relying on it. */
 async function sendTest(form: FormData) {
   "use server";
-  const admin = await requireAdmin("OWNER");
+  const admin = await requireAdmin("owner");
   const to = parseAddresses(str(form, "to", 200))[0];
   if (!to) redirect("/admin/settings?error=" + encodeURIComponent("Enter an email address to send the test to."));
   const status = await sendEmail({ to, template: "test", content: templates.test({ sentBy: admin.name }) });
@@ -54,6 +57,23 @@ async function sendTest(form: FormData) {
         ? "The mail provider refused the test email. Check its settings; the reason is in the server log."
         : "Email is not connected yet, so the test was only recorded in the activity log.";
   redirect(`/admin/settings?${status === "sent" ? "note" : "error"}=${encodeURIComponent(message)}#email`);
+}
+
+/** Sends a test text, so an Owner can confirm BulkSMSLive works before relying on it. */
+async function sendTestSms(form: FormData) {
+  "use server";
+  const admin = await requireAdmin("owner");
+  const to = normalisePhone(str(form, "to", 30));
+  if (!to) redirect("/admin/settings?error=" + encodeURIComponent("Enter a Nigerian phone number to send the test to.") + "#sms");
+  const status = await sendSms({ recipient: to, template: "test", body: `Test message from ${SITE_NAME}, sent by ${admin.name}. If you can read this, the site can send texts.` });
+  await audit(admin.id, "test-sms", "SiteSetting", null, status);
+  const message =
+    status === "sent"
+      ? `Test text sent to ${to}.`
+      : status === "failed"
+        ? "BulkSMSLive refused the test text. Check the API key, sender name and units; the reason is in the server log."
+        : "SMS is not connected yet, so the test was only recorded in the activity log.";
+  redirect(`/admin/settings?${status === "sent" ? "note" : "error"}=${encodeURIComponent(message)}#sms`);
 }
 
 const FIELDS: { title: string; hint?: string; fields: [SettingKey, string, string?][] }[] = [
@@ -94,7 +114,7 @@ const FIELDS: { title: string; hint?: string; fields: [SettingKey, string, strin
 ];
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; note?: string }> }) {
-  await requireAdmin("OWNER");
+  await requireAdmin("owner");
   const [settings, query] = await Promise.all([getSettings(), searchParams]);
   const provider = mailProvider();
 
@@ -122,7 +142,27 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <input className="field__input" id="test-to" name="to" type="email" autoComplete="off" required />
           </div>
           <button className="admin-button" type="submit">
-            Send test
+            Send test email
+          </button>
+        </form>
+      </section>
+
+      <section className="admin-card" id="sms">
+        <h2 className="admin-card__title">Text messages (SMS)</h2>
+        <p className="admin-card__hint">
+          {smsProvider() === "none"
+            ? "SMS is not connected. Texts are only recorded in the activity log, for the team to call or text by hand. To connect BulkSMSLive, set BULKSMSLIVE_API_KEY and SMS_SENDER_NAME in the hosting settings."
+            : `Texts are sent through BulkSMSLive, from ${process.env.SMS_SENDER_NAME}. Each text uses units on the BulkSMSLive account.`}
+        </p>
+        <form className="admin-form admin-form--inline" action={sendTestSms}>
+          <div className="field field--grow">
+            <label className="field__label" htmlFor="test-sms-to">
+              Send a test text to
+            </label>
+            <input className="field__input" id="test-sms-to" name="to" type="tel" inputMode="tel" autoComplete="off" required />
+          </div>
+          <button className="admin-button" type="submit">
+            Send test text
           </button>
         </form>
       </section>
