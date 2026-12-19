@@ -13,6 +13,7 @@ import type { Locale } from "@/lib/i18n/fill";
 import { templates } from "@/lib/mail/templates";
 import { sendSms, sendEmail } from "@/lib/messaging";
 import { TIME_ZONE } from "@/lib/site";
+import { withSendLock } from "@/lib/send-lock";
 import { smsProvider } from "@/lib/sms";
 
 const STATUSES: OutreachStatus[] = ["DRAFT", "PUBLISHED", "COMPLETED"];
@@ -130,27 +131,30 @@ export async function sendOutreachMessages(form: FormData) {
   });
 
   let emailed = 0;
-  for (const { person, donorNumber } of participations) {
-    const locale: Locale = person.locale === "fr" ? "fr" : "en";
-    const info = { title: outreach.title, date: formatDate(outreach.startsAt, locale), time: formatTime(outreach.startsAt, locale), venue: outreach.venueName, slug: outreach.slug };
+  const ran = await withSendLock(`${kind}:${outreachId}`, async () => {
+    for (const { person, donorNumber } of participations) {
+      const locale: Locale = person.locale === "fr" ? "fr" : "en";
+      const info = { title: outreach.title, date: formatDate(outreach.startsAt, locale), time: formatTime(outreach.startsAt, locale), venue: outreach.venueName, slug: outreach.slug };
 
-    if (person.email) {
-      const content = kind === "reminder" ? templates.reminder({ fullName: person.fullName, reference: person.reference, outreach: info, donorNumber }, locale) : templates.thankYou({ fullName: person.fullName, outreach: info }, locale);
-      if ((await sendEmail({ to: person.email, template: kind === "reminder" ? "reminder" : "thankYou", content, personId: person.id })) === "sent") emailed++;
-    } else {
-      // No email address: recorded so the team can see who still needs a call or a text.
-      const first = person.fullName.split(" ")[0];
-      await sendSms({
-        personId: person.id,
-        recipient: person.phone,
-        template: kind,
-        body:
-          kind === "reminder"
-            ? `Hello ${first}, a reminder: ${info.title} is on ${info.date} at ${info.time}, ${info.venue}. Your reference is ${person.reference}.${donorNumber ? ` Your blood donor registration number is ${donorNumber}.` : ""} See you there!`
-            : `Thank you, ${first}, for being part of ${info.title}. What you gave made a real difference. Healing & Hope Bridge.`,
-      });
+      if (person.email) {
+        const content = kind === "reminder" ? templates.reminder({ fullName: person.fullName, reference: person.reference, outreach: info, donorNumber }, locale) : templates.thankYou({ fullName: person.fullName, outreach: info }, locale);
+        if ((await sendEmail({ to: person.email, template: kind === "reminder" ? "reminder" : "thankYou", content, personId: person.id })) === "sent") emailed++;
+      } else {
+        // No email address: recorded so the team can see who still needs a call or a text.
+        const first = person.fullName.split(" ")[0];
+        await sendSms({
+          personId: person.id,
+          recipient: person.phone,
+          template: kind,
+          body:
+            kind === "reminder"
+              ? `Hello ${first}, a reminder: ${info.title} is on ${info.date} at ${info.time}, ${info.venue}. Your reference is ${person.reference}.${donorNumber ? ` Your blood donor registration number is ${donorNumber}.` : ""} See you there!`
+              : `Thank you, ${first}, for being part of ${info.title}. What you gave made a real difference. Healing & Hope Bridge.`,
+        });
+      }
     }
-  }
+  });
+  if (!ran) fail(`/admin/outreaches/${outreachId}`, "Those messages are already being sent. Give it a minute, then refresh.");
   await audit(admin.id, `messages-${kind}`, "Outreach", outreachId, `${participations.length} people`);
   redirect(`/admin/outreaches/${outreachId}?sent=${participations.length}&emailed=${emailed}`);
 }
@@ -179,53 +183,56 @@ export async function sendDonorReminder(form: FormData) {
   if (outreach.endsAt < new Date()) fail(back, "This outreach is over.");
 
   const donors = await db.participation.findMany({ where: { outreachId, isDonor: true, donorStatus: { not: "NO_SHOW" } }, include: { person: true } });
-  const recent = await db.messageLog.findMany({
-    where: { template: "donorReminder", status: { in: ["sent", "not-sent"] }, personId: { in: donors.map((d) => d.personId) }, createdAt: { gte: new Date(Date.now() - 3 * 864e5) } },
-    select: { personId: true, channel: true, status: true },
-  });
-  const done = (test: (channel: string) => boolean) => new Set(recent.filter((r) => test(r.channel)).map((r) => r.personId));
-  const emailedBefore = done((c) => c.startsWith("email:"));
-  const textedBefore = done((c) => c.startsWith("sms:"));
-  // Recorded only, because nothing was connected at the time.
-  const loggedBefore = done((c) => c === "log");
-  const day = relativeDay(outreach.startsAt);
-
-  // Everyone is texted once SMS is connected; those with an email are also emailed.
-  const texting = smsProvider() !== "none";
   let emailed = 0;
   let texted = 0;
   let failed = 0;
   let skipped = 0;
   let phoneOnly = 0;
-  for (const { person, donorNumber } of donors) {
-    const wantEmail = Boolean(person.email) && !emailedBefore.has(person.id) && !loggedBefore.has(person.id);
-    const wantText = texting ? !textedBefore.has(person.id) : !person.email && !loggedBefore.has(person.id);
-    if (!wantEmail && !wantText) {
-      skipped++;
-      continue;
+  const ran = await withSendLock(`donor-reminder:${outreachId}`, async () => {
+    const recent = await db.messageLog.findMany({
+      where: { template: "donorReminder", status: { in: ["sent", "not-sent"] }, personId: { in: donors.map((d) => d.personId) }, createdAt: { gte: new Date(Date.now() - 3 * 864e5) } },
+      select: { personId: true, channel: true, status: true },
+    });
+    const done = (test: (channel: string) => boolean) => new Set(recent.filter((r) => test(r.channel)).map((r) => r.personId));
+    const emailedBefore = done((c) => c.startsWith("email:"));
+    const textedBefore = done((c) => c.startsWith("sms:"));
+    // Recorded only, because nothing was connected at the time.
+    const loggedBefore = done((c) => c === "log");
+    const day = relativeDay(outreach.startsAt);
+
+    // Everyone is texted once SMS is connected; those with an email are also emailed.
+    const texting = smsProvider() !== "none";
+    for (const { person, donorNumber } of donors) {
+      const wantEmail = Boolean(person.email) && !emailedBefore.has(person.id) && !loggedBefore.has(person.id);
+      const wantText = texting ? !textedBefore.has(person.id) : !person.email && !loggedBefore.has(person.id);
+      if (!wantEmail && !wantText) {
+        skipped++;
+        continue;
+      }
+      const locale: Locale = person.locale === "fr" ? "fr" : "en";
+      const fr = (outreach.fr ?? {}) as { prepare?: string[] };
+      const info = { title: outreach.title, date: formatDate(outreach.startsAt, locale), time: formatTime(outreach.startsAt, locale), venue: outreach.venueName, address: outreach.address, slug: outreach.slug };
+      if (wantEmail && person.email) {
+        const content = templates.donorReminder({ fullName: person.fullName, donorNumber, reference: person.reference, outreach: info, day, prepare: locale === "fr" && fr.prepare?.length ? fr.prepare : outreach.prepare }, locale);
+        const status = await sendEmail({ to: person.email, template: "donorReminder", content, personId: person.id });
+        if (status === "sent") emailed++;
+        if (status === "failed") failed++;
+      }
+      if (wantText) {
+        if (!texting) phoneOnly++;
+        const short = formatDateShort(outreach.startsAt).replace(/ \d{4}$/, "");
+        const status = await sendSms({
+          personId: person.id,
+          recipient: person.phone,
+          template: "donorReminder",
+          body: `Hello ${person.fullName.split(" ")[0]}, thank you for volunteering to give blood. ${info.title} is ${day ? `${day}, ` : ""}${short}, ${info.time} at ${info.venue}.${donorNumber ? ` Donor ID: ${donorNumber}.` : ""} Eat well and drink plenty of water before you come. See you!`,
+        });
+        if (status === "sent") texted++;
+        if (status === "failed") failed++;
+      }
     }
-    const locale: Locale = person.locale === "fr" ? "fr" : "en";
-    const fr = (outreach.fr ?? {}) as { prepare?: string[] };
-    const info = { title: outreach.title, date: formatDate(outreach.startsAt, locale), time: formatTime(outreach.startsAt, locale), venue: outreach.venueName, address: outreach.address, slug: outreach.slug };
-    if (wantEmail && person.email) {
-      const content = templates.donorReminder({ fullName: person.fullName, donorNumber, reference: person.reference, outreach: info, day, prepare: locale === "fr" && fr.prepare?.length ? fr.prepare : outreach.prepare }, locale);
-      const status = await sendEmail({ to: person.email, template: "donorReminder", content, personId: person.id });
-      if (status === "sent") emailed++;
-      if (status === "failed") failed++;
-    }
-    if (wantText) {
-      if (!texting) phoneOnly++;
-      const short = formatDateShort(outreach.startsAt).replace(/ \d{4}$/, "");
-      const status = await sendSms({
-        personId: person.id,
-        recipient: person.phone,
-        template: "donorReminder",
-        body: `Hello ${person.fullName.split(" ")[0]}, thank you for volunteering to give blood. ${info.title} is ${day ? `${day}, ` : ""}${short}, ${info.time} at ${info.venue}.${donorNumber ? ` Donor ID: ${donorNumber}.` : ""} Eat well and drink plenty of water before you come. See you!`,
-      });
-      if (status === "sent") texted++;
-      if (status === "failed") failed++;
-    }
-  }
+  });
+  if (!ran) fail(back, "The reminder is already being sent. Give it a minute, then refresh.");
   await audit(admin.id, "messages-donor-reminder", "Outreach", outreachId, `${emailed} emailed · ${texted} texted · ${failed} failed · ${phoneOnly} phone only · ${skipped} already reminded`);
   redirect(`${back}?donorReminded=${emailed}&texted=${texted}&failed=${failed}&phoneOnly=${phoneOnly}&skipped=${skipped}`);
 }

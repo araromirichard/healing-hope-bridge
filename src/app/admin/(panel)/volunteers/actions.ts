@@ -11,6 +11,7 @@ import type { Locale } from "@/lib/i18n/fill";
 import { templates } from "@/lib/mail/templates";
 import { sendEmail, sendSms } from "@/lib/messaging";
 import { uniqueReference } from "@/lib/signup";
+import { withSendLock } from "@/lib/send-lock";
 import { smsProvider } from "@/lib/sms";
 
 /** Assigns a volunteer to a team for one outreach. */
@@ -107,47 +108,52 @@ export async function thankVolunteers(form: FormData) {
     where: { outreachId, isVolunteer: true },
     include: { person: { include: { volunteer: { include: { preferredTeam: true } } } }, assignedTeam: true },
   });
-  const before = await db.messageLog.findMany({
-    where: { template: "volunteerThankYou", status: { in: ["sent", "not-sent"] }, personId: { in: volunteers.map((v) => v.personId) } },
-    select: { personId: true, channel: true },
-  });
-  const done = (test: (channel: string) => boolean) => new Set(before.filter((m) => test(m.channel)).map((m) => m.personId));
-  const emailedBefore = done((c) => c.startsWith("email:"));
-  const textedBefore = done((c) => c.startsWith("sms:"));
-  const loggedBefore = done((c) => c === "log");
   const texting = smsProvider() !== "none";
 
   let emailed = 0;
   let texted = 0;
   let failed = 0;
   let skipped = 0;
-  for (const v of volunteers) {
-    const { person } = v;
-    const wantEmail = Boolean(person.email) && !emailedBefore.has(person.id) && !loggedBefore.has(person.id);
-    const wantText = Boolean(person.phone) && (texting ? !textedBefore.has(person.id) : !person.email && !loggedBefore.has(person.id));
-    if (!wantEmail && !wantText) {
-      skipped++;
-      continue;
+  const ran = await withSendLock(`volunteer-thanks:${outreachId}`, async () => {
+    // Read inside the lock, so a send that has just finished is seen.
+    const before = await db.messageLog.findMany({
+      where: { template: "volunteerThankYou", status: { in: ["sent", "not-sent"] }, personId: { in: volunteers.map((v) => v.personId) } },
+      select: { personId: true, channel: true },
+    });
+    const done = (test: (channel: string) => boolean) => new Set(before.filter((m) => test(m.channel)).map((m) => m.personId));
+    const emailedBefore = done((c) => c.startsWith("email:"));
+    const textedBefore = done((c) => c.startsWith("sms:"));
+    const loggedBefore = done((c) => c === "log");
+    for (const v of volunteers) {
+      const { person } = v;
+      const wantEmail = Boolean(person.email) && !emailedBefore.has(person.id) && !loggedBefore.has(person.id);
+      const wantText = Boolean(person.phone) && (texting ? !textedBefore.has(person.id) : !person.email && !loggedBefore.has(person.id));
+      if (!wantEmail && !wantText) {
+        skipped++;
+        continue;
+      }
+      const locale: Locale = person.locale === "fr" ? "fr" : "en";
+      const station = v.assignedTeam?.name ?? person.volunteer?.preferredTeam?.name ?? null;
+      const info = { title: outreach!.title, date: formatDate(outreach!.startsAt, locale), time: formatTime(outreach!.startsAt, locale), venue: outreach!.venueName, slug: outreach!.slug };
+      if (wantEmail && person.email) {
+        const status = await sendEmail({ to: person.email, template: "volunteerThankYou", content: templates.volunteerThankYou({ fullName: person.fullName, station, outreach: info }, locale), personId: person.id });
+        if (status === "sent") emailed++;
+        if (status === "failed") failed++;
+      }
+      if (wantText) {
+        const status = await sendSms({
+          personId: person.id,
+          recipient: person.phone,
+          template: "volunteerThankYou",
+          // Kept to one text (160 characters) so it costs as little as possible.
+          body: `Thank you, ${person.fullName.split(" ")[0]}, for volunteering at ${info.title}${station ? ` (${station})` : ""}. Your time and care made a real difference. - Healing & Hope Bridge`.slice(0, 160),
+        });
+        if (status === "sent") texted++;
+        if (status === "failed") failed++;
+      }
     }
-    const locale: Locale = person.locale === "fr" ? "fr" : "en";
-    const station = v.assignedTeam?.name ?? person.volunteer?.preferredTeam?.name ?? null;
-    const info = { title: outreach!.title, date: formatDate(outreach!.startsAt, locale), time: formatTime(outreach!.startsAt, locale), venue: outreach!.venueName, slug: outreach!.slug };
-    if (wantEmail && person.email) {
-      const status = await sendEmail({ to: person.email, template: "volunteerThankYou", content: templates.volunteerThankYou({ fullName: person.fullName, station, outreach: info }, locale), personId: person.id });
-      if (status === "sent") emailed++;
-      if (status === "failed") failed++;
-    }
-    if (wantText) {
-      const status = await sendSms({
-        personId: person.id,
-        recipient: person.phone,
-        template: "volunteerThankYou",
-        body: `Thank you, ${person.fullName.split(" ")[0]}, for serving as a volunteer at ${info.title}${station ? ` with ${station}` : ""}. Your time and care made a real difference. Healing & Hope Bridge.`,
-      });
-      if (status === "sent") texted++;
-      if (status === "failed") failed++;
-    }
-  }
+  });
+  if (!ran) back({ thankError: "The thank-you is already being sent. Give it a minute, then refresh." });
   await audit(admin.id, "messages-volunteer-thanks", "Outreach", outreachId, `${emailed} emailed · ${texted} texted · ${failed} failed · ${skipped} already thanked`);
   revalidatePath("/admin/volunteers");
   back({ thanked: `${emailed} emailed · ${texted} texted${failed ? ` · ${failed} failed` : ""}${skipped ? ` · ${skipped} already thanked, skipped` : ""}` });
