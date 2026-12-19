@@ -133,6 +133,7 @@ export const patientSchema = z.object({
   lastName: namePart("last name"),
   email: optionalEmail,
   phone,
+  address: optionalText(300),
   sex: z.enum(SEXES, "Choose an option. Prefer not to say is fine."),
   ageRange: z.enum(AGE_RANGES, "Choose an age range."),
   services: z.array(z.enum(PATIENT_SERVICES)).min(1, "Tick counselling, medical treatment or both."),

@@ -74,6 +74,12 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
               <td className="admin-table__strong">Email</td>
               <td>{person.email ? <a href={`mailto:${person.email}`}>{person.email}</a> : <span className="admin-table__muted">Not given</span>}</td>
             </tr>
+            {person.address && (
+              <tr>
+                <td className="admin-table__strong">Address</td>
+                <td>{person.address}</td>
+              </tr>
+            )}
             <tr>
               <td className="admin-table__strong">Blood group</td>
               <td>{person.bloodGroup ?? <span className="admin-table__muted">Not sure</span>}</td>

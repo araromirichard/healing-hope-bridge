@@ -26,6 +26,7 @@ test.describe("patients", () => {
     await page.getByLabel("Last name").fill(`Patient${stamp}`);
     await page.getByLabel("Phone number").fill(`0806${stamp}`);
     await page.getByLabel("Email").fill(`patient-${stamp}@e2e.test`);
+    await page.getByLabel("Address").fill("12 Ajose Street, Lekki");
     await page.getByLabel("Gender").selectOption("FEMALE");
     await page.getByLabel("Age range").selectOption("35-44");
     await page.getByLabel("Counselling").check();
@@ -43,6 +44,9 @@ test.describe("patients", () => {
 
     await page.goto(`/admin/people?outreach=${outreachId}&type=patient`);
     await expect(page.getByText(`Amaka Grace Patient${stamp}`)).toBeVisible();
+    await page.getByRole("link", { name: `Amaka Grace Patient${stamp}` }).click();
+    await expect(page.locator("tr", { hasText: "Address" })).toContainText("12 Ajose Street, Lekki");
+    await page.goBack();
 
     // Unfiltered, the heading says what people are taking part as.
     await page.goto(`/admin/people?outreach=${outreachId}`);

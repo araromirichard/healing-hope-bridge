@@ -18,6 +18,7 @@ export async function recordPatient(input: PatientInput, outreachId: string) {
       middleName: input.middleName,
       lastName: input.lastName,
       email: input.email ?? existing?.email ?? null,
+      address: input.address ?? existing?.address ?? null,
       sex: input.sex,
       ageRange: input.ageRange,
       consentAt: new Date(),
