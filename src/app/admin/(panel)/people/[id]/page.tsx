@@ -67,7 +67,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
             <tr>
               <td className="admin-table__strong">Phone</td>
               <td>
-                <a href={`tel:${person.phone}`}>{displayPhone(person.phone)}</a>
+                {person.phone ? <a href={`tel:${person.phone}`}>{displayPhone(person.phone)}</a> : <span className="admin-table__muted">Not given</span>}
               </td>
             </tr>
             <tr>

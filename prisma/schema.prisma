@@ -161,7 +161,8 @@ model Person {
   ageRange      String?
   /// Short code shown to the person and used at the desk, e.g. HHB-4F7KQ2.
   reference     String   @unique
-  phone         String   @unique
+  /// Empty for volunteers added by email only. People are otherwise matched by phone.
+  phone         String?  @unique
   email         String?
   bloodGroup    String?
   age           Int?

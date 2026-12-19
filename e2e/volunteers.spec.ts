@@ -1,0 +1,57 @@
+import { storageState } from "./env";
+import { expect, test } from "./fixtures";
+import { createOutreach } from "./helpers";
+
+// Volunteers the team adds with only a name, an email and their station.
+
+const stamp = String(Date.now()).slice(-7);
+
+test.describe("adding a volunteer", () => {
+  test.describe.configure({ mode: "serial" });
+  test.use({ storageState: storageState("owner") });
+  let outreachId = "";
+
+  test.beforeAll(async ({ browser }) => {
+    const page = await browser.newPage({ storageState: storageState("owner") });
+    const date = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
+    outreachId = await createOutreach(page, { title: `Volunteer day ${stamp}`, slug: `volunteer-day-${stamp}`, date, status: "Published" });
+    await page.close();
+  });
+
+  test("a name, an email and a station are enough, and they are added to the outreach", async ({ page }) => {
+    await page.goto(`/admin/volunteers?outreach=${outreachId}`);
+    const form = page.locator("#add");
+    await form.getByLabel("Name").fill(`Mide Media${stamp}`);
+    await form.getByLabel("Email").fill(`mide-${stamp}@e2e.test`);
+    await form.getByLabel("Station").selectOption({ label: "Media" });
+    await form.getByLabel(/They agreed to their details/).check();
+    await form.getByRole("button", { name: "Add volunteer" }).click();
+    await expect(page.getByText(`Mide Media${stamp} added to Media for Volunteer day ${stamp}.`)).toBeVisible();
+
+    const row = page.locator("tr", { hasText: `Mide Media${stamp}` }).first();
+    await expect(row).toBeVisible();
+    await expect(row).toContainText("Media");
+
+    // Their record has no phone, and says so.
+    await page.goto(`/admin/people?outreach=${outreachId}&q=${encodeURIComponent(`Mide Media${stamp}`)}`);
+    await page.getByRole("link", { name: `Mide Media${stamp}` }).click();
+    await expect(page.locator("tr", { hasText: "Phone" })).toContainText("Not given");
+  });
+
+  test("the same email again keeps one record", async ({ page }) => {
+    await page.goto(`/admin/volunteers?outreach=${outreachId}`);
+    const form = page.locator("#add");
+    await form.getByLabel("Name").fill(`Mide Again${stamp}`);
+    await form.getByLabel("Email").fill(`MIDE-${stamp}@e2e.test`);
+    await form.getByLabel("Station").selectOption({ label: "Counselling" });
+    await form.getByLabel(/They agreed to their details/).check();
+    await form.getByRole("button", { name: "Add volunteer" }).click();
+    await expect(page.getByText(`Mide Media${stamp} (already on record) added to Counselling`)).toBeVisible();
+  });
+
+  test("the new stations are offered", async ({ page }) => {
+    await page.goto("/admin/volunteers");
+    const station = page.locator("#add").getByLabel("Station");
+    for (const name of ["Counselling", "Media", "Protocol"]) await expect(station.locator("option", { hasText: name })).toHaveCount(1);
+  });
+});

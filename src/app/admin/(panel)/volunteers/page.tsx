@@ -4,11 +4,11 @@ import { pickOutreach } from "@/lib/admin";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { displayPhone } from "@/lib/phone";
-import { addToOutreach, assignTeam } from "./actions";
+import { addToOutreach, addVolunteer, assignTeam } from "./actions";
 
 export const metadata = { title: "Volunteers" };
 
-export default async function VolunteersPage({ searchParams }: { searchParams: Promise<{ outreach?: string; health?: string }> }) {
+export default async function VolunteersPage({ searchParams }: { searchParams: Promise<{ outreach?: string; health?: string; added?: string; error?: string }> }) {
   await requireAdmin("volunteers");
   const params = await searchParams;
   const { outreaches, selected } = await pickOutreach(params.outreach);
@@ -37,6 +37,61 @@ export default async function VolunteersPage({ searchParams }: { searchParams: P
         </div>
         <OutreachPicker outreaches={outreaches} selectedId={selected?.id} hidden={{ health: healthOnly ? "1" : "" }} />
       </header>
+
+      {params.added && <p className="notice notice--success">{params.added}</p>}
+      {params.error && <p className="notice">{params.error}</p>}
+
+      <section className="admin-card" id="add">
+        <h2 className="admin-card__title">Add a volunteer</h2>
+        <p className="admin-card__hint">For someone serving at a station, such as counselling or media. No login is made: they do not use the dashboard.</p>
+        <form className="admin-form" action={addVolunteer}>
+          {selected && <input type="hidden" name="outreachId" value={selected.id} />}
+          <div className="field field--half">
+            <label className="field__label" htmlFor="volunteer-name">
+              Name
+            </label>
+            <input className="field__input" id="volunteer-name" name="fullName" autoComplete="off" required />
+          </div>
+          <div className="field field--half">
+            <label className="field__label" htmlFor="volunteer-email">
+              Email
+            </label>
+            <input className="field__input" id="volunteer-email" name="email" type="email" autoComplete="off" required />
+          </div>
+          <div className="field field--half">
+            <label className="field__label" htmlFor="volunteer-team">
+              Station
+            </label>
+            <select className="field__input" id="volunteer-team" name="teamId" required defaultValue="">
+              <option value="" disabled>
+                Choose
+              </option>
+              {teams.map((team) => (
+                <option key={team.id} value={team.id}>
+                  {team.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            {selected && (
+              <label className="field__check">
+                <input type="checkbox" name="serving" defaultChecked />
+                <span>Serving at {selected.title}</span>
+              </label>
+            )}
+            <label className="field__check">
+              <input type="checkbox" name="consent" required />
+              <span>They agreed to their details being kept and to hear about future outreaches.</span>
+            </label>
+          </div>
+          <div className="admin-form__actions">
+            <button className="admin-button admin-button--primary" type="submit">
+              Add volunteer
+            </button>
+          </div>
+        </form>
+      </section>
 
       <p className="admin-head__actions">
         <Link className={healthOnly ? "admin-button" : "admin-button admin-button--on"} href={`/admin/volunteers?outreach=${selected?.id ?? ""}`}>
