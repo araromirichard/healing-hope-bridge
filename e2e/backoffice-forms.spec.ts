@@ -288,6 +288,38 @@ test.describe("check-in desk", () => {
     await expect(row).toContainText("Screening: Not screened · Donation: Not started · Package: Not collected");
   });
 
+  test("the super admin finds donors by how their day ended", async ({ page, browser }) => {
+    const tag = stamp();
+    const deferred = `Deferred Donor${tag}`;
+    const donated = `Given Donor${tag}`;
+    for (const [name, button] of [
+      [deferred, "Deferred"],
+      [donated, "Donated"],
+    ] as const) {
+      await addWalkIn(page, null, { name, phone: phone() });
+      await page.goto(`/admin/check-in?q=${encodeURIComponent(name)}`);
+      const row = page.locator(".checkin__person", { hasText: name });
+      await row.getByRole("button", { name: button, exact: true }).click();
+      await expect(row.getByRole("button", { name: `${button} ✓` })).toBeVisible();
+    }
+
+    const owner = await browser.newPage({ storageState: storageState("owner") });
+    const filter = async (outcome: string) => {
+      await owner.goto(`/admin/people?q=${tag}`);
+      await owner.getByLabel("Donation outcome").selectOption({ label: outcome });
+      await owner.getByRole("button", { name: "Filter" }).click();
+    };
+    await filter("Deferred (not allowed to donate)");
+    await expect(owner.locator("tr", { hasText: deferred })).toContainText("Deferred");
+    await expect(owner.locator("tr", { hasText: donated })).toHaveCount(0);
+    await filter("Donated");
+    await expect(owner.locator("tr", { hasText: donated })).toContainText("Donated");
+    await expect(owner.locator("tr", { hasText: deferred })).toHaveCount(0);
+    // The CSV download keeps the filter.
+    await expect(owner.getByRole("link", { name: "Download CSV" })).toHaveAttribute("href", /outcome=DONATED/);
+    await owner.close();
+  });
+
   test("a volunteer is marked as having served", async ({ page }) => {
     const name = `Served Helper${stamp()}`;
     await addWalkIn(page, null, { name, phone: phone(), donor: false, volunteer: true });

@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { DONOR_STATUS_LABELS, GIFT_LABELS, parsePeopleFilter, peopleWhere, personInclude, pickOutreach } from "@/lib/admin";
+import { DONATION_OUTCOMES, DONOR_STATUS_LABELS, GIFT_LABELS, donationOutcome, parsePeopleFilter, peopleWhere, personInclude, pickOutreach } from "@/lib/admin";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDateCompact } from "@/lib/format";
 import { displayPhone } from "@/lib/phone";
 
 const PAGE_SIZE = 50;
+const OUTCOME_BADGES = { DONATED: "Donated", DEFERRED: "Deferred", NOT_COMPLETED: "Did not complete", PASSED: "Passed screening", NOT_SCREENED: "Not screened" } as const;
 
 export const metadata = { title: "People" };
 
@@ -21,7 +22,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   const where = peopleWhere({ ...filter, outreachId });
   // Unfiltered, the heading also says what the people are taking part as. One
   // person can be several (a donor who also volunteers), so these can add up to more than the total.
-  const unfiltered = !filter.q && !filter.type && !filter.status;
+  const unfiltered = !filter.q && !filter.type && !filter.status && !filter.outcome;
   const kinds = [
     ["donor", "blood donor", "blood donors"],
     ["volunteer", "volunteer", "volunteers"],
@@ -44,6 +45,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   if (filter.q) query.set("q", filter.q);
   if (filter.type) query.set("type", filter.type);
   if (filter.status) query.set("status", filter.status);
+  if (filter.outcome) query.set("outcome", filter.outcome);
   const pageLink = (n: number) => `/admin/people?${query}&page=${n}`;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -118,6 +120,19 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
             ))}
           </select>
         </div>
+        <div className="field">
+          <label className="field__label" htmlFor="outcome">
+            Donation outcome
+          </label>
+          <select className="field__input" id="outcome" name="outcome" defaultValue={filter.outcome}>
+            <option value="">Any</option>
+            {Object.entries(DONATION_OUTCOMES).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
         <button className="admin-button admin-button--primary" type="submit">
           Filter
         </button>
@@ -145,6 +160,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
             )}
             {people.map((person) => {
               const donor = person.participations.find((p) => p.isDonor);
+              const outcome = donor ? donationOutcome(donor) : null;
               const volunteering = person.participations.some((p) => p.isVolunteer) || (!outreachId && person.volunteer);
               return (
                 <tr key={person.id}>
@@ -158,6 +174,9 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                   <td>{person.reference}</td>
                   <td>
                     {donor && <span className={donor.donorStatus === "ATTENDED" ? "admin-badge admin-badge--green" : "admin-badge admin-badge--red"}>Donor · {DONOR_STATUS_LABELS[donor.donorStatus]}</span>}
+                    {outcome && outcome !== "NOT_SCREENED" && (
+                      <span className={outcome === "DONATED" ? "admin-badge admin-badge--green" : outcome === "PASSED" ? "admin-badge admin-badge--navy" : "admin-badge admin-badge--red"}>{OUTCOME_BADGES[outcome]}</span>
+                    )}
                     {volunteering && <span className="admin-badge admin-badge--navy">Volunteer</span>}
                     {person.participations.some((p) => p.isPatient) && <span className="admin-badge admin-badge--navy">Patient</span>}
                     {[...new Set(person.gifts.map((g) => g.category))].map((category) => (
