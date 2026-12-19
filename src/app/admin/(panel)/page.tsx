@@ -6,6 +6,8 @@ import { can, requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, formatDateCompact, formatTime } from "@/lib/format";
 import { TIME_ZONE } from "@/lib/site";
+import { saveDayFigures } from "./actions";
+import { DAY_FIGURES } from "./day-figures";
 import { AGE_RANGE_LABELS, AGE_RANGES, PATIENT_SERVICES, PATIENT_SERVICE_LABELS } from "@/lib/validation";
 
 function Bars({ rows }: { rows: [string, number][] }) {
@@ -26,7 +28,7 @@ function Bars({ rows }: { rows: [string, number][] }) {
   );
 }
 
-export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ outreach?: string; denied?: string }> }) {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ outreach?: string; denied?: string; figuresSaved?: string; figuresError?: string; figuresNote?: string }> }) {
   const admin = await requireAdmin("people");
   const params = await searchParams;
   const { outreaches, selected } = await pickOutreach(params.outreach);
@@ -39,12 +41,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   ]);
 
   const outreachId = selected?.id;
-  const [participations, gifts] = outreachId
+  const [participations, gifts, stats] = outreachId
     ? await Promise.all([
         db.participation.findMany({ where: { outreachId }, include: { person: { select: { bloodGroup: true, ageRange: true } }, assignedTeam: true } }),
         db.gift.findMany({ where: { outreachId } }),
+        db.impactStat.findMany({ where: { outreachId } }),
       ])
-    : [[], []];
+    : [[], [], []];
+  const figureOf = (label: string) => stats.find((s) => s.label.toLowerCase() === label.toLowerCase())?.value ?? null;
+  const canEnterFigures = can(admin, "results");
 
   const donors = participations.filter((p) => p.isDonor);
   const volunteers = participations.filter((p) => p.isVolunteer);
@@ -115,6 +120,41 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <span className="admin-stats__label">Walk-ins</span>
             </div>
           </div>
+
+          <section className="admin-card" id="figures">
+            <h2 className="admin-card__title">Services on the day</h2>
+            {params.figuresSaved && <p className="notice notice--success">Saved: {params.figuresSaved}.</p>}
+            {params.figuresError && <p className="notice">{params.figuresError}</p>}
+            {params.figuresNote && <p className="notice notice--info">{params.figuresNote}</p>}
+            <div className="admin-stats">
+              {DAY_FIGURES.map((label) => (
+                <div className="admin-stats__tile" key={label}>
+                  <span className="admin-stats__value">{figureOf(label) ?? "–"}</span>
+                  <span className="admin-stats__label">{label}</span>
+                </div>
+              ))}
+            </div>
+            {canEnterFigures && (
+              <form className="admin-form" action={saveDayFigures}>
+                <input type="hidden" name="outreachId" value={selected.id} />
+                {DAY_FIGURES.map((label, i) => (
+                  <div className="field field--half" key={label}>
+                    <label className="field__label" htmlFor={`figure-${i}`}>
+                      {label}
+                    </label>
+                    <input className="field__input" id={`figure-${i}`} name={`figure.${i}`} inputMode="numeric" pattern="[0-9, ]*" defaultValue={figureOf(label) ?? ""} autoComplete="off" />
+                    <input type="hidden" name={`orig.${i}`} value={figureOf(label) ?? ""} />
+                  </div>
+                ))}
+                <p className="admin-card__hint">Enter the running total; update it as the day goes on. Only the boxes you change are saved. These are also this outreach’s headline figures on the Results page, and show on the site once the outreach is over.</p>
+                <div className="admin-form__actions">
+                  <button className="admin-button admin-button--primary" type="submit">
+                    Save figures
+                  </button>
+                </div>
+              </form>
+            )}
+          </section>
 
           <div className="admin-grid">
             <section className="admin-card">
