@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { Pager, pageFrom, slice } from "@/components/admin/Pager";
 import { audit } from "@/lib/audit";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -6,6 +7,9 @@ import { formatDateTime } from "@/lib/format";
 import { displayPhone } from "@/lib/phone";
 
 export const metadata = { title: "Enquiries" };
+
+const SIZE = 50;
+const SUBSCRIBER_SIZE = 200;
 
 async function setHandled(form: FormData) {
   "use server";
@@ -18,11 +22,19 @@ async function setHandled(form: FormData) {
   revalidatePath("/admin/enquiries");
 }
 
-export default async function EnquiriesPage() {
+export default async function EnquiriesPage({ searchParams }: { searchParams: Promise<{ page?: string; spage?: string }> }) {
   await requireAdmin("enquiries");
+  const params = await searchParams;
+  const [enquiryTotal, waiting, subscriberTotal] = await Promise.all([
+    db.enquiry.count(),
+    db.enquiry.count({ where: { status: "NEW" } }),
+    db.subscriber.count({ where: { unsubscribedAt: null } }),
+  ]);
+  const enquiryPage = slice(pageFrom(params.page), enquiryTotal, SIZE);
+  const subscriberPage = slice(pageFrom(params.spage), subscriberTotal, SUBSCRIBER_SIZE);
   const [enquiries, subscribers] = await Promise.all([
-    db.enquiry.findMany({ orderBy: [{ status: "asc" }, { createdAt: "desc" }], take: 200 }),
-    db.subscriber.findMany({ where: { unsubscribedAt: null }, orderBy: { consentAt: "desc" }, take: 500 }),
+    db.enquiry.findMany({ orderBy: [{ status: "asc" }, { createdAt: "desc" }], skip: enquiryPage.skip, take: enquiryPage.take }),
+    db.subscriber.findMany({ where: { unsubscribedAt: null }, orderBy: { consentAt: "desc" }, skip: subscriberPage.skip, take: subscriberPage.take }),
   ]);
 
   return (
@@ -30,7 +42,7 @@ export default async function EnquiriesPage() {
       <header className="admin-head">
         <div>
           <h1 className="admin-head__title">Enquiries</h1>
-          <p className="admin-head__sub">{enquiries.filter((e) => e.status === "NEW").length} waiting for a reply</p>
+          <p className="admin-head__sub">{waiting} waiting for a reply</p>
         </div>
       </header>
 
@@ -83,10 +95,11 @@ export default async function EnquiriesPage() {
           </tbody>
         </table>
       </div>
+      <Pager path="/admin/enquiries" params={params} page={enquiryPage.page} total={enquiryTotal} size={SIZE} />
 
-      <section className="admin-card admin-card--gap">
+      <section className="admin-card admin-card--gap" id="subscribers">
         <h2 className="admin-card__title">Asked to hear about the next outreach</h2>
-        <p className="admin-card__hint">{subscribers.length} people left a phone number or email under “Stay in touch”.</p>
+        <p className="admin-card__hint">{subscriberTotal} people left a phone number or email under “Stay in touch”.</p>
         {subscribers.length > 0 && (
           <ul className="admin-list">
             {subscribers.map((s) => (
@@ -94,6 +107,7 @@ export default async function EnquiriesPage() {
             ))}
           </ul>
         )}
+        <Pager path="/admin/enquiries" params={params} page={subscriberPage.page} total={subscriberTotal} size={SUBSCRIBER_SIZE} param="spage" anchor="subscribers" />
       </section>
     </>
   );
