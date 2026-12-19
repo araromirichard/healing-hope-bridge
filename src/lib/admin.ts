@@ -31,10 +31,40 @@ export type PeopleFilter = {
   q?: string;
   type?: "donor" | "volunteer" | "giver" | "patient" | "";
   status?: DonorStatus | "";
+  /** What happened at screening and donation, for donors who came. */
+  outcome?: DonationOutcome | "";
 };
 
+/** How a donor's day ended, from what was recorded at Check-in. */
+export const DONATION_OUTCOMES = {
+  DONATED: "Donated",
+  DEFERRED: "Deferred (not allowed to donate)",
+  NOT_COMPLETED: "Did not complete the donation",
+  PASSED: "Passed screening, not donated yet",
+  NOT_SCREENED: "Arrived, not screened yet",
+} as const;
+export type DonationOutcome = keyof typeof DONATION_OUTCOMES;
+
+const OUTCOME_WHERE: Record<DonationOutcome, Prisma.ParticipationWhereInput> = {
+  DONATED: { donationStatus: "DONATED" },
+  DEFERRED: { screeningStatus: "DEFERRED" },
+  NOT_COMPLETED: { donationStatus: "NOT_COMPLETED" },
+  PASSED: { screeningStatus: "PASSED", donationStatus: "NOT_STARTED" },
+  NOT_SCREENED: { donorStatus: "ATTENDED", screeningStatus: "NOT_SCREENED" },
+};
+
+/** The outcome of one donor participation, for badges. Null until they arrive. */
+export function donationOutcome(p: { donorStatus: DonorStatus; screeningStatus: ScreeningStatus; donationStatus: DonationStatus }): DonationOutcome | null {
+  if (p.donorStatus !== "ATTENDED") return null;
+  if (p.donationStatus === "DONATED") return "DONATED";
+  if (p.screeningStatus === "DEFERRED") return "DEFERRED";
+  if (p.donationStatus === "NOT_COMPLETED") return "NOT_COMPLETED";
+  if (p.screeningStatus === "PASSED") return "PASSED";
+  return "NOT_SCREENED";
+}
+
 /** One place for the People list and its CSV export, so both always agree. */
-export function peopleWhere({ outreachId, q, type, status }: PeopleFilter): Prisma.PersonWhereInput {
+export function peopleWhere({ outreachId, q, type, status, outcome }: PeopleFilter): Prisma.PersonWhereInput {
   const and: Prisma.PersonWhereInput[] = [];
 
   if (outreachId) {
@@ -45,11 +75,14 @@ export function peopleWhere({ outreachId, q, type, status }: PeopleFilter): Pris
     else if (type === "patient") and.push({ participations: { some: { outreachId, isPatient: true } } });
     else and.push({ OR: inOutreach });
     if (status) and.push({ participations: { some: { outreachId, isDonor: true, donorStatus: status } } });
+    if (outcome) and.push({ participations: { some: { outreachId, isDonor: true, ...OUTCOME_WHERE[outcome] } } });
   } else {
     if (type === "donor") and.push({ participations: { some: { isDonor: true } } });
     else if (type === "volunteer") and.push({ volunteer: { isNot: null } });
     else if (type === "giver") and.push({ gifts: { some: {} } });
     else if (type === "patient") and.push({ participations: { some: { isPatient: true } } });
+    if (status) and.push({ participations: { some: { isDonor: true, donorStatus: status } } });
+    if (outcome) and.push({ participations: { some: { isDonor: true, ...OUTCOME_WHERE[outcome] } } });
   }
 
   const term = q?.trim();
@@ -84,10 +117,12 @@ export function parsePeopleFilter(params: Record<string, string | string[] | und
   const one = (key: string) => (Array.isArray(params[key]) ? params[key]?.[0] : params[key]) ?? "";
   const type = one("type");
   const status = one("status");
+  const outcome = one("outcome");
   return {
     q: one("q").slice(0, 100),
     type: type === "donor" || type === "volunteer" || type === "giver" || type === "patient" ? type : "",
     status: status in DONOR_STATUS_LABELS ? (status as DonorStatus) : "",
+    outcome: outcome in DONATION_OUTCOMES ? (outcome as DonationOutcome) : "",
   };
 }
 
