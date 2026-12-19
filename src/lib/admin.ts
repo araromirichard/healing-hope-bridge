@@ -1,6 +1,7 @@
 import type { DonationStatus, DonorStatus, GiftCategory, Prisma, ScreeningStatus } from "@prisma/client";
 import { db } from "./db";
 import { normalisePhone } from "./phone";
+import { TIME_ZONE } from "./site";
 
 export const DONOR_STATUS_LABELS: Record<DonorStatus, string> = {
   PLEDGED: "Pledged",
@@ -88,4 +89,16 @@ export function parsePeopleFilter(params: Record<string, string | string[] | und
     type: type === "donor" || type === "volunteer" || type === "giver" || type === "patient" ? type : "",
     status: status in DONOR_STATUS_LABELS ? (status as DonorStatus) : "",
   };
+}
+
+/** Signs up per day for the 14 days up to `now`, in Lagos time, oldest first. */
+export function signUpsByDay(dates: Date[], now = new Date()) {
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE });
+  const perDay = new Map<string, number>();
+  for (let i = 13; i >= 0; i--) perDay.set(day.format(new Date(now.getTime() - i * 86400000)), 0);
+  for (const date of dates) {
+    const key = day.format(date);
+    if (perDay.has(key)) perDay.set(key, (perDay.get(key) ?? 0) + 1);
+  }
+  return [...perDay.entries()];
 }

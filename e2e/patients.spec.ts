@@ -51,6 +51,17 @@ test.describe("patients", () => {
     // Unfiltered, the heading says what people are taking part as.
     await page.goto(`/admin/people?outreach=${outreachId}`);
     await expect(page.locator(".admin-head__sub")).toHaveText(`1 person in Health day ${stamp} · 1 patient`);
+
+    // The dashboard counts them, by what they came for and their age range.
+    await page.goto(`/admin?outreach=${outreachId}`);
+    const tile = page.locator(".admin-stats__tile", { hasText: "Patients registered" });
+    await expect(tile.locator(".admin-stats__value")).toHaveText("1");
+    const card = page.locator(".admin-card", { has: page.getByRole("heading", { name: "Patients", exact: true }) });
+    await expect(card.locator(".admin-bars__row", { hasText: "Counselling" }).locator(".admin-bars__count")).toHaveText("1");
+    await expect(card.locator(".admin-bars__row", { hasText: "Medical treatment" }).locator(".admin-bars__count")).toHaveText("1");
+    await expect(card.locator(".admin-bars__row", { hasText: "Both" }).locator(".admin-bars__count")).toHaveText("1");
+    await expect(card.locator(".admin-bars__row", { hasText: "35" })).toContainText("1");
+    await expect(page.getByRole("heading", { name: "Blood donation, on the day" })).toBeVisible();
   });
 
   test("it says what is missing and keeps what was typed", async ({ page }) => {
