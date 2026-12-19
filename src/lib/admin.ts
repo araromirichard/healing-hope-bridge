@@ -58,6 +58,7 @@ export function peopleWhere({ outreachId, q, type, status }: PeopleFilter): Pris
     and.push({
       OR: [
         { fullName: { contains: term, mode: "insensitive" } },
+        { email: { contains: term, mode: "insensitive" } },
         { reference: { contains: term.toUpperCase().replace(/\s/g, "") } },
         { participations: { some: { donorNumber: { contains: term.toUpperCase().replace(/\s/g, "") } } } },
         ...(phone ? [{ phone }] : digits.length >= 3 ? [{ phone: { contains: digits } }] : []),

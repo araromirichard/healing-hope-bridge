@@ -49,6 +49,24 @@ test.describe("adding a volunteer", () => {
     await expect(page.getByText(`Mide Media${stamp} (already on record) added to Counselling`)).toBeVisible();
   });
 
+  test("volunteers can be found by name, email or station", async ({ page }) => {
+    const search = async (q: string) => {
+      await page.goto(`/admin/volunteers?outreach=${outreachId}`);
+      await page.getByLabel("Find a volunteer").fill(q);
+      await page.getByRole("button", { name: "Search" }).click();
+    };
+    await search(`Media${stamp}`);
+    await expect(page.locator("tr", { hasText: `Mide Media${stamp}` })).toHaveCount(1);
+    await search(`mide-${stamp}@`);
+    await expect(page.locator("tr", { hasText: `Mide Media${stamp}` })).toHaveCount(1);
+    await search("Counselling");
+    await expect(page.locator("tr", { hasText: `Mide Media${stamp}` })).toHaveCount(1);
+    await search(`nobody-${stamp}`);
+    await expect(page.getByText("No volunteer in this outreach matches.")).toBeVisible();
+    await page.getByRole("link", { name: "Clear" }).click();
+    await expect(page.getByLabel("Find a volunteer")).toHaveValue("");
+  });
+
   test("the new stations are offered", async ({ page }) => {
     await page.goto("/admin/volunteers");
     const station = page.locator("#add").getByLabel("Station");
