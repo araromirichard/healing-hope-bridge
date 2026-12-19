@@ -245,6 +245,33 @@ export const templates = {
     };
   },
 
+  /** To a volunteer after an outreach: thanks, naming the station they served at. */
+  volunteerThankYou(data: { fullName: string; station: string | null; outreach: OutreachInfo }, locale: Locale): EmailContent {
+    const o = data.outreach;
+    if (locale === "fr") {
+      return {
+        subject: `Merci d’avoir servi à ${o.title}`,
+        heading: `Merci, ${first(data.fullName)}.`,
+        paragraphs: [
+          `Merci d’avoir donné de votre temps comme bénévole à ${o.title}${data.station ? `, au poste ${data.station}` : ""}.`,
+          "Votre présence et votre service ont permis à cette journée d’atteindre tant de personnes. Nous en sommes profondément reconnaissants.",
+          "Nous espérons vous revoir à la prochaine campagne.",
+        ],
+        action: { label: "Voir le bilan", url: link(`/outreaches/${o.slug}`) },
+      };
+    }
+    return {
+      subject: `Thank you for serving at ${o.title}`,
+      heading: `Thank you, ${first(data.fullName)}.`,
+      paragraphs: [
+        `Thank you for giving your time as a volunteer at ${o.title}${data.station ? `, serving with ${data.station}` : ""}.`,
+        "Your presence and service helped the day reach so many people. We are deeply grateful.",
+        "We hope to serve alongside you again at the next outreach.",
+      ],
+      action: { label: "See how it went", url: link(`/outreaches/${o.slug}`) },
+    };
+  },
+
   /** To the team, when someone signs up. Names what they chose, not their contact details. */
   teamSignupAlert(data: { fullName: string; personId: string; parts: string[]; outreachTitle: string | null }): EmailContent {
     return {

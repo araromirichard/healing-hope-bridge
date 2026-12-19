@@ -82,6 +82,23 @@ test.describe("adding a volunteer", () => {
     expect(rows[0]).toContain(`mide-${stamp}@e2e.test`);
   });
 
+  test("volunteers are thanked once, even if the button is pressed twice", async ({ page }) => {
+    await page.goto(`/admin/volunteers?outreach=${outreachId}`);
+    const card = page.locator("#thanks");
+    await expect(card).toContainText("Thanks all 1 volunteers");
+    await card.getByRole("button", { name: "Send thank-you to volunteers" }).click();
+    const notice = page.locator("#thanks .notice");
+    await expect(notice).toContainText("Thank-you sent:");
+    await expect(notice).not.toContainText("already thanked");
+
+    await page.locator("#thanks").getByRole("button", { name: "Send thank-you to volunteers" }).click();
+    await expect(page.locator("#thanks .notice")).toContainText("1 already thanked, skipped");
+
+    // Recorded in the message log.
+    await page.goto(`/admin/audit?q=volunteerThankYou#messages`);
+    await expect(page.locator("tr", { hasText: "volunteerThankYou" }).first()).toContainText(`Thank you for serving at Volunteer day ${stamp}`);
+  });
+
   test("the new stations are offered", async ({ page }) => {
     await page.goto("/admin/volunteers");
     const station = page.locator("#add").getByLabel("Station");
