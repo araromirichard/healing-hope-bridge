@@ -183,6 +183,8 @@ model Person {
   volunteer      Volunteer?
   gifts          Gift[]
   messages       MessageLog[]
+  keptApartA     DuplicateDecision[] @relation("keptApartA")
+  keptApartB     DuplicateDecision[] @relation("keptApartB")
 }
 
 /// A person's part in one outreach.
@@ -414,4 +416,18 @@ model AuditLog {
 model SiteSetting {
   key   String @id
   value String
+}
+
+/// Two records the super admin looked at and decided are different people,
+/// so the duplicate check stops suggesting them. personAId < personBId.
+model DuplicateDecision {
+  id          String   @id @default(cuid())
+  personAId   String
+  personBId   String
+  decidedById String?
+  createdAt   DateTime @default(now())
+  personA     Person   @relation("keptApartA", fields: [personAId], references: [id], onDelete: Cascade)
+  personB     Person   @relation("keptApartB", fields: [personBId], references: [id], onDelete: Cascade)
+
+  @@unique([personAId, personBId])
 }

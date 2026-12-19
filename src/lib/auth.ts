@@ -67,6 +67,7 @@ export const PAGES: { href: string; label: string; access: Access }[] = [
   { href: "/admin/settings", label: "Settings", access: "owner" },
   { href: "/admin/users", label: "Team logins", access: "owner" },
   { href: "/admin/roles", label: "Roles", access: "owner" },
+  { href: "/admin/duplicates", label: "Duplicates", access: "owner" },
   { href: "/admin/audit", label: "Activity log", access: "owner" },
 ];
 
