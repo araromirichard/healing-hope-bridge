@@ -49,6 +49,13 @@ export function PatientForm({ outreachId }: { outreachId: string }) {
       {text("lastName", "Last name")}
       {text("phone", "Phone number", { type: "tel", inputMode: "tel" })}
       {text("email", "Email", { optional: true, type: "email", inputMode: "email" })}
+      <div className="field">
+        <label className="field__label" htmlFor="patient-address">
+          Address <span className="field__optional">(optional)</span>
+        </label>
+        <input className="field__input" id="patient-address" name="address" type="text" autoComplete="off" maxLength={300} aria-invalid={Boolean(error("address"))} />
+        {error("address") && <p className="field__error">{error("address")}</p>}
+      </div>
       <div className="field field--half">
         <label className="field__label" htmlFor="patient-sex">
           Gender

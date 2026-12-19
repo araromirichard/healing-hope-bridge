@@ -159,6 +159,8 @@ model Person {
   lastName      String?
   /// An age band such as "25-34", where an exact age was not asked.
   ageRange      String?
+  /// Home address, taken when a patient is registered.
+  address       String?
   /// Short code shown to the person and used at the desk, e.g. HHB-4F7KQ2.
   reference     String   @unique
   /// Empty for volunteers added by email only. People are otherwise matched by phone.

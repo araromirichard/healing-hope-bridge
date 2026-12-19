@@ -186,6 +186,7 @@ describe("patientSchema", () => {
     lastName: "Obi",
     email: "",
     phone: "0803 123 4567",
+    address: "",
     sex: "FEMALE",
     ageRange: "25-34",
     services: ["COUNSELLING"],
@@ -195,7 +196,8 @@ describe("patientSchema", () => {
 
   it("accepts a patient with only the required details", () => {
     const parsed = patientSchema.parse(valid);
-    expect(parsed).toMatchObject({ firstName: "Ada", middleName: null, lastName: "Obi", email: null, phone: "+2348031234567" });
+    expect(parsed).toMatchObject({ firstName: "Ada", middleName: null, lastName: "Obi", email: null, phone: "+2348031234567", address: null });
+    expect(patientSchema.parse({ ...valid, address: " 12 Ajose St, Lekki " }).address).toBe("12 Ajose St, Lekki");
     expect(joinName(parsed.firstName, parsed.middleName, parsed.lastName)).toBe("Ada Obi");
     expect(joinName("Ada", "Chioma", "Obi")).toBe("Ada Chioma Obi");
   });

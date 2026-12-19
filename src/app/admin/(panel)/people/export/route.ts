@@ -26,6 +26,7 @@ export async function GET(request: Request) {
       person.fullName,
       displayPhone(person.phone),
       person.email,
+      person.address,
       person.sex ? SEX_LABELS[person.sex as Sex] : "",
       person.age,
       person.ageRange,
@@ -50,7 +51,7 @@ export async function GET(request: Request) {
   });
 
   const csv = toCsv(
-    ["Reference", "Name", "Phone", "Email", "Sex", "Age", "Age range", "Blood donor", "Donor number", "Blood group", "Genotype", "First-time donor", "Donor status", "Volunteer", "Team", "Health professional", "Field", "Patient", "Here for", "Gifts", "Walk-in", "Checked in", "Future contact", "Signed up"],
+    ["Reference", "Name", "Phone", "Email", "Address", "Sex", "Age", "Age range", "Blood donor", "Donor number", "Blood group", "Genotype", "First-time donor", "Donor status", "Volunteer", "Team", "Health professional", "Field", "Patient", "Here for", "Gifts", "Walk-in", "Checked in", "Future contact", "Signed up"],
     rows,
   );
 

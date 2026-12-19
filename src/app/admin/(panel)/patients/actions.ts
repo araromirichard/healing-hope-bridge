@@ -21,6 +21,7 @@ export async function registerPatient(_prev: PatientState, form: FormData): Prom
     lastName: String(form.get("lastName") ?? ""),
     email: String(form.get("email") ?? ""),
     phone: String(form.get("phone") ?? ""),
+    address: String(form.get("address") ?? ""),
     sex: String(form.get("sex") ?? ""),
     ageRange: String(form.get("ageRange") ?? ""),
     services: form.getAll("services").map(String),
