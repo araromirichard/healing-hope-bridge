@@ -10,12 +10,13 @@ const COOKIE = "hhb_session";
 const MAX_AGE_SECONDS = 8 * 60 * 60; // one working day
 
 /** Dashboard areas a team role can be given, in the order they appear in the menu. */
-export const AREAS = ["patients", "people", "volunteers", "gifts", "outreaches", "results", "media", "programme", "enquiries"] as const;
+export const AREAS = ["dashboard", "patients", "people", "volunteers", "gifts", "outreaches", "results", "media", "programme", "enquiries"] as const;
 export type Area = (typeof AREAS)[number];
 
 export const AREA_LABELS: Record<Area, string> = {
+  dashboard: "Dashboard: the day’s figures and charts, without personal details",
   patients: "Patients: register people who come for counselling or medical treatment",
-  people: "People: everyone on record, the dashboard, CSV export, hospital donor list, imports",
+  people: "People: everyone on record, CSV export, hospital donor list, imports (includes the dashboard)",
   volunteers: "Volunteers: teams and assignments",
   gifts: "Gifts: food, clothes and cash pledges",
   outreaches: "Outreaches: create and edit, send reminders and thank-yous",
@@ -40,7 +41,10 @@ export function accessOf(admin: WithRole): Access[] {
   if (admin.role === "OWNER") return [...AREAS, "checkIn", "owner"];
   if (admin.role === "MEDICAL_LEAD") return ["patients", "checkIn"];
   // Admins without a team role (from before roles existed) register patients only.
-  return admin.teamRole ? admin.teamRole.access.filter(isArea) : ["patients"];
+  if (!admin.teamRole) return ["patients"];
+  const areas = admin.teamRole.access.filter(isArea);
+  // People access has always included the dashboard.
+  return areas.includes("people") && !areas.includes("dashboard") ? ["dashboard", ...areas] : areas;
 }
 
 export const can = (admin: WithRole, access: Access) => accessOf(admin).includes(access);
@@ -53,7 +57,7 @@ export const roleName = (admin: WithRole & { teamRole?: { name?: string; access:
 
 /** Every dashboard page in menu order, with what it needs. */
 export const PAGES: { href: string; label: string; access: Access }[] = [
-  { href: "/admin", label: "Dashboard", access: "people" },
+  { href: "/admin", label: "Dashboard", access: "dashboard" },
   { href: "/admin/check-in", label: "Check-in", access: "checkIn" },
   { href: "/admin/patients", label: "Patients", access: "patients" },
   { href: "/admin/people", label: "People", access: "people" },

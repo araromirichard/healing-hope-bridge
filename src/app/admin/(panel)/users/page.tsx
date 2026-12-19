@@ -63,7 +63,11 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             {user.role === "MEDICAL_LEAD" && " · can sign in any time"}
             {user.role !== "OWNER" &&
               user.role !== "MEDICAL_LEAD" &&
-              (user.accessExtendedUntil && user.accessExtendedUntil > now ? ` · access extended until ${formatDateTime(user.accessExtendedUntil)}` : " · outreach-day hours only")}
+              (user.anyTime
+                ? " · can sign in any time"
+                : user.accessExtendedUntil && user.accessExtendedUntil > now
+                  ? ` · access extended until ${formatDateTime(user.accessExtendedUntil)}`
+                  : " · outreach-day hours only")}
           </p>
           <form className="admin-form" action={updateUser}>
             <input type="hidden" name="id" value={user.id} />
@@ -90,6 +94,12 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 <input type="checkbox" name="isActive" defaultChecked={user.isActive} />
                 <span>Can sign in</span>
               </label>
+              {user.role !== "OWNER" && user.role !== "MEDICAL_LEAD" && (
+                <label className="field__check">
+                  <input type="checkbox" name="anyTime" defaultChecked={user.anyTime} />
+                  <span>Can sign in any time, not only 8 am to 4 pm on outreach days</span>
+                </label>
+              )}
             </div>
             <div className="admin-form__actions">
               <button className="admin-button admin-button--primary" type="submit">

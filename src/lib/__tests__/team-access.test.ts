@@ -47,4 +47,9 @@ describe("dashboardOpen", () => {
     expect(await dashboardOpen({ role: "MEDICAL_LEAD" }, night)).toBe(true);
     expect(await dashboardOpen({ role: "DESK", accessExtendedUntil: new Date("2026-12-11T00:00:00Z") }, night)).toBe(true);
   });
+
+  it("lets a team login marked any time in outside outreach hours", async () => {
+    const { dashboardOpen } = await import("../team-access");
+    expect(await dashboardOpen({ role: "DESK", anyTime: true }, new Date("2026-12-10T02:00:00Z"))).toBe(true);
+  });
 });

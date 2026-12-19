@@ -55,3 +55,41 @@ test.describe("team roles", () => {
     await expect(page.getByText("“Medical lead” is a built-in role.")).toBeVisible();
   });
 });
+
+test.describe("dashboard access", () => {
+  test.describe.configure({ mode: "serial" });
+  test.use({ storageState: storageState("owner") });
+  const roleName = `Viewer ${stamp}`;
+  const email = `viewer-${stamp}@e2e.test`;
+  const password = "a-long-viewer-password-1";
+
+  test("a role with the Dashboard ticked sees the figures, without links to personal details", async ({ page, browser }) => {
+    await page.goto("/admin/roles");
+    const create = page.locator(".admin-card", { hasText: "Create a role" });
+    await create.getByLabel("Role name").fill(roleName);
+    await create.getByLabel(/^Dashboard:/).check();
+    await create.getByRole("button", { name: "Create role" }).click();
+    await expect(page.getByText(`Saved ${roleName}.`)).toBeVisible();
+    await addLogin(page, browser, { name: `Val ${stamp}`, email, role: roleName, password });
+
+    // Any time: no outreach-day hours for this login.
+    await page.goto("/admin/users");
+    const card = page.locator(".admin-card", { hasText: email });
+    await card.getByLabel(/Can sign in any time/).check();
+    await card.getByRole("button", { name: "Save" }).click();
+    await expect(page.locator(".admin-card", { hasText: email })).toContainText("can sign in any time");
+
+    const theirs = await browser.newContext({ storageState: VISITOR, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
+    const them = await theirs.newPage();
+    await them.goto("/admin/login");
+    await them.getByLabel("Email").fill(email);
+    await them.getByLabel("Password").fill(password);
+    await them.getByRole("button", { name: "Sign in" }).click();
+    await expect(them).toHaveURL(/\/admin$/, { timeout: 20_000 });
+    await expect(them.locator(".admin__side").getByRole("link", { name: "People" })).toHaveCount(0);
+    await expect(them.getByRole("link", { name: "Deferred (CSV)" })).toHaveCount(0);
+    await them.goto("/admin/people");
+    await expect(them).toHaveURL(/denied=1/);
+    await theirs.close();
+  });
+});

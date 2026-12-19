@@ -292,6 +292,8 @@ model AdminUser {
   tempPasswordExpiresAt DateTime?
   /// Lets this login use the dashboard outside outreach-day hours, until this time. Set by the super admin.
   accessExtendedUntil   DateTime?
+  /// Not limited to outreach-day hours: can sign in and use the dashboard at any time.
+  anyTime               Boolean   @default(false)
   /// For DESK logins: the team role (Counsellor, Media, …) that says which pages they can open.
   teamRoleId        String?
   teamRole          TeamRole?       @relation(fields: [teamRoleId], references: [id], onDelete: SetNull)

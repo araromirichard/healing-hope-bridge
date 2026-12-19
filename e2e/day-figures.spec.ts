@@ -22,20 +22,20 @@ test.describe("services on the day", () => {
 
   test("figures entered on the dashboard show there and on the Results page", async ({ page }) => {
     await page.goto(`/admin?outreach=${outreachId}`);
-    await expect(tile(page, "Breast cancer examinations")).toHaveText("–");
+    await expect(tile(page, "Breast examinations")).toHaveText("–");
     const form = page.locator("#figures form");
-    await form.getByLabel("Breast cancer examinations").fill("42");
+    await form.getByLabel("Breast examinations").fill("42");
     await form.getByLabel("Eye checks").fill("1,250");
     await form.getByLabel("Glasses given").fill("300");
     await form.getByRole("button", { name: "Save figures" }).click();
 
-    await expect(page.getByText("Saved: Breast cancer examinations, Eye checks, Glasses given.")).toBeVisible();
-    await expect(tile(page, "Breast cancer examinations")).toHaveText("42");
+    await expect(page.getByText("Saved: Breast examinations, Eye checks, Glasses given.")).toBeVisible();
+    await expect(tile(page, "Breast examinations")).toHaveText("42");
     await expect(tile(page, "Eye checks")).toHaveText("1250");
     await expect(tile(page, "Clothes donated")).toHaveText("–");
 
     await page.goto(`/admin/impact?outreach=${outreachId}`);
-    await expect(page.locator("input[value='Breast cancer examinations']")).toHaveCount(1);
+    await expect(page.locator("input[value='Breast examinations']")).toHaveCount(1);
   });
 
   test("only changed figures are saved, and an emptied box removes one", async ({ page }) => {
@@ -47,7 +47,7 @@ test.describe("services on the day", () => {
     await expect(page.getByText("Saved: Glasses given, Clothes donated.")).toBeVisible();
     await expect(tile(page, "Clothes donated")).toHaveText("85");
     await expect(tile(page, "Glasses given")).toHaveText("–");
-    await expect(tile(page, "Breast cancer examinations")).toHaveText("42");
+    await expect(tile(page, "Breast examinations")).toHaveText("42");
 
     await page.locator("#figures form").getByRole("button", { name: "Save figures" }).click();
     await expect(page.getByText("Nothing was changed.")).toBeVisible();

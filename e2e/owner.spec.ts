@@ -27,7 +27,7 @@ test.describe("team logins", () => {
 
     // ...until an Owner deactivates them, which applies to their open session too.
     const card = page.locator(".admin-card", { hasText: email });
-    await card.getByLabel("Can sign in").uncheck();
+    await card.getByLabel("Can sign in", { exact: true }).uncheck();
     await card.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText(`Saved changes for New Desk ${stamp}.`)).toBeVisible();
     await expect(page.locator(".admin-card", { hasText: email })).toContainText("Deactivated");
@@ -50,7 +50,7 @@ test.describe("team logins", () => {
     // The medical lead role is taken (by the test medical lead), so it is not offered.
     await expect(card.getByLabel("Role").locator("option", { hasText: "Medical lead" })).toHaveCount(0);
     await card.getByLabel("Role").selectOption({ label: "Super admin" });
-    await card.getByLabel("Can sign in").check();
+    await card.getByLabel("Can sign in", { exact: true }).check();
     await card.getByLabel(/New password/).fill(newPassword);
     await card.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText(`Saved changes for New Desk ${stamp}.`)).toBeVisible();

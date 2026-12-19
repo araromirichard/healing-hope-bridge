@@ -20,6 +20,13 @@ describe("can", () => {
     expect(can({ role: "DESK", teamRole: media }, "patients")).toBe(false);
   });
 
+  it("opens the dashboard to roles ticked for it, and to anyone with People access", () => {
+    expect(can({ role: "DESK", teamRole: { access: ["media", "dashboard"] } }, "dashboard")).toBe(true);
+    expect(can({ role: "DESK", teamRole: { access: ["media", "dashboard"] } }, "people")).toBe(false);
+    expect(can({ role: "DESK", teamRole: { access: ["people"] } }, "dashboard")).toBe(true);
+    expect(can({ role: "DESK", teamRole: media }, "dashboard")).toBe(false);
+  });
+
   it("never lets a team role check in donors or reach owner pages, whatever is stored", () => {
     const sneaky = { name: "Sneaky", access: ["checkIn", "owner", "patients"] };
     expect(can({ role: "DESK", teamRole: sneaky }, "checkIn")).toBe(false);

@@ -41,11 +41,11 @@ export function nextOpening(now: Date, starts: Date[]): Date | null {
   return null;
 }
 
-type Login = { role: string; accessExtendedUntil?: Date | null };
+type Login = { role: string; accessExtendedUntil?: Date | null; anyTime?: boolean };
 
 /** Whether this login can use the dashboard right now. */
 export async function dashboardOpen(admin: Login, now = new Date()): Promise<boolean> {
-  if (admin.role === "OWNER" || admin.role === "MEDICAL_LEAD") return true;
+  if (admin.role === "OWNER" || admin.role === "MEDICAL_LEAD" || admin.anyTime) return true;
   if (admin.accessExtendedUntil && admin.accessExtendedUntil > now) return true;
   return withinEventHours(now, await outreachDays());
 }
