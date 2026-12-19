@@ -1,4 +1,4 @@
-import { AGE_RANGE_LABELS, type AgeRange, PATIENT_SERVICE_LABELS, type PatientService, SEX_LABELS, type Sex, joinName } from "@/lib/validation";
+import { AGE_RANGE_LABELS, AGE_RANGES, type AgeRange, BLOOD_GROUPS, GENOTYPES, PATIENT_SERVICE_LABELS, type PatientService, SEX_LABELS, SEXES, type Sex, joinName } from "@/lib/validation";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { DONATION_LABELS, DONOR_STATUS_LABELS, GIFT_LABELS, SCREENING_LABELS, personInclude } from "@/lib/admin";
@@ -7,6 +7,7 @@ import { can, requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { displayPhone } from "@/lib/phone";
+import { updatePerson } from "./actions";
 
 export const metadata = { title: "Person" };
 
@@ -31,12 +32,52 @@ async function deletePerson(form: FormData) {
   redirect("/admin/people?outreach=all");
 }
 
-export default async function PersonPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
+export default async function PersonPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; saved?: string; note?: string }> }) {
   const admin = await requireAdmin("people");
   const { id } = await params;
-  const { error } = await searchParams;
+  const { error, saved, note } = await searchParams;
   const person = await db.person.findUnique({ where: { id }, include: personInclude() });
   if (!person) notFound();
+  const owner = can(admin, "owner");
+  const teams = owner && person.volunteer ? await db.volunteerTeam.findMany({ orderBy: { order: "asc" } }) : [];
+  const nameInParts = Boolean(person.firstName && person.lastName);
+
+  // Each field carries the value it had when the form opened, so saving
+  // writes only what was changed (a partial update).
+  const text = (name: string, label: string, value: string | null | undefined, extra: { type?: string; optional?: boolean; inputMode?: "email" | "tel" | "numeric" } = {}) => (
+    <div className="field field--half" key={name}>
+      <label className="field__label" htmlFor={`edit-${name}`}>
+        {label} {extra.optional !== false && <span className="field__optional">(optional)</span>}
+      </label>
+      <input className="field__input" id={`edit-${name}`} name={name} type={extra.type ?? "text"} inputMode={extra.inputMode} defaultValue={value ?? ""} autoComplete="off" />
+      <input type="hidden" name={`orig.${name}`} value={value ?? ""} />
+    </div>
+  );
+  const choice = (name: string, label: string, value: string | null | undefined, options: readonly (readonly [string, string])[]) => (
+    <div className="field field--half" key={name}>
+      <label className="field__label" htmlFor={`edit-${name}`}>
+        {label}
+      </label>
+      <select className="field__input" id={`edit-${name}`} name={name} defaultValue={value ?? ""}>
+        <option value="">Not given</option>
+        {options.map(([v, l]) => (
+          <option key={v} value={v}>
+            {l}
+          </option>
+        ))}
+      </select>
+      <input type="hidden" name={`orig.${name}`} value={value ?? ""} />
+    </div>
+  );
+  // An unticked box sends nothing, so a hidden "0" follows it; the first value wins.
+  const tick = (name: string, label: string, on: boolean) => (
+    <label className="field__check" key={name}>
+      <input type="checkbox" name={name} value="1" defaultChecked={on} />
+      <input type="hidden" name={name} value="0" />
+      <input type="hidden" name={`orig.${name}`} value={on ? "1" : "0"} />
+      <span>{label}</span>
+    </label>
+  );
 
   return (
     <>
@@ -49,6 +90,8 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
         </div>
       </header>
       {error && <p className="notice">{error}</p>}
+      {saved && <p className="notice notice--success">{saved}</p>}
+      {note && <p className="notice notice--info">{note}</p>}
 
       <section className="admin-card">
         <h2 className="admin-card__title">Details</h2>
@@ -118,6 +161,48 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
             {person.volunteer.isHealthProfessional && ` · Health professional${person.volunteer.profession ? ` (${person.volunteer.profession})` : ""}`}
           </p>
           {person.volunteer.note && <p className="admin-table__muted">{person.volunteer.note}</p>}
+        </section>
+      )}
+
+      {owner && (
+        <section className="admin-card" id="edit">
+          <h2 className="admin-card__title">Correct details</h2>
+          <p className="admin-card__hint">Change only what is wrong. Saving updates just the fields you changed and leaves everything else as it is.</p>
+          <form className="admin-form" action={updatePerson}>
+            <input type="hidden" name="id" value={person.id} />
+            {nameInParts ? (
+              <>
+                {text("firstName", "First name", person.firstName, { optional: false })}
+                {text("middleName", "Middle name", person.middleName)}
+                {text("lastName", "Last name", person.lastName, { optional: false })}
+              </>
+            ) : (
+              text("fullName", "Full name", person.fullName, { optional: false })
+            )}
+            {text("email", "Email", person.email, { type: "email", inputMode: "email" })}
+            {text("phone", "Phone number", person.phone ? displayPhone(person.phone) : "", { type: "tel", inputMode: "tel" })}
+            {text("address", "Address", person.address)}
+            {choice("sex", "Sex", person.sex, SEXES.map((s) => [s, SEX_LABELS[s]] as const))}
+            {text("age", "Age", person.age === null ? "" : String(person.age), { inputMode: "numeric" })}
+            {choice("ageRange", "Age range", person.ageRange, AGE_RANGES.map((r) => [r, AGE_RANGE_LABELS[r]] as const))}
+            {choice("bloodGroup", "Blood group", person.bloodGroup, BLOOD_GROUPS.map((b) => [b, b] as const))}
+            {choice("genotype", "Genotype", person.genotype, GENOTYPES.map((g) => [g, g] as const))}
+            {person.volunteer && (
+              <>
+                {choice("preferredTeamId", "Volunteer station", person.volunteer.preferredTeamId, teams.map((t) => [t.id, t.name] as const))}
+                {text("profession", "Health field", person.volunteer.profession)}
+              </>
+            )}
+            <div className="field">
+              {tick("futureContact", "Agreed to hear about future outreaches", person.futureContact)}
+              {person.volunteer && tick("isHealthProfessional", "Health professional", person.volunteer.isHealthProfessional)}
+            </div>
+            <div className="admin-form__actions">
+              <button className="admin-button admin-button--primary" type="submit">
+                Save changes
+              </button>
+            </div>
+          </form>
         </section>
       )}
 
