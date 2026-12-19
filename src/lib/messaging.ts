@@ -51,19 +51,22 @@ export async function sendEmail(options: { to: string; template: TemplateName; c
  * provider connected the text is only recorded ("not-sent"), so the log shows
  * the team who still needs a call or a text.
  */
-export async function sendSms(message: { personId?: string | null; recipient: string; template: string; body: string }): Promise<MessageStatus> {
+export async function sendSms(message: { personId?: string | null; recipient: string | null; template: string; body: string }): Promise<MessageStatus> {
+  // Someone with no phone on record (a volunteer added by email) cannot be texted.
+  if (!message.recipient) return "not-sent";
+  const recipient = message.recipient;
   const provider = smsProvider();
   let status: MessageStatus = "not-sent";
   if (provider !== "none") {
     try {
-      await deliverSms(message.recipient, message.body);
+      await deliverSms(recipient, message.body);
       status = "sent";
     } catch (error) {
       status = "failed";
       console.error(`SMS ${message.template} to ${message.recipient} failed`, error);
     }
   }
-  await log({ ...message, channel: provider === "none" ? "log" : `sms:${provider}`, status });
+  await log({ ...message, recipient, channel: provider === "none" ? "log" : `sms:${provider}`, status });
   return status;
 }
 

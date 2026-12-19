@@ -23,6 +23,9 @@ async function main() {
     ["Hospitality", "Refreshments and care for donors and guests."],
     ["Setup and logistics", "Tents, chairs, signs and crowd flow."],
     ["Publicity", "Spread the word before, capture each outreach as it happens."],
+    ["Counselling", "Listen, support and pray with people who come for counselling."],
+    ["Media", "Photos, video and posts on the day."],
+    ["Protocol", "Welcome guests, guide people and keep the day running in order."],
   ];
   for (const [order, [name, description]] of teams.entries()) {
     await db.volunteerTeam.upsert({ where: { name }, update: {}, create: { name, description, order } });

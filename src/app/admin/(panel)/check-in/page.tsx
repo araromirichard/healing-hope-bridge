@@ -103,7 +103,8 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
               {p.isPatient && <span className="admin-badge admin-badge--navy">Patient</span>}
               {p.isWalkIn && <span className="admin-badge">Walk-in</span>}
               <div className="checkin__meta">
-                {displayPhone(p.person.phone)} · {p.person.reference}
+                {p.person.phone ? `${displayPhone(p.person.phone)} · ` : ""}
+                {p.person.reference}
                 {p.donorNumber && ` · Donor no. ${p.donorNumber}`}
                 {p.isDonor && ` · Blood group: ${p.person.bloodGroup ?? "not sure"}`}
                 {p.checkedInAt && ` · Arrived ${formatTime(p.checkedInAt)}`}

@@ -16,8 +16,9 @@ export function normalisePhone(input: string): string | null {
   return `+234${national}`;
 }
 
-/** +2348031234567 → 0803 123 4567, for display. */
-export function displayPhone(phone: string): string {
+/** +2348031234567 → 0803 123 4567, for display. Empty for someone with no phone on record. */
+export function displayPhone(phone: string | null): string {
+  if (!phone) return "";
   const match = /^\+234(\d{3})(\d{3})(\d{4})$/.exec(phone);
   return match ? `0${match[1]} ${match[2]} ${match[3]}` : phone;
 }
