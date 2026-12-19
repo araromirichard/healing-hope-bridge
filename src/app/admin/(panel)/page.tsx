@@ -11,7 +11,7 @@ import { DAY_FIGURES } from "./day-figures";
 import { AGE_RANGE_LABELS, AGE_RANGES, PATIENT_SERVICES, PATIENT_SERVICE_LABELS } from "@/lib/validation";
 
 /** Horizontal bars. A row may carry a link to the people it counts. */
-function Bars({ rows }: { rows: ([string, number] | [string, number, string])[] }) {
+function Bars({ rows }: { rows: ([string, number] | [string, number, string | undefined])[] }) {
   const max = Math.max(1, ...rows.map(([, count]) => count));
   if (rows.length === 0) return <p className="admin-table__muted">Nothing yet.</p>;
   return (
@@ -36,7 +36,7 @@ function Bars({ rows }: { rows: ([string, number] | [string, number, string])[] 
 }
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ outreach?: string; denied?: string; figuresSaved?: string; figuresError?: string; figuresNote?: string }> }) {
-  const admin = await requireAdmin("people");
+  const admin = await requireAdmin("dashboard");
   const params = await searchParams;
   const { outreaches, selected } = await pickOutreach(params.outreach);
 
@@ -58,8 +58,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const figureOf = (label: string) => stats.find((s) => s.label.toLowerCase() === label.toLowerCase())?.value ?? null;
   const canEnterFigures = can(admin, "results");
   // The People list (or its CSV) of this outreach's donors, narrowed down.
+  // Links into People and its CSVs carry personal details: only for logins with People access.
+  const seesPeople = can(admin, "people");
   const donorsLink = (filter: { status?: string; outcome?: string }, view: "list" | "export" = "list") =>
-    `/admin/people${view === "export" ? "/export" : ""}?${new URLSearchParams({ outreach: outreachId ?? "all", type: "donor", ...filter })}`;
+    !seesPeople ? undefined : `/admin/people${view === "export" ? "/export" : ""}?${new URLSearchParams({ outreach: outreachId ?? "all", type: "donor", ...filter })}`;
 
   const donors = participations.filter((p) => p.isDonor);
   const volunteers = participations.filter((p) => p.isVolunteer);
@@ -169,7 +171,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <div className="admin-grid">
             <section className="admin-card">
               <h2 className="admin-card__title">Blood donation, on the day</h2>
-              <p className="admin-card__hint">Each figure opens the list of those donors.</p>
+              {seesPeople && <p className="admin-card__hint">Each figure opens the list of those donors.</p>}
               <Bars
                 rows={[
                   ["Pledged", donors.length, donorsLink({})],
@@ -183,17 +185,19 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                   ["No-show", donors.filter((p) => p.donorStatus === "NO_SHOW").length, donorsLink({ status: "NO_SHOW" })],
                 ]}
               />
+              {seesPeople && (
               <p className="admin-button__group">
-                <a className="admin-button" href={donorsLink({ outcome: "DONATED" }, "export")}>
-                  Donated (CSV)
-                </a>
-                <a className="admin-button" href={donorsLink({ outcome: "DEFERRED" }, "export")}>
-                  Deferred (CSV)
-                </a>
-                <a className="admin-button" href={`/admin/people/donor-list?outreach=${selected.id}`}>
-                  Hospital donor list (CSV)
-                </a>
-              </p>
+                  <a className="admin-button" href={donorsLink({ outcome: "DONATED" }, "export")!}>
+                    Donated (CSV)
+                  </a>
+                  <a className="admin-button" href={donorsLink({ outcome: "DEFERRED" }, "export")!}>
+                    Deferred (CSV)
+                  </a>
+                  <a className="admin-button" href={`/admin/people/donor-list?outreach=${selected.id}`}>
+                    Hospital donor list (CSV)
+                  </a>
+                </p>
+              )}
             </section>
             <section className="admin-card">
               <h2 className="admin-card__title">Patients</h2>

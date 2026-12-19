@@ -134,6 +134,8 @@ export async function updateUser(form: FormData) {
 
   const chosen = await readRole(form);
   const isActive = form.get("isActive") === "on";
+  // Super admins and the Medical lead can always sign in; for team logins it is a choice.
+  const anyTime = form.get("anyTime") === "on";
   const email = str(form, "email", 200).toLowerCase() || user!.email;
   if (!chosen) back("Choose a role.");
   const { role, teamRoleId, label } = chosen!;
@@ -151,7 +153,13 @@ export async function updateUser(form: FormData) {
   }
 
   const password = String(form.get("password") ?? "");
-  const data: { role: AdminRole; teamRoleId: string | null; isActive: boolean; email: string; passwordHash?: string; sessionsValidFrom?: Date } = { role, teamRoleId, isActive, email };
+  const data: { role: AdminRole; teamRoleId: string | null; isActive: boolean; anyTime: boolean; email: string; passwordHash?: string; sessionsValidFrom?: Date } = {
+    role,
+    teamRoleId,
+    isActive,
+    anyTime: role !== "OWNER" && role !== "MEDICAL_LEAD" && anyTime,
+    email,
+  };
   if (password) {
     const problem = passwordProblem(password);
     if (problem) back(problem);
@@ -162,6 +170,6 @@ export async function updateUser(form: FormData) {
   }
 
   await db.adminUser.update({ where: { id }, data });
-  await audit(admin.id, "user-updated", "AdminUser", id, `${label} · ${isActive ? "active" : "deactivated"}${email !== user!.email ? ` · email ${user!.email} → ${email}` : ""}${password ? " · password reset" : ""}`);
+  await audit(admin.id, "user-updated", "AdminUser", id, `${label} · ${isActive ? "active" : "deactivated"}${data.anyTime ? " · any time" : ""}${email !== user!.email ? ` · email ${user!.email} → ${email}` : ""}${password ? " · password reset" : ""}`);
   back(`Saved changes for ${user!.name}.`, true);
 }
