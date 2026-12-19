@@ -67,6 +67,21 @@ test.describe("adding a volunteer", () => {
     await expect(page.getByLabel("Find a volunteer")).toHaveValue("");
   });
 
+  test("the volunteer list downloads as CSV, with the search kept", async ({ page }) => {
+    await page.goto(`/admin/volunteers?outreach=${outreachId}`);
+    await page.getByLabel("Find a volunteer").fill(`Media${stamp}`);
+    await page.getByRole("button", { name: "Search" }).click();
+    const link = page.getByRole("link", { name: "Download CSV" });
+    await expect(link).toHaveAttribute("href", new RegExp(`q=Media${stamp}`));
+    const res = await page.request.get((await link.getAttribute("href")) ?? "");
+    expect(res.headers()["content-disposition"]).toContain("hhb-volunteers-");
+    const [head, ...rows] = (await res.text()).trim().split(/\r?\n/);
+    expect(head).toContain(`Preferred station,In Volunteer day ${stamp},Team on the day,Checked in,Served`);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toContain(`Mide Media${stamp}`);
+    expect(rows[0]).toContain(`mide-${stamp}@e2e.test`);
+  });
+
   test("the new stations are offered", async ({ page }) => {
     await page.goto("/admin/volunteers");
     const station = page.locator("#add").getByLabel("Station");

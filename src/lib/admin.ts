@@ -137,3 +137,12 @@ export function signUpsByDay(dates: Date[], now = new Date()) {
   }
   return [...perDay.entries()];
 }
+
+/** One place for the Volunteers page and its CSV, so both always agree. */
+export function volunteerWhere({ healthOnly, q }: { healthOnly: boolean; q: string }): Prisma.VolunteerWhereInput {
+  return {
+    ...(healthOnly ? { isHealthProfessional: true } : {}),
+    // By name, email, phone or reference, or by the station they prefer.
+    ...(q ? { OR: [{ person: peopleWhere({ q }) }, { preferredTeam: { name: { contains: q, mode: "insensitive" as const } } }] } : {}),
+  };
+}
