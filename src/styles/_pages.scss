@@ -152,3 +152,29 @@ textarea.field__input { resize: vertical; min-height: 4.5rem; }
   dd { color: var(--charcoal); font-weight: 600; }
   a { color: var(--red); }
 }
+
+/* ---------- figures at a glance (home) and photo strips ---------- */
+.impact__more { margin-top: 2.5rem; }
+
+.photo-strip {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; margin-top: 1rem;
+
+  &__item { display: block; border-radius: 10px; overflow: hidden; box-shadow: 0 14px 30px -22px rgba(29, 36, 48, .55); }
+  &__item img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; transition: transform .5s ease; }
+  &__item:hover img { transform: scale(1.04); }
+}
+.about__body .photo-strip { margin-top: 1.75rem; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.photo-strip__section { padding-top: 2.5rem; padding-bottom: 0; }
+
+/* ---------- outreach clip behind the heroes ---------- */
+.hero, .page-hero { position: relative; overflow: hidden; isolation: isolate; }
+.hero-video {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+
+  &__media { width: 100%; height: 100%; object-fit: cover; }
+  // The hero's own sky colours, laid over the clip: strongest behind the text.
+  &__wash { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(223, 235, 246, .94) 0%, rgba(223, 235, 246, .86) 45%, rgba(223, 235, 246, .55) 100%); }
+}
+@media (max-width: 760px) {
+  .hero-video__wash { background: rgba(223, 235, 246, .88); }
+}

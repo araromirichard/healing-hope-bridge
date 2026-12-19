@@ -1,4 +1,5 @@
 import type { ProgrammeArea, VolunteerTeam } from "@prisma/client";
+import { HeroVideo } from "./HeroVideo";
 import Link from "next/link";
 import { formatDate, formatTime } from "@/lib/format";
 import type { Messages } from "@/lib/i18n/en";
@@ -296,6 +297,7 @@ export function Quote({ m }: { m: Messages }) {
 export function PageHero({ eyebrow, title, lead, children }: { eyebrow: string; title: string; lead?: string; children?: React.ReactNode }) {
   return (
     <section className="page-hero">
+      <HeroVideo />
       <div className="container">
         <p className="eyebrow">{eyebrow}</p>
         <h1 className="page-hero__title">{title}</h1>

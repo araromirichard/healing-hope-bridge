@@ -244,6 +244,9 @@ export const fr: Messages = {
     acrossOne: "En 1 campagne.",
     acrossMany: "En {count} campagnes.",
     byOutreach: "Campagne par campagne",
+    seeAll: "Voir notre impact",
+    photosEyebrow: "Nos campagnes en images",
+    photoAlt: "Une photo de {title}",
   },
   form: {
     eyebrow: "Je participe",
