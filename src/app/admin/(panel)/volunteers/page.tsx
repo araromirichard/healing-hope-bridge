@@ -5,13 +5,13 @@ import { pickOutreach, volunteerWhere } from "@/lib/admin";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { displayPhone } from "@/lib/phone";
-import { addToOutreach, addVolunteer, assignTeam } from "./actions";
+import { addToOutreach, addVolunteer, assignTeam, thankVolunteers } from "./actions";
 
 export const metadata = { title: "Volunteers" };
 
 const SIZE = 50;
 
-export default async function VolunteersPage({ searchParams }: { searchParams: Promise<{ outreach?: string; health?: string; q?: string; added?: string; error?: string; page?: string; spage?: string }> }) {
+export default async function VolunteersPage({ searchParams }: { searchParams: Promise<{ outreach?: string; health?: string; q?: string; added?: string; error?: string; thanked?: string; page?: string; spage?: string }> }) {
   await requireAdmin("volunteers");
   const params = await searchParams;
   const { outreaches, selected } = await pickOutreach(params.outreach);
@@ -27,6 +27,8 @@ export default async function VolunteersPage({ searchParams }: { searchParams: P
     }),
   ]);
 
+  // Everyone the thank-you goes to, whatever the search shows.
+  const volunteerTotal = selected ? await db.participation.count({ where: { outreachId: selected.id, isVolunteer: true } }) : 0;
   const allInOutreach = volunteers.filter((v) => v.person.participations.some((p) => p.isVolunteer));
   const allStanding = volunteers.filter((v) => !v.person.participations.some((p) => p.isVolunteer));
   // Each table is paged on its own.
@@ -49,6 +51,22 @@ export default async function VolunteersPage({ searchParams }: { searchParams: P
 
       {params.added && <p className="notice notice--success">{params.added}</p>}
       {params.error && <p className="notice">{params.error}</p>}
+
+      {selected && (
+        <section className="admin-card" id="thanks">
+          <h2 className="admin-card__title">Thank volunteers</h2>
+          {params.thanked && <p className="notice notice--success">Thank-you sent: {params.thanked}.</p>}
+          <p className="admin-card__hint">
+            Thanks all {volunteerTotal} volunteers in {selected.title}, naming the station they served at: by email, and by text once SMS is connected under Settings. Anyone already thanked is skipped, so it is safe to press again.
+          </p>
+          <form action={thankVolunteers}>
+            <input type="hidden" name="outreachId" value={selected.id} />
+            <button className="admin-button admin-button--primary" type="submit" disabled={volunteerTotal === 0}>
+              Send thank-you to volunteers
+            </button>
+          </form>
+        </section>
+      )}
 
       <section className="admin-card" id="add">
         <h2 className="admin-card__title">Add a volunteer</h2>
