@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { OutreachPicker } from "@/components/admin/OutreachPicker";
 import { Pager, pageFrom, slice } from "@/components/admin/Pager";
-import { peopleWhere, pickOutreach } from "@/lib/admin";
+import { pickOutreach, volunteerWhere } from "@/lib/admin";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { displayPhone } from "@/lib/phone";
@@ -21,11 +21,7 @@ export default async function VolunteersPage({ searchParams }: { searchParams: P
   const [teams, volunteers] = await Promise.all([
     db.volunteerTeam.findMany({ orderBy: { order: "asc" } }),
     db.volunteer.findMany({
-      where: {
-        ...(healthOnly ? { isHealthProfessional: true } : {}),
-        // By name, email, phone or reference, or by the station they prefer.
-        ...(q ? { OR: [{ person: peopleWhere({ q }) }, { preferredTeam: { name: { contains: q, mode: "insensitive" as const } } }] } : {}),
-      },
+      where: volunteerWhere({ healthOnly, q }),
       include: { preferredTeam: true, person: { include: { participations: { where: { outreachId: selected?.id ?? "none" } } } } },
       orderBy: { person: { fullName: "asc" } },
     }),
@@ -107,6 +103,9 @@ export default async function VolunteersPage({ searchParams }: { searchParams: P
       </section>
 
       <p className="admin-head__actions">
+        <a className="admin-button" href={`/admin/volunteers/export?${new URLSearchParams({ outreach: selected?.id ?? "all", ...(healthOnly ? { health: "1" } : {}), ...(q ? { q } : {}) })}`}>
+          Download CSV
+        </a>
         <Link className={healthOnly ? "admin-button" : "admin-button admin-button--on"} href={`/admin/volunteers?outreach=${selected?.id ?? ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`}>
           Everyone
         </Link>
