@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { OutreachPicker } from "@/components/admin/OutreachPicker";
+import { Pager, pageFrom, slice } from "@/components/admin/Pager";
 import { GIFT_LABELS, pickOutreach } from "@/lib/admin";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -9,25 +10,36 @@ import { addGift, setGiftReceived } from "./actions";
 
 export const metadata = { title: "Gifts" };
 
+const SIZE = 50;
+
 const ERRORS: Record<string, string> = {
   category: "Choose what kind of gift it is.",
   amount: "Enter the amount in naira, numbers only.",
   empty: "Describe the gift, or enter an amount.",
 };
 
-export default async function GiftsPage({ searchParams }: { searchParams: Promise<{ outreach?: string; error?: string }> }) {
+export default async function GiftsPage({ searchParams }: { searchParams: Promise<{ outreach?: string; error?: string; page?: string }> }) {
   await requireAdmin("gifts");
   const params = await searchParams;
   const { outreaches, selected } = await pickOutreach(params.outreach);
   const outreachId = params.outreach === "all" ? undefined : selected?.id;
 
+  const where = outreachId ? { outreachId } : {};
+  // Totals cover every gift; the table shows one page of them.
+  const [total, receivedCount, cashSum] = await Promise.all([
+    db.gift.count({ where }),
+    db.gift.count({ where: { ...where, status: "RECEIVED" } }),
+    db.gift.aggregate({ where: { ...where, status: "RECEIVED", category: "CASH" }, _sum: { amount: true } }),
+  ]);
+  const paging = slice(pageFrom(params.page), total, SIZE);
   const gifts = await db.gift.findMany({
-    where: outreachId ? { outreachId } : {},
+    where,
     include: { person: true, outreach: { select: { title: true } } },
     orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+    skip: paging.skip,
+    take: paging.take,
   });
-  const received = gifts.filter((g) => g.status === "RECEIVED");
-  const cash = received.filter((g) => g.category === "CASH").reduce((sum, g) => sum + (g.amount ?? 0), 0);
+  const cash = cashSum._sum.amount ?? 0;
 
   return (
     <>
@@ -35,7 +47,7 @@ export default async function GiftsPage({ searchParams }: { searchParams: Promis
         <div>
           <h1 className="admin-head__title">Gifts</h1>
           <p className="admin-head__sub">
-            {gifts.length} pledged or given · {received.length} received
+            {total} pledged or given · {receivedCount} received
             {cash > 0 && ` · ₦${formatNumber(cash)} cash noted`}
           </p>
         </div>
@@ -101,6 +113,7 @@ export default async function GiftsPage({ searchParams }: { searchParams: Promis
           </tbody>
         </table>
       </div>
+      <Pager path="/admin/gifts" params={params} page={paging.page} total={total} size={SIZE} />
 
       <section className="admin-card">
         <h2 className="admin-card__title">Record a gift brought in</h2>

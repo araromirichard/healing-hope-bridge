@@ -1,3 +1,4 @@
+import { Pager, pageFrom, slice } from "@/components/admin/Pager";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
@@ -5,16 +6,19 @@ import { displayPhone } from "@/lib/phone";
 
 export const metadata = { title: "Activity log" };
 
-export default async function AuditPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+const SIZE = 50;
+
+export default async function AuditPage({ searchParams }: { searchParams: Promise<{ q?: string; page?: string; mpage?: string }> }) {
   await requireAdmin("owner");
-  const q = ((await searchParams).q ?? "").trim().slice(0, 100);
+  const params = await searchParams;
+  const q = (params.q ?? "").trim().slice(0, 100);
+  const messageWhere = q ? { OR: [{ recipient: { contains: q, mode: "insensitive" as const } }, { template: { contains: q, mode: "insensitive" as const } }] } : {};
+  const [entryTotal, messageTotal] = await Promise.all([db.auditLog.count(), db.messageLog.count({ where: messageWhere })]);
+  const entryPage = slice(pageFrom(params.page), entryTotal, SIZE);
+  const messagePage = slice(pageFrom(params.mpage), messageTotal, SIZE);
   const [entries, messages] = await Promise.all([
-    db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 200, include: { adminUser: { select: { name: true } } } }),
-    db.messageLog.findMany({
-      where: q ? { OR: [{ recipient: { contains: q, mode: "insensitive" } }, { template: { contains: q, mode: "insensitive" } }] } : {},
-      orderBy: { createdAt: "desc" },
-      take: 100,
-    }),
+    db.auditLog.findMany({ orderBy: { createdAt: "desc" }, skip: entryPage.skip, take: entryPage.take, include: { adminUser: { select: { name: true } } } }),
+    db.messageLog.findMany({ where: messageWhere, orderBy: { createdAt: "desc" }, skip: messagePage.skip, take: messagePage.take }),
   ]);
 
   return (
@@ -22,7 +26,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
       <header className="admin-head">
         <div>
           <h1 className="admin-head__title">Activity log</h1>
-          <p className="admin-head__sub">Who signed in, exported, edited or removed something. The latest 200 entries.</p>
+          <p className="admin-head__sub">Who signed in, exported, edited or removed something, newest first.</p>
         </div>
       </header>
 
@@ -48,6 +52,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
           </tbody>
         </table>
       </div>
+      <Pager path="/admin/audit" params={params} page={entryPage.page} total={entryTotal} size={SIZE} />
 
       <section className="admin-card admin-card--gap" id="messages">
         <h2 className="admin-card__title">Messages</h2>
@@ -99,6 +104,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
             </tbody>
           </table>
         </div>
+        <Pager path="/admin/audit" params={params} page={messagePage.page} total={messageTotal} size={SIZE} param="mpage" anchor="messages" />
       </section>
     </>
   );

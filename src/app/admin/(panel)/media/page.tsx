@@ -1,4 +1,5 @@
 import type { AssetKind } from "@prisma/client";
+import { Pager, pageFrom, slice } from "@/components/admin/Pager";
 import Link from "next/link";
 import { CopyLink } from "@/components/admin/CopyLink";
 import { requireAdmin } from "@/lib/auth";
@@ -11,16 +12,20 @@ import { removeAsset } from "./actions";
 
 export const metadata = { title: "Media" };
 
+const SIZE = 48;
+
 const KINDS: Record<AssetKind, string> = { PHOTO: "Photo", FLYER: "Flyer", FILE: "File" };
 const FILTERS: [string, string][] = [["", "Everything"], ["PHOTO", "Photos"], ["FLYER", "Flyers"], ["FILE", "Other files"]];
 
-export default async function MediaPage({ searchParams }: { searchParams: Promise<{ kind?: string; error?: string; saved?: string }> }) {
+export default async function MediaPage({ searchParams }: { searchParams: Promise<{ kind?: string; error?: string; saved?: string; page?: string }> }) {
   await requireAdmin("media");
   const params = await searchParams;
   const kind = params.kind && params.kind in KINDS ? (params.kind as AssetKind) : undefined;
 
+  const shown = await db.asset.count({ where: kind ? { kind } : {} });
+  const paging = slice(pageFrom(params.page), shown, SIZE);
   const [assets, total, flyers] = await Promise.all([
-    db.asset.findMany({ where: kind ? { kind } : {}, orderBy: { createdAt: "desc" }, take: 200, include: { outreach: { select: { title: true } }, image: { select: { id: true } } } }),
+    db.asset.findMany({ where: kind ? { kind } : {}, orderBy: { createdAt: "desc" }, skip: paging.skip, take: paging.take, include: { outreach: { select: { title: true } }, image: { select: { id: true } } } }),
     db.asset.aggregate({ _sum: { size: true }, _count: true }),
     db.outreach.findMany({ where: { flyerUrl: { not: null } }, select: { flyerUrl: true, title: true } }),
   ]);
@@ -102,6 +107,7 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
           })}
         </ul>
       )}
+      <Pager path="/admin/media" params={params} page={paging.page} total={shown} size={SIZE} />
     </>
   );
 }

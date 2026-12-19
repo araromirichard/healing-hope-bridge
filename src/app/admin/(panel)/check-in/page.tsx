@@ -1,4 +1,5 @@
 import { OutreachPicker } from "@/components/admin/OutreachPicker";
+import { Pager, pageFrom, slice } from "@/components/admin/Pager";
 import { DONATION_LABELS, DONOR_STATUS_LABELS, SCREENING_LABELS, peopleWhere, pickOutreach } from "@/lib/admin";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -8,6 +9,8 @@ import { WalkInForm } from "./WalkInForm";
 import { checkIn, setDonorDay, setDonorStatus, setServed } from "./actions";
 
 export const metadata = { title: "Check-in" };
+
+const SIZE = 30;
 
 const OUTCOMES = ["NO_SHOW"] as const;
 
@@ -20,7 +23,7 @@ const DAY_STEPS = [
   { step: "package", value: "1", off: "0", label: "Package collected" },
 ] as const;
 
-export default async function CheckInPage({ searchParams }: { searchParams: Promise<{ outreach?: string; q?: string; denied?: string }> }) {
+export default async function CheckInPage({ searchParams }: { searchParams: Promise<{ outreach?: string; q?: string; denied?: string; page?: string }> }) {
   await requireAdmin("checkIn");
   const params = await searchParams;
   const { outreaches, selected } = await pickOutreach(params.outreach);
@@ -38,14 +41,18 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
   }
 
   const outreachId = selected.id;
+  const listWhere = { outreachId, person: peopleWhere({ q }) };
+  const matching = await db.participation.count({ where: listWhere });
+  const paging = slice(pageFrom(params.page), matching, SIZE);
   const [participations, expected, arrived, donorsArrived] = await Promise.all([
     // Finds people by name, phone, reference or donor registration number.
     db.participation.findMany({
-      where: { outreachId, person: peopleWhere({ q }) },
+      where: listWhere,
       include: { person: true, assignedTeam: true },
       // Without a search, show who is still expected first.
       orderBy: q ? { person: { fullName: "asc" } } : [{ checkedInAt: { sort: "desc", nulls: "first" } }, { createdAt: "desc" }],
-      take: 30,
+      skip: paging.skip,
+      take: paging.take,
     }),
     db.participation.count({ where: { outreachId } }),
     db.participation.count({ where: { outreachId, checkedInAt: { not: null } } }),
@@ -163,6 +170,8 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
           </article>
         ))}
       </div>
+
+      <Pager path="/admin/check-in" params={params} page={paging.page} total={matching} size={SIZE} />
 
       <section className="admin-card checkin__walkin">
         <h2 className="admin-card__title">Add a walk-in</h2>

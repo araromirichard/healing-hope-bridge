@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { OutreachPicker } from "@/components/admin/OutreachPicker";
+import { Pager, pageFrom, slice } from "@/components/admin/Pager";
 import { peopleWhere, pickOutreach } from "@/lib/admin";
 import { can, requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -10,7 +11,9 @@ import { PatientForm } from "./PatientForm";
 
 export const metadata = { title: "Patients" };
 
-export default async function PatientsPage({ searchParams }: { searchParams: Promise<{ outreach?: string; q?: string; denied?: string }> }) {
+const SIZE = 50;
+
+export default async function PatientsPage({ searchParams }: { searchParams: Promise<{ outreach?: string; q?: string; denied?: string; page?: string }> }) {
   const admin = await requireAdmin("patients");
   const params = await searchParams;
   const { outreaches, selected } = await pickOutreach(params.outreach);
@@ -28,13 +31,11 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
   }
 
   const outreachId = selected.id;
+  const listWhere = { outreachId, isPatient: true, person: peopleWhere({ q }) };
+  const matching = await db.participation.count({ where: listWhere });
+  const paging = slice(pageFrom(params.page), matching, SIZE);
   const [patients, total, counselling, medical] = await Promise.all([
-    db.participation.findMany({
-      where: { outreachId, isPatient: true, person: peopleWhere({ q }) },
-      include: { person: true },
-      orderBy: { checkedInAt: "desc" },
-      take: 50,
-    }),
+    db.participation.findMany({ where: listWhere, include: { person: true }, orderBy: { checkedInAt: "desc" }, skip: paging.skip, take: paging.take }),
     db.participation.count({ where: { outreachId, isPatient: true } }),
     db.participation.count({ where: { outreachId, isPatient: true, patientServices: { has: "COUNSELLING" } } }),
     db.participation.count({ where: { outreachId, isPatient: true, patientServices: { has: "MEDICAL" } } }),
@@ -140,6 +141,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
           </tbody>
         </table>
       </div>
+      <Pager path="/admin/patients" params={params} page={paging.page} total={matching} size={SIZE} />
     </>
   );
 }

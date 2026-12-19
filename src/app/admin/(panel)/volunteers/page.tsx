@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { OutreachPicker } from "@/components/admin/OutreachPicker";
+import { Pager, pageFrom, slice } from "@/components/admin/Pager";
 import { pickOutreach } from "@/lib/admin";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -8,7 +9,9 @@ import { addToOutreach, addVolunteer, assignTeam } from "./actions";
 
 export const metadata = { title: "Volunteers" };
 
-export default async function VolunteersPage({ searchParams }: { searchParams: Promise<{ outreach?: string; health?: string; added?: string; error?: string }> }) {
+const SIZE = 50;
+
+export default async function VolunteersPage({ searchParams }: { searchParams: Promise<{ outreach?: string; health?: string; added?: string; error?: string; page?: string; spage?: string }> }) {
   await requireAdmin("volunteers");
   const params = await searchParams;
   const { outreaches, selected } = await pickOutreach(params.outreach);
@@ -23,8 +26,13 @@ export default async function VolunteersPage({ searchParams }: { searchParams: P
     }),
   ]);
 
-  const inOutreach = volunteers.filter((v) => v.person.participations.some((p) => p.isVolunteer));
-  const standing = volunteers.filter((v) => !v.person.participations.some((p) => p.isVolunteer));
+  const allInOutreach = volunteers.filter((v) => v.person.participations.some((p) => p.isVolunteer));
+  const allStanding = volunteers.filter((v) => !v.person.participations.some((p) => p.isVolunteer));
+  // Each table is paged on its own.
+  const inPage = slice(pageFrom(params.page), allInOutreach.length, SIZE);
+  const standingPage = slice(pageFrom(params.spage), allStanding.length, SIZE);
+  const inOutreach = allInOutreach.slice(inPage.skip, inPage.skip + inPage.take);
+  const standing = allStanding.slice(standingPage.skip, standingPage.skip + standingPage.take);
 
   return (
     <>
@@ -32,7 +40,7 @@ export default async function VolunteersPage({ searchParams }: { searchParams: P
         <div>
           <h1 className="admin-head__title">Volunteers</h1>
           <p className="admin-head__sub">
-            {volunteers.length} on the team{selected ? ` · ${inOutreach.length} in ${selected.title}` : ""}
+            {volunteers.length} on the team{selected ? ` · ${allInOutreach.length} in ${selected.title}` : ""}
           </p>
         </div>
         <OutreachPicker outreaches={outreaches} selectedId={selected?.id} hidden={{ health: healthOnly ? "1" : "" }} />
@@ -161,10 +169,11 @@ export default async function VolunteersPage({ searchParams }: { searchParams: P
               </tbody>
             </table>
           </div>
+          <Pager path="/admin/volunteers" params={params} page={inPage.page} total={allInOutreach.length} size={SIZE} />
         </section>
       )}
 
-      <section className="admin-card">
+      <section className="admin-card" id="standing">
         <h2 className="admin-card__title">Standing team{selected ? ", not yet in this outreach" : ""}</h2>
         <p className="admin-card__hint">Volunteers stay on the team between outreaches. Only those who agreed to hear about future outreaches can be added to a new one.</p>
         <div className="admin-table__wrap">
@@ -214,6 +223,7 @@ export default async function VolunteersPage({ searchParams }: { searchParams: P
             </tbody>
           </table>
         </div>
+        <Pager path="/admin/volunteers" params={params} page={standingPage.page} total={allStanding.length} size={SIZE} param="spage" anchor="standing" />
       </section>
     </>
   );
