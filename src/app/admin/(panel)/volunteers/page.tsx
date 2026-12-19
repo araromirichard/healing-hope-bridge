@@ -5,13 +5,14 @@ import { pickOutreach, volunteerWhere } from "@/lib/admin";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { displayPhone } from "@/lib/phone";
+import { SendButton } from "@/components/admin/SendButton";
 import { addToOutreach, addVolunteer, assignTeam, thankVolunteers } from "./actions";
 
 export const metadata = { title: "Volunteers" };
 
 const SIZE = 50;
 
-export default async function VolunteersPage({ searchParams }: { searchParams: Promise<{ outreach?: string; health?: string; q?: string; added?: string; error?: string; thanked?: string; page?: string; spage?: string }> }) {
+export default async function VolunteersPage({ searchParams }: { searchParams: Promise<{ outreach?: string; health?: string; q?: string; added?: string; error?: string; thanked?: string; thankError?: string; page?: string; spage?: string }> }) {
   await requireAdmin("volunteers");
   const params = await searchParams;
   const { outreaches, selected } = await pickOutreach(params.outreach);
@@ -56,14 +57,15 @@ export default async function VolunteersPage({ searchParams }: { searchParams: P
         <section className="admin-card" id="thanks">
           <h2 className="admin-card__title">Thank volunteers</h2>
           {params.thanked && <p className="notice notice--success">Thank-you sent: {params.thanked}.</p>}
+          {params.thankError && <p className="notice">{params.thankError}</p>}
           <p className="admin-card__hint">
             Thanks all {volunteerTotal} volunteers in {selected.title}, naming the station they served at: by email, and by text once SMS is connected under Settings. Anyone already thanked is skipped, so it is safe to press again.
           </p>
           <form action={thankVolunteers}>
             <input type="hidden" name="outreachId" value={selected.id} />
-            <button className="admin-button admin-button--primary" type="submit" disabled={volunteerTotal === 0}>
+            <SendButton className="admin-button admin-button--primary" disabled={volunteerTotal === 0}>
               Send thank-you to volunteers
-            </button>
+            </SendButton>
           </form>
         </section>
       )}

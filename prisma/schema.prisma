@@ -431,3 +431,10 @@ model DuplicateDecision {
 
   @@unique([personAId, personBId])
 }
+
+/// Held while a bulk send (reminders, thank-yous) runs, so a second press
+/// cannot start the same send again until the first has finished.
+model SendLock {
+  key       String   @id
+  createdAt DateTime @default(now())
+}

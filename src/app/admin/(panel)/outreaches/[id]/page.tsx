@@ -1,4 +1,5 @@
 import type { OutreachService, ProgrammeArea } from "@prisma/client";
+import { SendButton } from "@/components/admin/SendButton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { type FrenchField, FrenchFields } from "@/components/admin/FrenchFields";
@@ -161,12 +162,12 @@ export default async function EditOutreachPage({ params, searchParams }: { param
         </p>
         <form className="admin-form__actions" action={sendOutreachMessages}>
           <input type="hidden" name="outreachId" value={outreach.id} />
-          <button className="admin-button" type="submit" name="kind" value="reminder" disabled={over}>
+          <SendButton name="kind" value="reminder" disabled={over}>
             Send reminder
-          </button>
-          <button className="admin-button" type="submit" name="kind" value="thank-you" disabled={!over}>
+          </SendButton>
+          <SendButton name="kind" value="thank-you" disabled={!over}>
             Send thank-you
-          </button>
+          </SendButton>
         </form>
         <h3 className="admin-card__subtitle">Blood donors</h3>
         <p className="admin-card__hint">
@@ -176,9 +177,9 @@ export default async function EditOutreachPage({ params, searchParams }: { param
         </p>
         <form className="admin-form__actions" action={sendDonorReminder}>
           <input type="hidden" name="outreachId" value={outreach.id} />
-          <button className="admin-button admin-button--primary" type="submit" disabled={over}>
+          <SendButton className="admin-button admin-button--primary" disabled={over}>
             Remind blood donors
-          </button>
+          </SendButton>
         </form>
       </section>
 
