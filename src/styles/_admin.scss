@@ -43,6 +43,8 @@
   &__tile--accent &__value { color: var(--red); }
 }
 
+.admin-card__title--small { font-size: .95rem; margin-top: 1.25rem; }
+
 .admin-bars {
   display: grid; gap: .5rem;
 

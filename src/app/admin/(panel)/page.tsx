@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { LiveRefresh } from "@/components/admin/LiveRefresh";
 import { OutreachPicker } from "@/components/admin/OutreachPicker";
-import { GIFT_LABELS, pickOutreach } from "@/lib/admin";
+import { GIFT_LABELS, pickOutreach, signUpsByDay } from "@/lib/admin";
 import { can, requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { formatDate, formatDateCompact } from "@/lib/format";
+import { formatDate, formatDateCompact, formatTime } from "@/lib/format";
 import { TIME_ZONE } from "@/lib/site";
+import { AGE_RANGE_LABELS, AGE_RANGES, PATIENT_SERVICES, PATIENT_SERVICE_LABELS } from "@/lib/validation";
 
 function Bars({ rows }: { rows: [string, number][] }) {
   const max = Math.max(1, ...rows.map(([, count]) => count));
@@ -39,28 +41,28 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const outreachId = selected?.id;
   const [participations, gifts] = outreachId
     ? await Promise.all([
-        db.participation.findMany({ where: { outreachId }, include: { person: { select: { bloodGroup: true } }, assignedTeam: true } }),
+        db.participation.findMany({ where: { outreachId }, include: { person: { select: { bloodGroup: true, ageRange: true } }, assignedTeam: true } }),
         db.gift.findMany({ where: { outreachId } }),
       ])
     : [[], []];
 
   const donors = participations.filter((p) => p.isDonor);
   const volunteers = participations.filter((p) => p.isVolunteer);
+  const patients = participations.filter((p) => p.isPatient);
+  const arrived = donors.filter((p) => p.donorStatus === "ATTENDED");
+  const now = new Date();
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE });
+  // On the day (or while it runs) the figures refresh themselves.
+  const live = Boolean(selected && (today.format(selected.startsAt) === today.format(now) || (selected.startsAt <= now && selected.endsAt >= now)));
   const count = <T,>(items: T[], key: (item: T) => string) => {
     const tally = new Map<string, number>();
     for (const item of items) tally.set(key(item), (tally.get(key(item)) ?? 0) + 1);
     return [...tally.entries()].sort((a, b) => b[1] - a[1]);
   };
 
-  // Sign-ups per day for the last fortnight, in Lagos time.
-  const day = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE });
-  const since = Date.now() - 13 * 86400000;
-  const perDay = new Map<string, number>();
-  for (let t = since; t <= Date.now(); t += 86400000) perDay.set(day.format(t), 0);
-  for (const p of participations) {
-    const key = day.format(p.createdAt);
-    if (perDay.has(key)) perDay.set(key, (perDay.get(key) ?? 0) + 1);
-  }
+  // When people signed up, not when their record was entered: imported
+  // sign-ups keep the date they first registered.
+  const perDay = signUpsByDay(participations.map((p) => p.registeredAt ?? p.createdAt), now);
 
   return (
     <>
@@ -69,9 +71,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <h1 className="admin-head__title">Dashboard</h1>
           {selected && (
             <p className="admin-head__sub">
-              {selected.title} · {formatDate(selected.startsAt)}
+              {selected.title} · {formatDate(selected.startsAt)} · {live ? "Live, updates every 30 seconds" : "Updated"} {formatTime(now)}
             </p>
           )}
+          {live && <LiveRefresh seconds={30} />}
         </div>
         <OutreachPicker outreaches={outreaches} selectedId={outreachId} />
       </header>
@@ -100,13 +103,51 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <span className="admin-stats__label">Checked in</span>
             </div>
             <div className="admin-stats__tile">
-              <span className="admin-stats__value">{donors.filter((p) => p.donorStatus === "ATTENDED").length}</span>
+              <span className="admin-stats__value">{arrived.length}</span>
               <span className="admin-stats__label">Donors arrived</span>
+            </div>
+            <div className="admin-stats__tile">
+              <span className="admin-stats__value">{patients.length}</span>
+              <span className="admin-stats__label">Patients registered</span>
             </div>
             <div className="admin-stats__tile">
               <span className="admin-stats__value">{participations.filter((p) => p.isWalkIn).length}</span>
               <span className="admin-stats__label">Walk-ins</span>
             </div>
+          </div>
+
+          <div className="admin-grid">
+            <section className="admin-card">
+              <h2 className="admin-card__title">Blood donation, on the day</h2>
+              <Bars
+                rows={[
+                  ["Pledged", donors.length],
+                  ["Arrived", arrived.length],
+                  ["Passed screening", arrived.filter((p) => p.screeningStatus === "PASSED").length],
+                  ["Deferred", arrived.filter((p) => p.screeningStatus === "DEFERRED").length],
+                  ["Donated", arrived.filter((p) => p.donationStatus === "DONATED").length],
+                  ["Did not complete", arrived.filter((p) => p.donationStatus === "NOT_COMPLETED").length],
+                  ["Package collected", arrived.filter((p) => p.packageCollectedAt).length],
+                  ["No-show", donors.filter((p) => p.donorStatus === "NO_SHOW").length],
+                ]}
+              />
+            </section>
+            <section className="admin-card">
+              <h2 className="admin-card__title">Patients</h2>
+              <Bars
+                rows={[
+                  ...PATIENT_SERVICES.map((service): [string, number] => [PATIENT_SERVICE_LABELS[service], patients.filter((p) => p.patientServices.includes(service)).length]),
+                  ["Both", patients.filter((p) => PATIENT_SERVICES.every((s) => p.patientServices.includes(s))).length],
+                ]}
+              />
+              <h3 className="admin-card__title admin-card__title--small">By age range</h3>
+              <Bars
+                rows={[
+                  ...AGE_RANGES.map((range): [string, number] => [AGE_RANGE_LABELS[range], patients.filter((p) => p.person.ageRange === range).length]).filter(([, n]) => n > 0),
+                  ...(patients.some((p) => !p.person.ageRange) ? [["Not given", patients.filter((p) => !p.person.ageRange).length] as [string, number]] : []),
+                ]}
+              />
+            </section>
           </div>
 
           <div className="admin-grid">
@@ -144,7 +185,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             </section>
             <section className="admin-card">
               <h2 className="admin-card__title">Sign-ups, last 14 days</h2>
-              <Bars rows={[...perDay.entries()].map(([key, n]) => [formatDateCompact(new Date(`${key}T12:00:00+01:00`)).replace(/ \d{4}$/, ""), n])} />
+              <Bars rows={perDay.map(([key, n]) => [formatDateCompact(new Date(`${key}T12:00:00+01:00`)).replace(/ \d{4}$/, ""), n])} />
             </section>
           </div>
         </>
