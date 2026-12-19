@@ -317,6 +317,18 @@ test.describe("check-in desk", () => {
     await expect(owner.locator("tr", { hasText: deferred })).toHaveCount(0);
     // The CSV download keeps the filter.
     await expect(owner.getByRole("link", { name: "Download CSV" })).toHaveAttribute("href", /outcome=DONATED/);
+
+    // The dashboard counts them, opens the list, and downloads the CSV.
+    await owner.goto("/admin");
+    const card = owner.locator(".admin-card", { has: owner.getByRole("heading", { name: "Blood donation, on the day" }) });
+    await expect(card.getByRole("link", { name: "Deferred", exact: true })).toHaveAttribute("href", /type=donor&outcome=DEFERRED/);
+    const csv = await owner.request.get(await card.getByRole("link", { name: "Deferred (CSV)" }).getAttribute("href") ?? "");
+    const text = await csv.text();
+    expect(text.split("\n")[0]).toContain("Donor status,Screening,Donation");
+    expect(text).toContain(deferred);
+    expect(text).not.toContain(donated);
+    await card.getByRole("link", { name: "Deferred", exact: true }).click();
+    await expect(owner.getByLabel("Donation outcome")).toHaveValue("DEFERRED");
     await owner.close();
   });
 

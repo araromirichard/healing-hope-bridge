@@ -48,8 +48,9 @@
 .admin-bars {
   display: grid; gap: .5rem;
 
-  &__row { display: grid; grid-template-columns: 7rem 1fr 2.5rem; align-items: center; gap: .75rem; font-size: .9rem; }
+  &__row { display: grid; grid-template-columns: 10rem 1fr 2.5rem; align-items: center; gap: .75rem; font-size: .9rem; }
   &__label { font-weight: 600; color: var(--charcoal); }
+  &__label--link { color: var(--navy); text-decoration: underline; text-underline-offset: 2px; }
   &__track { background: var(--sky); border-radius: 99px; height: .6rem; overflow: hidden; }
   &__fill { display: block; height: 100%; background: var(--red); border-radius: 99px; }
   &__count { text-align: right; font-weight: 700; color: var(--charcoal); }
