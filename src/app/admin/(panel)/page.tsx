@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LiveRefresh } from "@/components/admin/LiveRefresh";
 import { OutreachPicker } from "@/components/admin/OutreachPicker";
-import { GIFT_LABELS, pickOutreach, signUpsByDay } from "@/lib/admin";
+import { GIFT_LABELS, donationOutcome, pickOutreach, signUpsByDay } from "@/lib/admin";
 import { can, requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, formatDateCompact, formatTime } from "@/lib/format";
@@ -10,14 +10,21 @@ import { saveDayFigures } from "./actions";
 import { DAY_FIGURES } from "./day-figures";
 import { AGE_RANGE_LABELS, AGE_RANGES, PATIENT_SERVICES, PATIENT_SERVICE_LABELS } from "@/lib/validation";
 
-function Bars({ rows }: { rows: [string, number][] }) {
+/** Horizontal bars. A row may carry a link to the people it counts. */
+function Bars({ rows }: { rows: ([string, number] | [string, number, string])[] }) {
   const max = Math.max(1, ...rows.map(([, count]) => count));
   if (rows.length === 0) return <p className="admin-table__muted">Nothing yet.</p>;
   return (
     <div className="admin-bars">
-      {rows.map(([label, count]) => (
+      {rows.map(([label, count, href]) => (
         <div className="admin-bars__row" key={label}>
-          <span className="admin-bars__label">{label}</span>
+          {href ? (
+            <Link className="admin-bars__label admin-bars__label--link" href={href}>
+              {label}
+            </Link>
+          ) : (
+            <span className="admin-bars__label">{label}</span>
+          )}
           <span className="admin-bars__track">
             <span className="admin-bars__fill" style={{ width: `${(count / max) * 100}%` }} />
           </span>
@@ -50,6 +57,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     : [[], [], []];
   const figureOf = (label: string) => stats.find((s) => s.label.toLowerCase() === label.toLowerCase())?.value ?? null;
   const canEnterFigures = can(admin, "results");
+  // The People list (or its CSV) of this outreach's donors, narrowed down.
+  const donorsLink = (filter: { status?: string; outcome?: string }, view: "list" | "export" = "list") =>
+    `/admin/people${view === "export" ? "/export" : ""}?${new URLSearchParams({ outreach: outreachId ?? "all", type: "donor", ...filter })}`;
 
   const donors = participations.filter((p) => p.isDonor);
   const volunteers = participations.filter((p) => p.isVolunteer);
@@ -159,18 +169,31 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <div className="admin-grid">
             <section className="admin-card">
               <h2 className="admin-card__title">Blood donation, on the day</h2>
+              <p className="admin-card__hint">Each figure opens the list of those donors.</p>
               <Bars
                 rows={[
-                  ["Pledged", donors.length],
-                  ["Arrived", arrived.length],
-                  ["Passed screening", arrived.filter((p) => p.screeningStatus === "PASSED").length],
-                  ["Deferred", arrived.filter((p) => p.screeningStatus === "DEFERRED").length],
-                  ["Donated", arrived.filter((p) => p.donationStatus === "DONATED").length],
-                  ["Did not complete", arrived.filter((p) => p.donationStatus === "NOT_COMPLETED").length],
+                  ["Pledged", donors.length, donorsLink({})],
+                  ["Arrived", arrived.length, donorsLink({ status: "ATTENDED" })],
+                  ["Not screened yet", arrived.filter((p) => donationOutcome(p) === "NOT_SCREENED").length, donorsLink({ outcome: "NOT_SCREENED" })],
+                  ["Deferred", arrived.filter((p) => donationOutcome(p) === "DEFERRED").length, donorsLink({ outcome: "DEFERRED" })],
+                  ["Passed, not donated yet", arrived.filter((p) => donationOutcome(p) === "PASSED").length, donorsLink({ outcome: "PASSED" })],
+                  ["Donated", arrived.filter((p) => donationOutcome(p) === "DONATED").length, donorsLink({ outcome: "DONATED" })],
+                  ["Did not complete", arrived.filter((p) => donationOutcome(p) === "NOT_COMPLETED").length, donorsLink({ outcome: "NOT_COMPLETED" })],
                   ["Package collected", arrived.filter((p) => p.packageCollectedAt).length],
-                  ["No-show", donors.filter((p) => p.donorStatus === "NO_SHOW").length],
+                  ["No-show", donors.filter((p) => p.donorStatus === "NO_SHOW").length, donorsLink({ status: "NO_SHOW" })],
                 ]}
               />
+              <p className="admin-button__group">
+                <a className="admin-button" href={donorsLink({ outcome: "DONATED" }, "export")}>
+                  Donated (CSV)
+                </a>
+                <a className="admin-button" href={donorsLink({ outcome: "DEFERRED" }, "export")}>
+                  Deferred (CSV)
+                </a>
+                <a className="admin-button" href={`/admin/people/donor-list?outreach=${selected.id}`}>
+                  Hospital donor list (CSV)
+                </a>
+              </p>
             </section>
             <section className="admin-card">
               <h2 className="admin-card__title">Patients</h2>

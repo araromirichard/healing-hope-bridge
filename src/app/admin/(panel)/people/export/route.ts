@@ -1,4 +1,4 @@
-import { DONOR_STATUS_LABELS, GIFT_LABELS, parsePeopleFilter, peopleWhere, personInclude, pickOutreach } from "@/lib/admin";
+import { DONATION_LABELS, DONOR_STATUS_LABELS, GIFT_LABELS, SCREENING_LABELS, parsePeopleFilter, peopleWhere, personInclude, pickOutreach } from "@/lib/admin";
 import { audit } from "@/lib/audit";
 import { requireAdmin } from "@/lib/auth";
 import { toCsv } from "@/lib/csv";
@@ -36,6 +36,8 @@ export async function GET(request: Request) {
       person.genotype,
       yesNo(donor?.firstTimeDonor),
       donor ? DONOR_STATUS_LABELS[donor.donorStatus] : "",
+      donor && donor.donorStatus === "ATTENDED" ? SCREENING_LABELS[donor.screeningStatus] : "",
+      donor && donor.donorStatus === "ATTENDED" ? DONATION_LABELS[donor.donationStatus] : "",
       yesNo(person.participations.some((p) => p.isVolunteer) || Boolean(person.volunteer)),
       part?.assignedTeam?.name ?? person.volunteer?.preferredTeam?.name,
       yesNo(person.volunteer?.isHealthProfessional),
@@ -51,11 +53,11 @@ export async function GET(request: Request) {
   });
 
   const csv = toCsv(
-    ["Reference", "Name", "Phone", "Email", "Address", "Sex", "Age", "Age range", "Blood donor", "Donor number", "Blood group", "Genotype", "First-time donor", "Donor status", "Volunteer", "Team", "Health professional", "Field", "Patient", "Here for", "Gifts", "Walk-in", "Checked in", "Future contact", "Signed up"],
+    ["Reference", "Name", "Phone", "Email", "Address", "Sex", "Age", "Age range", "Blood donor", "Donor number", "Blood group", "Genotype", "First-time donor", "Donor status", "Screening", "Donation", "Volunteer", "Team", "Health professional", "Field", "Patient", "Here for", "Gifts", "Walk-in", "Checked in", "Future contact", "Signed up"],
     rows,
   );
 
-  await audit(admin.id, "export", "Person", null, `${rows.length} rows · ${outreachId ? selected?.title : "everyone"}${filter.q ? ` · q=${filter.q}` : ""}${filter.type ? ` · ${filter.type}` : ""}${filter.status ? ` · ${filter.status}` : ""}`);
+  await audit(admin.id, "export", "Person", null, `${rows.length} rows · ${outreachId ? selected?.title : "everyone"}${filter.q ? ` · q=${filter.q}` : ""}${filter.type ? ` · ${filter.type}` : ""}${filter.status ? ` · ${filter.status}` : ""}${filter.outcome ? ` · ${filter.outcome}` : ""}`);
 
   const name = `hhb-people-${new Date().toISOString().slice(0, 10)}.csv`;
   return new Response(csv, {
