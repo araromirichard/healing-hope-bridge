@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { Countdown } from "@/components/Countdown";
 import { GetInvolvedSection } from "@/components/GetInvolvedSection";
+import { HeroVideo } from "@/components/HeroVideo";
+import { ImpactBand } from "@/components/ImpactBand";
 import { NextOutreachCard } from "@/components/NextOutreachCard";
+import { PhotoStrip } from "@/components/PhotoStrip";
 import { PhotosSection } from "@/components/PhotosSection";
 import { AreasGrid, Faq, GiveGrid, OutreachSummary, Prepare, Quote, Reasons, Steps, TeamsList, titledList } from "@/components/sections";
 import { formatDate } from "@/lib/format";
@@ -22,6 +25,7 @@ export default async function HomePage() {
   return (
     <>
       <section className="hero">
+        <HeroVideo />
         <div className="container hero__inner">
           <div className="hero__copy">
             <p className="eyebrow">{h.eyebrow}</p>
@@ -56,6 +60,8 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <ImpactBand />
+
       <section className="section about" id="about">
         <div className="container about__inner">
           <div className="about__lead">
@@ -73,6 +79,7 @@ export default async function HomePage() {
                 </div>
               ))}
             </div>
+            <PhotoStrip take={3} bare />
           </div>
         </div>
       </section>

@@ -243,6 +243,9 @@ export const en = {
     acrossOne: "Across 1 outreach.",
     acrossMany: "Across {count} outreaches.",
     byOutreach: "Outreach by outreach",
+    seeAll: "See our impact",
+    photosEyebrow: "From our outreaches",
+    photoAlt: "A photo from {title}",
   },
   form: {
     eyebrow: "Count me in",

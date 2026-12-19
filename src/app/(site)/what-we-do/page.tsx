@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PhotoStrip } from "@/components/PhotoStrip";
 import { AreasGrid, PageHero, ServicesGrid } from "@/components/sections";
 import { formatDate } from "@/lib/format";
 import { fill } from "@/lib/i18n/fill";
@@ -15,6 +16,7 @@ export default async function WhatWeDoPage() {
   return (
     <>
       <PageHero eyebrow={w.eyebrow} title={w.title} lead={w.lead} />
+      <PhotoStrip />
       <section className="section services">
         <div className="container">
           <AreasGrid areas={areas} />

@@ -56,6 +56,49 @@ function localiseOutreach<T extends OutreachWithServices>(outreach: T, locale: L
 
 const PUBLIC = { status: { in: ["PUBLISHED", "COMPLETED"] } } satisfies Prisma.OutreachWhereInput;
 
+type Stat = { id: string; label: string; value: number };
+const BLOOD_LABEL: Record<Locale, string> = { en: "Blood donations", fr: "Dons de sang" };
+
+/**
+ * The figures shown to the public for some outreaches: zeros left out, and the
+ * blood donations recorded at Check-in added, unless a blood figure was
+ * already entered by hand.
+ */
+async function withPublicStats<T extends { id: string; stats: Stat[] }>(outreaches: T[], locale: Locale): Promise<T[]> {
+  if (outreaches.length === 0) return outreaches;
+  const donated = await db.participation.groupBy({
+    by: ["outreachId"],
+    where: { outreachId: { in: outreaches.map((o) => o.id) }, isDonor: true, donationStatus: "DONATED" },
+    _count: true,
+  });
+  const donatedBy = new Map(donated.map((d) => [d.outreachId, d._count]));
+  return outreaches.map((o) => {
+    const stats = o.stats.filter((s) => s.value > 0);
+    const count = donatedBy.get(o.id) ?? 0;
+    if (count > 0 && !stats.some((s) => /blood|sang/i.test(s.label))) stats.unshift({ id: `${o.id}-donated`, label: BLOOD_LABEL[locale], value: count } as T["stats"][number]);
+    return { ...o, stats };
+  });
+}
+
+/** Figures added up across every past outreach, by label, for the Impact page and the home page. */
+export async function getImpactTotals(locale: Locale = "en") {
+  const { past } = await getPublicOutreaches(locale);
+  const withResults = past.filter((o) => o.stats.length > 0);
+  const totals = new Map<string, number>();
+  for (const outreach of withResults) for (const stat of outreach.stats) totals.set(stat.label, (totals.get(stat.label) ?? 0) + stat.value);
+  return { withResults, totals: [...totals.entries()] };
+}
+
+/** The latest photos from past outreaches, for photo strips around the site. */
+export async function getRecentPhotos(take = 4) {
+  return db.galleryImage.findMany({
+    where: { outreach: { ...PUBLIC, endsAt: { lt: new Date() } } },
+    orderBy: [{ outreach: { startsAt: "desc" } }, { order: "asc" }],
+    take,
+    include: { outreach: { select: { slug: true, title: true } } },
+  });
+}
+
 /** The outreach featured on the home page: the soonest one that has not ended. */
 export async function getNextOutreach(locale: Locale = "en") {
   const outreach = await db.outreach.findFirst({
@@ -72,7 +115,7 @@ export async function getLatestPastOutreach(locale: Locale = "en") {
     orderBy: { startsAt: "desc" },
     include: { ...withServices, stats: { orderBy: { order: "asc" } } },
   });
-  return outreach && localiseOutreach(outreach, locale);
+  return outreach && (await withPublicStats([localiseOutreach(outreach, locale)], locale))[0];
 }
 
 export async function getOutreachBySlug(slug: string, locale: Locale = "en") {
@@ -80,13 +123,14 @@ export async function getOutreachBySlug(slug: string, locale: Locale = "en") {
     where: { slug, ...PUBLIC },
     include: { ...withServices, stats: { orderBy: { order: "asc" } }, images: { orderBy: { order: "asc" } } },
   });
-  return outreach && localiseOutreach(outreach, locale);
+  return outreach && (await withPublicStats([localiseOutreach(outreach, locale)], locale))[0];
 }
 
 export async function getPublicOutreaches(locale: Locale = "en") {
   const now = new Date();
-  const all = (await db.outreach.findMany({ where: PUBLIC, orderBy: { startsAt: "desc" }, include: { stats: { orderBy: { order: "asc" } } } })).map((o) =>
-    localise(o, locale, TRANSLATABLE.outreach),
+  const all = await withPublicStats(
+    (await db.outreach.findMany({ where: PUBLIC, orderBy: { startsAt: "desc" }, include: { stats: { orderBy: { order: "asc" } } } })).map((o) => localise(o, locale, TRANSLATABLE.outreach)),
+    locale,
   );
   return {
     upcoming: all.filter((o) => o.endsAt >= now).reverse(),

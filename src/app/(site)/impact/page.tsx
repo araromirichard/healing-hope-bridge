@@ -4,19 +4,16 @@ import { formatDate, formatNumber } from "@/lib/format";
 import { fill } from "@/lib/i18n/fill";
 import { pageMetadata } from "@/lib/i18n/meta";
 import { getI18n } from "@/lib/i18n/server";
-import { getNextOutreach, getPublicOutreaches } from "@/lib/outreach";
+import { PhotoStrip } from "@/components/PhotoStrip";
+import { getImpactTotals, getNextOutreach } from "@/lib/outreach";
 
 export const generateMetadata = () => pageMetadata("impact");
 
 export default async function ImpactPage() {
   const { locale, m } = await getI18n();
   const i = m.impact;
-  const [{ past }, next] = await Promise.all([getPublicOutreaches(locale), getNextOutreach(locale)]);
-  const withResults = past.filter((o) => o.stats.length > 0);
-
   // Figures with the same label are added together across outreaches.
-  const totals = new Map<string, number>();
-  for (const outreach of withResults) for (const stat of outreach.stats) totals.set(stat.label, (totals.get(stat.label) ?? 0) + stat.value);
+  const [{ withResults, totals }, next] = await Promise.all([getImpactTotals(locale), getNextOutreach(locale)]);
 
   return (
     <>
@@ -42,7 +39,7 @@ export default async function ImpactPage() {
               <p className="eyebrow eyebrow--light">{i.soFar}</p>
               <h2 className="section__title section__title--light">{withResults.length === 1 ? i.acrossOne : fill(i.acrossMany, { count: withResults.length })}</h2>
               <div className="impact__grid">
-                {[...totals.entries()].map(([label, value]) => (
+                {totals.map(([label, value]) => (
                   <div className="impact__stat" key={label}>
                     <span className="impact__value">{formatNumber(value, locale)}</span>
                     <span className="impact__label">{label}</span>
@@ -51,6 +48,8 @@ export default async function ImpactPage() {
               </div>
             </div>
           </section>
+
+          <PhotoStrip />
 
           <section className="section">
             <div className="container">
