@@ -6,20 +6,22 @@ import { fill } from "@/lib/i18n/fill";
 import { pageMetadata } from "@/lib/i18n/meta";
 import { getI18n } from "@/lib/i18n/server";
 import { getNextOutreach, getProgrammeAreas } from "@/lib/outreach";
+import { getAreaPhotos } from "@/lib/site-photos";
 
 export const generateMetadata = () => pageMetadata("whatWeDo");
 
 export default async function WhatWeDoPage() {
   const { locale, m } = await getI18n();
   const w = m.whatWeDo;
-  const [areas, next] = await Promise.all([getProgrammeAreas(locale), getNextOutreach(locale)]);
+  const [areas, next, areaPhotos] = await Promise.all([getProgrammeAreas(locale), getNextOutreach(locale), getAreaPhotos()]);
   return (
     <>
       <PageHero eyebrow={w.eyebrow} title={w.title} lead={w.lead} />
-      <PhotoStrip />
+      {/* Once areas have their own photos, the cards carry them instead. */}
+      {areaPhotos.size === 0 && <PhotoStrip />}
       <section className="section services">
         <div className="container">
-          <AreasGrid areas={areas} />
+          <AreasGrid areas={areas} photos={areaPhotos} />
         </div>
       </section>
       {next && (

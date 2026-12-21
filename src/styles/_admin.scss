@@ -182,6 +182,11 @@ label.admin-button { cursor: pointer; }
 .media-grid__name { font-weight: 700; color: var(--charcoal); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .media-grid__meta, .media-grid__use { font-size: .84rem; color: var(--muted); }
 .media-grid .admin-button__group { margin-top: .35rem; }
+.media-grid__place { border-top: 1px solid var(--line); padding-top: .6rem; font-size: .88rem; }
+.media-grid__place summary { cursor: pointer; font-weight: 700; color: var(--navy); }
+.media-grid__place form { display: grid; gap: .7rem; margin-top: .7rem; }
+.media-grid__places { display: grid; gap: .35rem; border: 0; padding: 0; margin: 0; }
+.media-grid__places legend { font-weight: 700; margin-bottom: .3rem; color: var(--charcoal); }
 
 @media (max-width: 640px) {
   .flyer-field__row { grid-template-columns: 96px minmax(0, 1fr); gap: .9rem; }

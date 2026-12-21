@@ -125,6 +125,43 @@ test.describe("media library", () => {
   });
 });
 
+test.describe("photos on the website", () => {
+  test.use({ storageState: storageState("owner") });
+
+  test("a library photo is placed on guest pages with a caption, and taken off again", async ({ page }) => {
+    const upload = await page.request.post("/admin/media/upload", { multipart: { kind: "FILE", file: { name: `place-${stamp}.jpg`, mimeType: "image/jpeg", buffer: await testPhoto(1200, 900) } } });
+    expect(upload.ok()).toBe(true);
+    const { id, url } = await upload.json();
+
+    await page.goto("/admin/media");
+    const item = page.locator(`#photo-${id}`);
+    await item.getByText("Show on the website").click();
+    await item.getByLabel("Give page").check();
+    await item.getByLabel("What we do: Blood donation card").check();
+    const caption = `Volunteers at the welcome desk ${stamp}`;
+    await item.getByLabel(/^Caption/).fill(caption);
+    await item.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Saved where the photo is shown.")).toBeVisible();
+    await expect(page.locator(`#photo-${id}`)).toContainText("On: Give page · What we do: Blood donation card");
+    // In use on the site: it cannot be deleted until it is taken off.
+    await expect(page.locator(`#photo-${id}`).getByRole("button", { name: "Delete" })).toHaveCount(0);
+
+    await page.goto("/give");
+    await expect(page.locator(`.photo-strip img[src="${url}"]`)).toHaveAttribute("alt", caption);
+    await page.goto("/what-we-do");
+    await expect(page.locator(".services__card", { hasText: "Blood donation" }).locator(`img[src="${url}"]`)).toBeVisible();
+
+    await page.goto("/admin/media");
+    await page.locator(`#photo-${id}`).getByText("Show on the website").click();
+    await page.locator(`#photo-${id}`).getByLabel("Give page").uncheck();
+    await page.locator(`#photo-${id}`).getByLabel("What we do: Blood donation card").uncheck();
+    await page.locator(`#photo-${id}`).getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Saved where the photo is shown.")).toBeVisible();
+    await page.goto("/give");
+    await expect(page.locator(`img[src="${url}"]`)).toHaveCount(0);
+  });
+});
+
 test.describe("who can use the media library", () => {
   test("signed out: uploads are refused and the page asks for sign-in", async ({ browser }) => {
     const visitor = await browser.newContext({ storageState: VISITOR, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });

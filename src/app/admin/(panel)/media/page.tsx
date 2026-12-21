@@ -8,7 +8,8 @@ import { formatDateCompact } from "@/lib/format";
 import { SITE_URL } from "@/lib/site";
 import { formatBytes, storageDriver } from "@/lib/storage";
 import { MediaUploader } from "./MediaUploader";
-import { removeAsset } from "./actions";
+import { photoPlaces } from "@/lib/site-photos";
+import { placePhoto, removeAsset } from "./actions";
 
 export const metadata = { title: "Media" };
 
@@ -17,7 +18,7 @@ const SIZE = 48;
 const KINDS: Record<AssetKind, string> = { PHOTO: "Photo", FLYER: "Flyer", FILE: "File" };
 const FILTERS: [string, string][] = [["", "Everything"], ["PHOTO", "Photos"], ["FLYER", "Flyers"], ["FILE", "Other files"]];
 
-export default async function MediaPage({ searchParams }: { searchParams: Promise<{ kind?: string; error?: string; saved?: string; page?: string }> }) {
+export default async function MediaPage({ searchParams }: { searchParams: Promise<{ kind?: string; error?: string; saved?: string; placed?: string; page?: string }> }) {
   await requireAdmin("media");
   const params = await searchParams;
   const kind = params.kind && params.kind in KINDS ? (params.kind as AssetKind) : undefined;
@@ -25,10 +26,12 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
   const shown = await db.asset.count({ where: kind ? { kind } : {} });
   const paging = slice(pageFrom(params.page), shown, SIZE);
   const [assets, total, flyers] = await Promise.all([
-    db.asset.findMany({ where: kind ? { kind } : {}, orderBy: { createdAt: "desc" }, skip: paging.skip, take: paging.take, include: { outreach: { select: { title: true } }, image: { select: { id: true } } } }),
+    db.asset.findMany({ where: kind ? { kind } : {}, orderBy: { createdAt: "desc" }, skip: paging.skip, take: paging.take, include: { outreach: { select: { title: true } }, image: { select: { id: true, outreachId: true, caption: true } } } }),
     db.asset.aggregate({ _sum: { size: true }, _count: true }),
     db.outreach.findMany({ where: { flyerUrl: { not: null } }, select: { flyerUrl: true, title: true } }),
   ]);
+  const [places, outreaches] = await Promise.all([photoPlaces(), db.outreach.findMany({ orderBy: { startsAt: "desc" }, select: { id: true, title: true } })]);
+  const placeLabel = new Map(places);
   const flyerOf = new Map(flyers.map((o) => [o.flyerUrl, o.title]));
   const absolute = (url: string) => (url.startsWith("/") ? `${SITE_URL}${url}` : url);
 
@@ -46,12 +49,13 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
 
       {params.error && <p className="notice">{params.error}</p>}
       {params.saved && <p className="notice notice--success">File deleted.</p>}
+      {params.placed && <p className="notice notice--success">Saved where the photo is shown.</p>}
 
       <section className="admin-card">
         <h2 className="admin-card__title">Add files</h2>
         <p className="admin-card__hint">
-          For anything the site or the team needs a link to: a sponsor’s logo, a consent form, a poster. Outreach photos are added under{" "}
-          <Link href="/admin/impact">Results</Link>, and a flyer on its outreach’s page; both also appear here.
+          For anything the site or the team needs a link to: a sponsor’s logo, a consent form, a poster, photos. To put a photo on the website, open{" "}
+          <strong>Show on the website</strong> under it and tick where it should appear. Outreach photos can also be added under <Link href="/admin/impact">Results</Link>.
         </p>
         <MediaUploader />
       </section>
@@ -69,10 +73,18 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
       ) : (
         <ul className="media-grid">
           {assets.map((asset) => {
-            const use = asset.image ? `Photo in ${asset.outreach?.title ?? "an outreach"}` : flyerOf.has(asset.url) ? `Flyer for ${flyerOf.get(asset.url)}` : null;
+            const gallery = asset.image ? outreaches.find((o) => o.id === asset.image!.outreachId) : undefined;
+            const shownOn = asset.showOn.map((place) => placeLabel.get(place)).filter(Boolean);
+            const use = asset.image
+              ? `Photo in ${gallery?.title ?? "an outreach"}`
+              : flyerOf.has(asset.url)
+                ? `Flyer for ${flyerOf.get(asset.url)}`
+                : shownOn.length
+                  ? "Shown on the website"
+                  : null;
             const isImage = asset.mimeType.startsWith("image/");
             return (
-              <li className="media-grid__item" key={asset.id}>
+              <li className="media-grid__item" key={asset.id} id={`photo-${asset.id}`}>
                 <a className="media-grid__thumb" href={asset.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${asset.name ?? "file"}`}>
                   {isImage ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -90,6 +102,47 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
                     {asset.width ? ` · ${asset.width}×${asset.height}` : ""} · {formatDateCompact(asset.createdAt)}
                   </p>
                   <p className="media-grid__use">{use ?? (asset.outreach ? `Uploaded for ${asset.outreach.title}, not in use` : "Not in use on the site")}</p>
+                  {shownOn.length > 0 && <p className="media-grid__use">On: {shownOn.join(" · ")}</p>}
+                  {isImage && (
+                    <details className="media-grid__place">
+                      <summary>Show on the website</summary>
+                      <form action={placePhoto}>
+                        <input type="hidden" name="id" value={asset.id} />
+                        <input type="hidden" name="page" value={params.page ?? ""} />
+                        <fieldset className="media-grid__places">
+                          <legend>Pages</legend>
+                          {places.map(([place, label]) => (
+                            <label className="field__check" key={place}>
+                              <input type="checkbox" name="showOn" value={place} defaultChecked={asset.showOn.includes(place)} />
+                              <span>{label}</span>
+                            </label>
+                          ))}
+                        </fieldset>
+                        <div className="field">
+                          <label className="field__label" htmlFor={`gallery-${asset.id}`}>
+                            Outreach photos
+                          </label>
+                          <select className="field__input" id={`gallery-${asset.id}`} name="outreachId" defaultValue={asset.image?.outreachId ?? ""}>
+                            <option value="">Not in an outreach’s photos</option>
+                            {outreaches.map((o) => (
+                              <option key={o.id} value={o.id}>
+                                {o.title}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="field">
+                          <label className="field__label" htmlFor={`caption-${asset.id}`}>
+                            Caption <span className="field__optional">(describes the photo for people who cannot see it)</span>
+                          </label>
+                          <input className="field__input" id={`caption-${asset.id}`} name="caption" maxLength={200} defaultValue={asset.caption ?? asset.image?.caption ?? ""} />
+                        </div>
+                        <button className="admin-button admin-button--primary" type="submit">
+                          Save
+                        </button>
+                      </form>
+                    </details>
+                  )}
                   <div className="admin-button__group">
                     <CopyLink value={absolute(asset.url)} />
                     {!use && (

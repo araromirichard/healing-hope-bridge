@@ -247,6 +247,7 @@ export const fr: Messages = {
     seeAll: "Voir notre impact",
     photosEyebrow: "Nos campagnes en images",
     photoAlt: "Une photo de {title}",
+    sitePhotoAlt: "Une photo d’une campagne Healing & Hope Bridge",
   },
   form: {
     eyebrow: "Je participe",

@@ -374,6 +374,10 @@ model Asset {
   height     Int?
   /// Set for photos and flyers, so a draft outreach's files stay private.
   outreachId String?
+  /// Where the photo is shown on the public site, e.g. "home", "area:blood-donation".
+  showOn     String[]      @default([])
+  /// Short description, used as the photo's alt text on the site.
+  caption    String?
   createdAt  DateTime      @default(now())
   outreach   Outreach?     @relation(fields: [outreachId], references: [id], onDelete: SetNull)
   data       AssetData?

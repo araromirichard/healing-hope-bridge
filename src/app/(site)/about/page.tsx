@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PhotoStrip } from "@/components/PhotoStrip";
 import { PageHero, Quote } from "@/components/sections";
 import { fill } from "@/lib/i18n/fill";
 import { pageMetadata } from "@/lib/i18n/meta";
@@ -13,6 +14,7 @@ export default async function AboutPage() {
   return (
     <>
       <PageHero eyebrow={a.eyebrow} title={a.title} lead={fill(a.lead, { church: CHURCH_NAME })} />
+      <PhotoStrip place="about" fallback={false} />
       <section className="section">
         <div className="container about__inner">
           <div className="prose">
