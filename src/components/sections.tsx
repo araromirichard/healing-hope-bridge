@@ -4,7 +4,7 @@ import Link from "next/link";
 import { formatDate, formatTime } from "@/lib/format";
 import type { Messages } from "@/lib/i18n/en";
 import { type Locale, fill } from "@/lib/i18n/fill";
-import { type OutreachWithServices, type TitledText, titledList } from "@/lib/outreach";
+import { type OutreachWithServices, type TitledText, titledList, isOver } from "@/lib/outreach";
 import type { Settings } from "@/lib/settings";
 import { hasBankDetails } from "@/lib/settings";
 import { Icon } from "./Icon";
@@ -61,7 +61,7 @@ export function OutreachFacts({ outreach, m, locale }: { outreach: OutreachWithS
   return (
     <dl className="event__list">
       <div className="event__row">
-        <dt className="event__term">{m.common.date}</dt>
+        <dt className="event__term">{isOver(outreach) ? m.common.heldOn : m.common.date}</dt>
         <dd className="event__value">{formatDate(outreach.startsAt, locale)}</dd>
       </div>
       <div className="event__row">
@@ -132,11 +132,24 @@ export function OutreachSummary({
         )}
         {others.length > 0 && <p className="event__also">{fill(m.common.alsoOnDay, { list: others.join(", ") })}</p>}
         <OutreachFacts outreach={outreach} m={m} locale={locale} />
-        <OutreachActions outreach={outreach} m={m} />
-        {detailLink && (
-          <p className="event__more">
-            <Link href={`/outreaches/${outreach.slug}`}>{m.common.everything}</Link>
-          </p>
+        {/* Calendar and directions only help before the day. */}
+        {isOver(outreach) ? (
+          detailLink && (
+            <div className="event__actions">
+              <Link className="button button--primary" href={`/outreaches/${outreach.slug}`}>
+                {m.common.seeHowItWent}
+              </Link>
+            </div>
+          )
+        ) : (
+          <>
+            <OutreachActions outreach={outreach} m={m} />
+            {detailLink && (
+              <p className="event__more">
+                <Link href={`/outreaches/${outreach.slug}`}>{m.common.everything}</Link>
+              </p>
+            )}
+          </>
         )}
       </div>
     </div>

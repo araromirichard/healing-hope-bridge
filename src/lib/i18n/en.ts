@@ -35,6 +35,7 @@ export const en = {
     addToCalendar: "Add to calendar",
     directions: "Get directions",
     date: "Date",
+    heldOn: "Held on",
     time: "Time",
     venue: "Venue",
     partner: "Partner",

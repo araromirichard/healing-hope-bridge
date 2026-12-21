@@ -36,6 +36,7 @@ export const fr: Messages = {
     addToCalendar: "Ajouter au calendrier",
     directions: "Itinéraire",
     date: "Date",
+    heldOn: "Tenue le",
     time: "Heure",
     venue: "Lieu",
     partner: "Partenaire",
