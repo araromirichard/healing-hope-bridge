@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PhotoStrip } from "@/components/PhotoStrip";
 import { PageHero, Steps, TeamsList } from "@/components/sections";
 import { formatDate } from "@/lib/format";
 import { fill } from "@/lib/i18n/fill";
@@ -19,6 +20,7 @@ export default async function VolunteerPage() {
           {v.cta}
         </Link>
       </PageHero>
+      <PhotoStrip place="volunteer" fallback={false} />
       <section className="section volunteer">
         <div className="container volunteer__inner">
           <div className="volunteer__copy">

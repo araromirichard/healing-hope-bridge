@@ -246,6 +246,7 @@ export const en = {
     seeAll: "See our impact",
     photosEyebrow: "From our outreaches",
     photoAlt: "A photo from {title}",
+    sitePhotoAlt: "A photo from a Healing & Hope Bridge outreach",
   },
   form: {
     eyebrow: "Count me in",

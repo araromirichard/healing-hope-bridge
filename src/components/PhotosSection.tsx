@@ -4,6 +4,7 @@ import { formatDate } from "@/lib/format";
 import { fill } from "@/lib/i18n/fill";
 import { getI18n } from "@/lib/i18n/server";
 import { TRANSLATABLE, localise } from "@/lib/outreach";
+import { getPlacePhotos } from "@/lib/site-photos";
 import { Reveal } from "./Reveal";
 
 function Camera() {
@@ -24,13 +25,18 @@ export async function PhotosSection({ next }: { next: { title: string; startsAt:
   const { locale, m } = await getI18n();
   const p = m.home.photos;
 
-  const latest = await db.outreach.findFirst({
-    where: { status: { in: ["PUBLISHED", "COMPLETED"] }, endsAt: { lt: new Date() }, images: { some: {} } },
-    orderBy: { startsAt: "desc" },
-    include: { images: { orderBy: { order: "asc" }, take: 3 } },
-  });
+  const [latest, chosen] = await Promise.all([
+    db.outreach.findFirst({
+      where: { status: { in: ["PUBLISHED", "COMPLETED"] }, endsAt: { lt: new Date() } },
+      orderBy: { startsAt: "desc" },
+      include: { images: { orderBy: { order: "asc" }, take: 3 } },
+    }),
+    // Photos chosen for the home page in the dashboard come before the outreach gallery.
+    getPlacePhotos("home", 3),
+  ]);
+  const shown = chosen.length > 0 ? chosen : (latest?.images ?? []);
 
-  if (latest) {
+  if (latest && shown.length > 0) {
     const title = localise(latest, locale, TRANSLATABLE.outreach).title;
     return (
       <Reveal className="section photos">
@@ -44,7 +50,7 @@ export async function PhotosSection({ next }: { next: { title: string; startsAt:
             </Link>
           </div>
           <div className="photos__frames">
-            {latest.images.map((image) => (
+            {shown.map((image) => (
               <figure className="photos__frame photos__frame--filled" key={image.id}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={image.url} alt={image.caption ?? fill(p.photoAlt, { title })} loading="lazy" />

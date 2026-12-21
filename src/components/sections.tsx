@@ -14,11 +14,15 @@ import { Reveal } from "./Reveal";
 type I18n = { m: Messages; locale: Locale };
 
 /** "What we do": the standing areas of the programme. */
-export function AreasGrid({ areas }: { areas: ProgrammeArea[] }) {
+export function AreasGrid({ areas, photos }: { areas: ProgrammeArea[]; photos?: Map<string, { url: string; caption: string | null }> }) {
   return (
     <div className="services__grid">
       {areas.map((area) => (
-        <article className="services__card" key={area.id}>
+        <article className={photos?.has(area.slug) ? "services__card services__card--photo" : "services__card"} key={area.id}>
+          {photos?.has(area.slug) && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="services__photo" src={photos.get(area.slug)!.url} alt={photos.get(area.slug)!.caption ?? area.name} loading="lazy" />
+          )}
           <Icon className={`services__icon services__icon--${area.icon}`} name={area.icon} />
           <h3 className="services__heading">{area.name}</h3>
           <p className="services__text">{area.description}</p>

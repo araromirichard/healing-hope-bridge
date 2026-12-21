@@ -5,6 +5,7 @@ import { HeroVideo } from "@/components/HeroVideo";
 import { ImpactBand } from "@/components/ImpactBand";
 import { NextOutreachCard } from "@/components/NextOutreachCard";
 import { PhotoStrip } from "@/components/PhotoStrip";
+import { getAreaPhotos } from "@/lib/site-photos";
 import { PhotosSection } from "@/components/PhotosSection";
 import { AreasGrid, Faq, GiveGrid, OutreachSummary, Prepare, Quote, Reasons, Steps, TeamsList, titledList } from "@/components/sections";
 import { formatDate } from "@/lib/format";
@@ -17,7 +18,7 @@ import { CHURCH_NAME } from "@/lib/site";
 export default async function HomePage() {
   const { locale, m } = await getI18n();
   const h = m.home;
-  const [next, areas, teams, settings] = await Promise.all([getNextOutreach(locale), getProgrammeAreas(locale), getVolunteerTeams(locale), getSettings()]);
+  const [next, areas, teams, settings, areaPhotos] = await Promise.all([getNextOutreach(locale), getProgrammeAreas(locale), getVolunteerTeams(locale), getSettings(), getAreaPhotos()]);
   // Between outreaches the home page falls back to the most recent one.
   const latest = next ? null : await getLatestPastOutreach(locale);
   const featured = next ?? latest;
@@ -79,7 +80,7 @@ export default async function HomePage() {
                 </div>
               ))}
             </div>
-            <PhotoStrip take={3} bare />
+            <PhotoStrip place="about" take={3} bare />
           </div>
         </div>
       </section>
@@ -88,7 +89,7 @@ export default async function HomePage() {
         <div className="container">
           <p className="eyebrow">{m.nav.whatWeDo}</p>
           <h2 className="section__title">{h.whatTitle}</h2>
-          <AreasGrid areas={areas} />
+          <AreasGrid areas={areas} photos={areaPhotos} />
           {next && (
             <p className="services__note">
               {h.whatNote} <Link href={`/outreaches/${next.slug}`}>{fill(h.whatNoteLink, { date: formatDate(next.startsAt, locale) })}</Link>

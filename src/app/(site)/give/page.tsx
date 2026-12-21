@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PhotoStrip } from "@/components/PhotoStrip";
 import { CopyButton } from "@/components/CopyButton";
 import { GiveGrid, PageHero } from "@/components/sections";
 import { pageMetadata } from "@/lib/i18n/meta";
@@ -18,6 +19,7 @@ export default async function GivePage() {
   return (
     <>
       <PageHero eyebrow={g.eyebrow} title={g.heroTitle} lead={g.heroLead} />
+      <PhotoStrip place="give" fallback={false} />
       <section className="section give">
         <div className="container">
           <GiveGrid settings={settings} dropOffInfo={dropOffInfo} m={m} />
