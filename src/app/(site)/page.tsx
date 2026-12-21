@@ -117,7 +117,7 @@ export default async function HomePage() {
         <div className="container">
           <p className="eyebrow">{m.give.eyebrow}</p>
           <h2 className="section__title">{h.giveTitle}</h2>
-          <GiveGrid settings={settings} dropOffInfo={featured?.dropOffInfo} m={m} />
+          <GiveGrid settings={settings} dropOffInfo={next?.dropOffInfo} m={m} />
         </div>
       </section>
 
@@ -141,7 +141,8 @@ export default async function HomePage() {
 
       <GetInvolvedSection />
 
-      {featured && <Faq items={titledList(featured.faq)} m={m} />}
+      {/* Questions are about taking part, so only for an outreach still to come. */}
+      {next && <Faq items={titledList(next.faq)} m={m} />}
     </>
   );
 }

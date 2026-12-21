@@ -49,7 +49,7 @@ export default async function ImpactPage() {
             </div>
           </section>
 
-          <PhotoStrip place="impact" />
+          <PhotoStrip place="impact" take={8} />
 
           <section className="section">
             <div className="container">
