@@ -12,16 +12,17 @@ import { formatDateTime } from "@/lib/format";
 import { templates } from "@/lib/mail/templates";
 import { sendEmail } from "@/lib/messaging";
 import { SITE_URL } from "@/lib/site";
+import { isBuiltIn } from "@/lib/team-access";
 
 const back = (message: string, ok = false): never => redirect(`/admin/users?${ok ? "saved" : "error"}=${encodeURIComponent(message)}`);
 
 /**
- * Reads the role picker: "OWNER", "MEDICAL_LEAD", or "team:<id>" for a team role.
+ * Reads the role picker: "OWNER", "MEDICAL_LEAD", "OVERSEER", or "team:<id>" for a team role.
  * Returns null when it names nothing that exists.
  */
 async function readRole(form: FormData): Promise<{ role: AdminRole; teamRoleId: string | null; label: string } | null> {
   const value = str(form, "role");
-  if (value === "OWNER" || value === "MEDICAL_LEAD") return { role: value, teamRoleId: null, label: ROLE_LABELS[value] };
+  if (value === "OWNER" || value === "MEDICAL_LEAD" || value === "OVERSEER") return { role: value, teamRoleId: null, label: ROLE_LABELS[value] };
   if (!value.startsWith("team:")) return null;
   const teamRole = await db.teamRole.findUnique({ where: { id: value.slice(5) } });
   return teamRole ? { role: "DESK", teamRoleId: teamRole.id, label: teamRole.name } : null;
@@ -51,7 +52,7 @@ async function sendTemporaryPassword(user: { id: string; name: string; email: st
   const password = temporaryPassword();
   const expires = new Date(Date.now() + TEMP_HOURS * 3600e3);
   await db.adminUser.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(password, 12), tempPasswordExpiresAt: expires, sessionsValidFrom: new Date() } });
-  const content = templates.teamLogin({ name: user.name, email: user.email, password, role: roleLabel, anyTime: user.role === "OWNER" || user.role === "MEDICAL_LEAD", expires: formatDateTime(expires), loginUrl: `${SITE_URL}/admin/login`, accountUrl: `${SITE_URL}/admin/account` });
+  const content = templates.teamLogin({ name: user.name, email: user.email, password, role: roleLabel, anyTime: isBuiltIn(user.role), expires: formatDateTime(expires), loginUrl: `${SITE_URL}/admin/login`, accountUrl: `${SITE_URL}/admin/account` });
   // Once email is connected the password is not kept in the message log.
   return sendEmail({ to: user.email, template: "teamLogin", content, secret: true });
 }
@@ -121,7 +122,7 @@ export async function extendEveryone(form: FormData) {
   const end = form.get("end") === "1";
   const until = end ? null : lagosDateTime(str(form, "until", 16));
   if (!end && (!until || until <= new Date())) back("Choose a date and time in the future to extend access until.");
-  const { count } = await db.adminUser.updateMany({ where: { role: { notIn: ["OWNER", "MEDICAL_LEAD"] }, isActive: true }, data: { accessExtendedUntil: until } });
+  const { count } = await db.adminUser.updateMany({ where: { role: { notIn: ["OWNER", "MEDICAL_LEAD", "OVERSEER"] }, isActive: true }, data: { accessExtendedUntil: until } });
   await audit(admin.id, "access-extended", "AdminUser", null, `everyone (${count}) · ${until ? until.toISOString() : "ended"}`);
   back(until ? `All ${count} team logins can use the dashboard until ${formatDateTime(until)}.` : `All ${count} team logins are back to outreach-day hours only.`, true);
 }
@@ -157,7 +158,7 @@ export async function updateUser(form: FormData) {
     role,
     teamRoleId,
     isActive,
-    anyTime: role !== "OWNER" && role !== "MEDICAL_LEAD" && anyTime,
+    anyTime: !isBuiltIn(role) && anyTime,
     email,
   };
   if (password) {

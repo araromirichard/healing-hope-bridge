@@ -1,10 +1,11 @@
+import { CanEdit } from "@/components/admin/CanEdit";
 import type { OutreachService, ProgrammeArea } from "@prisma/client";
 import { SendButton } from "@/components/admin/SendButton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { type FrenchField, FrenchFields } from "@/components/admin/FrenchFields";
 import { OutreachForm } from "@/components/admin/OutreachForm";
-import { can, requireAdmin } from "@/lib/auth";
+import { can, requireViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { anonymiseOutreach, deleteService, saveService, sendDonorReminder, sendOutreachMessages } from "../actions";
 
@@ -87,7 +88,7 @@ function ServiceForm({ outreachId, areas, service }: { outreachId: string; areas
 }
 
 export default async function EditOutreachPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
-  const admin = await requireAdmin("outreaches");
+  const admin = await requireViewer("outreaches");
   const { id } = await params;
   const query = await searchParams;
   const [outreach, areas] = await Promise.all([
@@ -141,47 +142,55 @@ export default async function EditOutreachPage({ params, searchParams }: { param
 
       <section className="admin-card">
         <h2 className="admin-card__title">Details</h2>
-        <OutreachForm outreach={outreach} />
+        <CanEdit area="outreaches" locked>
+          <OutreachForm outreach={outreach} />
+        </CanEdit>
       </section>
 
       <section className="admin-card" id="services">
         <h2 className="admin-card__title">Services at this outreach</h2>
         <p className="admin-card__hint">What people can come for on the day, for example eye checks, breast examination, counselling.</p>
         {outreach.services.map((service) => (
-          <ServiceForm key={service.id} outreachId={outreach.id} areas={areas} service={service} />
+          <CanEdit area="outreaches" locked key={service.id}>
+            <ServiceForm outreachId={outreach.id} areas={areas} service={service} />
+          </CanEdit>
         ))}
-        <h3 className="admin-card__subtitle">Add a service</h3>
-        <ServiceForm outreachId={outreach.id} areas={areas} />
+        <CanEdit area="outreaches">
+          <h3 className="admin-card__subtitle">Add a service</h3>
+          <ServiceForm outreachId={outreach.id} areas={areas} />
+        </CanEdit>
       </section>
 
-      <section className="admin-card">
-        <h2 className="admin-card__title">Messages</h2>
-        <p className="admin-card__hint">
-          {outreach._count.participations} people are signed up. Those who gave an email address are emailed, in the language they used; everyone is
-          recorded in the activity log, so the team can call or text the rest.
-        </p>
-        <form className="admin-form__actions" action={sendOutreachMessages}>
-          <input type="hidden" name="outreachId" value={outreach.id} />
-          <SendButton name="kind" value="reminder" disabled={over}>
-            Send reminder
-          </SendButton>
-          <SendButton name="kind" value="thank-you" disabled={!over}>
-            Send thank-you
-          </SendButton>
-        </form>
-        <h3 className="admin-card__subtitle">Blood donors</h3>
-        <p className="admin-card__hint">
-          Thanks each donor for volunteering and reminds them of the day: by email with their donor ID, QR code and the &ldquo;how to prepare&rdquo; list
-          above, and by text message to every donor once SMS is connected under Settings.
-          Anyone already reminded in the last three days is skipped, so it is safe to press again.
-        </p>
-        <form className="admin-form__actions" action={sendDonorReminder}>
-          <input type="hidden" name="outreachId" value={outreach.id} />
-          <SendButton className="admin-button admin-button--primary" disabled={over}>
-            Remind blood donors
-          </SendButton>
-        </form>
-      </section>
+      <CanEdit area="outreaches">
+        <section className="admin-card">
+          <h2 className="admin-card__title">Messages</h2>
+          <p className="admin-card__hint">
+            {outreach._count.participations} people are signed up. Those who gave an email address are emailed, in the language they used; everyone is
+            recorded in the activity log, so the team can call or text the rest.
+          </p>
+          <form className="admin-form__actions" action={sendOutreachMessages}>
+            <input type="hidden" name="outreachId" value={outreach.id} />
+            <SendButton name="kind" value="reminder" disabled={over}>
+              Send reminder
+            </SendButton>
+            <SendButton name="kind" value="thank-you" disabled={!over}>
+              Send thank-you
+            </SendButton>
+          </form>
+          <h3 className="admin-card__subtitle">Blood donors</h3>
+          <p className="admin-card__hint">
+            Thanks each donor for volunteering and reminds them of the day: by email with their donor ID, QR code and the &ldquo;how to prepare&rdquo; list
+            above, and by text message to every donor once SMS is connected under Settings.
+            Anyone already reminded in the last three days is skipped, so it is safe to press again.
+          </p>
+          <form className="admin-form__actions" action={sendDonorReminder}>
+            <input type="hidden" name="outreachId" value={outreach.id} />
+            <SendButton className="admin-button admin-button--primary" disabled={over}>
+              Remind blood donors
+            </SendButton>
+          </form>
+        </section>
+      </CanEdit>
 
       {can(admin, "owner") && over && (
         <section className="admin-card">

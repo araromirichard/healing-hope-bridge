@@ -1,7 +1,8 @@
+import { CanEdit } from "@/components/admin/CanEdit";
 import { revalidatePath } from "next/cache";
 import { Pager, pageFrom, slice } from "@/components/admin/Pager";
 import { audit } from "@/lib/audit";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, requireViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { displayPhone } from "@/lib/phone";
@@ -23,7 +24,7 @@ async function setHandled(form: FormData) {
 }
 
 export default async function EnquiriesPage({ searchParams }: { searchParams: Promise<{ page?: string; spage?: string }> }) {
-  await requireAdmin("enquiries");
+  await requireViewer("enquiries");
   const params = await searchParams;
   const [enquiryTotal, waiting, subscriberTotal] = await Promise.all([
     db.enquiry.count(),
@@ -82,13 +83,15 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
                 </td>
                 <td>{formatDateTime(enquiry.createdAt)}</td>
                 <td>
-                  <form action={setHandled}>
-                    <input type="hidden" name="id" value={enquiry.id} />
-                    <input type="hidden" name="handled" value={enquiry.status === "NEW" ? "1" : "0"} />
-                    <button className={enquiry.status === "NEW" ? "admin-button admin-button--primary" : "admin-button"} type="submit">
-                      {enquiry.status === "NEW" ? "Mark replied" : "Reopen"}
-                    </button>
-                  </form>
+                  <CanEdit area="enquiries">
+                    <form action={setHandled}>
+                      <input type="hidden" name="id" value={enquiry.id} />
+                      <input type="hidden" name="handled" value={enquiry.status === "NEW" ? "1" : "0"} />
+                      <button className={enquiry.status === "NEW" ? "admin-button admin-button--primary" : "admin-button"} type="submit">
+                        {enquiry.status === "NEW" ? "Mark replied" : "Reopen"}
+                      </button>
+                    </form>
+                  </CanEdit>
                 </td>
               </tr>
             ))}

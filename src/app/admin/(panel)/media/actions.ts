@@ -10,7 +10,7 @@ import { photoPlaces } from "@/lib/site-photos";
 import { deleteAsset } from "@/lib/storage";
 
 /** Where a file is used on the site, if anywhere. */
-export async function assetUse(asset: { id: string; url: string; showOn?: string[] }) {
+async function assetUse(asset: { id: string; url: string; showOn?: string[] }) {
   const [photo, flyer] = await Promise.all([
     db.galleryImage.findFirst({ where: { assetId: asset.id }, select: { outreach: { select: { title: true } } } }),
     db.outreach.findFirst({ where: { flyerUrl: asset.url }, select: { title: true } }),

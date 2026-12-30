@@ -1,8 +1,9 @@
+import { CanEdit } from "@/components/admin/CanEdit";
 import type { AssetKind } from "@prisma/client";
 import { Pager, pageFrom, slice } from "@/components/admin/Pager";
 import Link from "next/link";
 import { CopyLink } from "@/components/admin/CopyLink";
-import { requireAdmin } from "@/lib/auth";
+import { requireViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDateCompact } from "@/lib/format";
 import { SITE_URL } from "@/lib/site";
@@ -19,7 +20,7 @@ const KINDS: Record<AssetKind, string> = { PHOTO: "Photo", FLYER: "Flyer", FILE:
 const FILTERS: [string, string][] = [["", "Everything"], ["PHOTO", "Photos"], ["FLYER", "Flyers"], ["FILE", "Other files"]];
 
 export default async function MediaPage({ searchParams }: { searchParams: Promise<{ kind?: string; error?: string; saved?: string; placed?: string; page?: string }> }) {
-  await requireAdmin("media");
+  await requireViewer("media");
   const params = await searchParams;
   const kind = params.kind && params.kind in KINDS ? (params.kind as AssetKind) : undefined;
 
@@ -51,14 +52,16 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
       {params.saved && <p className="notice notice--success">File deleted.</p>}
       {params.placed && <p className="notice notice--success">Saved where the photo is shown.</p>}
 
-      <section className="admin-card">
-        <h2 className="admin-card__title">Add files</h2>
-        <p className="admin-card__hint">
-          For anything the site or the team needs a link to: a sponsor’s logo, a consent form, a poster, photos. To put a photo on the website, open{" "}
-          <strong>Show on the website</strong> under it and tick where it should appear. Outreach photos can also be added under <Link href="/admin/impact">Results</Link>.
-        </p>
-        <MediaUploader />
-      </section>
+      <CanEdit area="media">
+        <section className="admin-card">
+          <h2 className="admin-card__title">Add files</h2>
+          <p className="admin-card__hint">
+            For anything the site or the team needs a link to: a sponsor’s logo, a consent form, a poster, photos. To put a photo on the website, open{" "}
+            <strong>Show on the website</strong> under it and tick where it should appear. Outreach photos can also be added under <Link href="/admin/impact">Results</Link>.
+          </p>
+          <MediaUploader />
+        </section>
+      </CanEdit>
 
       <p className="admin-head__actions">
         {FILTERS.map(([value, label]) => (
@@ -104,54 +107,58 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
                   <p className="media-grid__use">{use ?? (asset.outreach ? `Uploaded for ${asset.outreach.title}, not in use` : "Not in use on the site")}</p>
                   {shownOn.length > 0 && <p className="media-grid__use">On: {shownOn.join(" · ")}</p>}
                   {isImage && (
-                    <details className="media-grid__place">
-                      <summary>Show on the website</summary>
-                      <form action={placePhoto}>
-                        <input type="hidden" name="id" value={asset.id} />
-                        <input type="hidden" name="page" value={params.page ?? ""} />
-                        <fieldset className="media-grid__places">
-                          <legend>Pages</legend>
-                          {places.map(([place, label]) => (
-                            <label className="field__check" key={place}>
-                              <input type="checkbox" name="showOn" value={place} defaultChecked={asset.showOn.includes(place)} />
-                              <span>{label}</span>
-                            </label>
-                          ))}
-                        </fieldset>
-                        <div className="field">
-                          <label className="field__label" htmlFor={`gallery-${asset.id}`}>
-                            Outreach photos
-                          </label>
-                          <select className="field__input" id={`gallery-${asset.id}`} name="outreachId" defaultValue={asset.image?.outreachId ?? ""}>
-                            <option value="">Not in an outreach’s photos</option>
-                            {outreaches.map((o) => (
-                              <option key={o.id} value={o.id}>
-                                {o.title}
-                              </option>
+                    <CanEdit area="media">
+                      <details className="media-grid__place">
+                        <summary>Show on the website</summary>
+                        <form action={placePhoto}>
+                          <input type="hidden" name="id" value={asset.id} />
+                          <input type="hidden" name="page" value={params.page ?? ""} />
+                          <fieldset className="media-grid__places">
+                            <legend>Pages</legend>
+                            {places.map(([place, label]) => (
+                              <label className="field__check" key={place}>
+                                <input type="checkbox" name="showOn" value={place} defaultChecked={asset.showOn.includes(place)} />
+                                <span>{label}</span>
+                              </label>
                             ))}
-                          </select>
-                        </div>
-                        <div className="field">
-                          <label className="field__label" htmlFor={`caption-${asset.id}`}>
-                            Caption <span className="field__optional">(describes the photo for people who cannot see it)</span>
-                          </label>
-                          <input className="field__input" id={`caption-${asset.id}`} name="caption" maxLength={200} defaultValue={asset.caption ?? asset.image?.caption ?? ""} />
-                        </div>
-                        <button className="admin-button admin-button--primary" type="submit">
-                          Save
-                        </button>
-                      </form>
-                    </details>
+                          </fieldset>
+                          <div className="field">
+                            <label className="field__label" htmlFor={`gallery-${asset.id}`}>
+                              Outreach photos
+                            </label>
+                            <select className="field__input" id={`gallery-${asset.id}`} name="outreachId" defaultValue={asset.image?.outreachId ?? ""}>
+                              <option value="">Not in an outreach’s photos</option>
+                              {outreaches.map((o) => (
+                                <option key={o.id} value={o.id}>
+                                  {o.title}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="field">
+                            <label className="field__label" htmlFor={`caption-${asset.id}`}>
+                              Caption <span className="field__optional">(describes the photo for people who cannot see it)</span>
+                            </label>
+                            <input className="field__input" id={`caption-${asset.id}`} name="caption" maxLength={200} defaultValue={asset.caption ?? asset.image?.caption ?? ""} />
+                          </div>
+                          <button className="admin-button admin-button--primary" type="submit">
+                            Save
+                          </button>
+                        </form>
+                      </details>
+                    </CanEdit>
                   )}
                   <div className="admin-button__group">
                     <CopyLink value={absolute(asset.url)} />
                     {!use && (
-                      <form action={removeAsset}>
-                        <input type="hidden" name="id" value={asset.id} />
-                        <button className="admin-button admin-button--danger" type="submit">
-                          Delete
-                        </button>
-                      </form>
+                      <CanEdit area="media">
+                        <form action={removeAsset}>
+                          <input type="hidden" name="id" value={asset.id} />
+                          <button className="admin-button admin-button--danger" type="submit">
+                            Delete
+                          </button>
+                        </form>
+                      </CanEdit>
                     )}
                   </div>
                 </div>

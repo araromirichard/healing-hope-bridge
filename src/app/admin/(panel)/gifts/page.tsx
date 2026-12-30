@@ -1,8 +1,9 @@
+import { CanEdit } from "@/components/admin/CanEdit";
 import Link from "next/link";
 import { OutreachPicker } from "@/components/admin/OutreachPicker";
 import { Pager, pageFrom, slice } from "@/components/admin/Pager";
 import { GIFT_LABELS, pickOutreach } from "@/lib/admin";
-import { requireAdmin } from "@/lib/auth";
+import { requireViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDateCompact, formatNumber } from "@/lib/format";
 import { displayPhone } from "@/lib/phone";
@@ -19,7 +20,7 @@ const ERRORS: Record<string, string> = {
 };
 
 export default async function GiftsPage({ searchParams }: { searchParams: Promise<{ outreach?: string; error?: string; page?: string }> }) {
-  await requireAdmin("gifts");
+  await requireViewer("gifts");
   const params = await searchParams;
   const { outreaches, selected } = await pickOutreach(params.outreach);
   const outreachId = params.outreach === "all" ? undefined : selected?.id;
@@ -100,13 +101,15 @@ export default async function GiftsPage({ searchParams }: { searchParams: Promis
                 <td>{formatDateCompact(gift.createdAt)}</td>
                 <td>{gift.status === "RECEIVED" ? <span className="admin-badge admin-badge--green">Received</span> : <span className="admin-badge admin-badge--amber">Pledged</span>}</td>
                 <td>
-                  <form action={setGiftReceived}>
-                    <input type="hidden" name="giftId" value={gift.id} />
-                    <input type="hidden" name="received" value={gift.status === "RECEIVED" ? "0" : "1"} />
-                    <button className="admin-button" type="submit">
-                      {gift.status === "RECEIVED" ? "Undo" : "Mark received"}
-                    </button>
-                  </form>
+                  <CanEdit area="gifts">
+                    <form action={setGiftReceived}>
+                      <input type="hidden" name="giftId" value={gift.id} />
+                      <input type="hidden" name="received" value={gift.status === "RECEIVED" ? "0" : "1"} />
+                      <button className="admin-button" type="submit">
+                        {gift.status === "RECEIVED" ? "Undo" : "Mark received"}
+                      </button>
+                    </form>
+                  </CanEdit>
                 </td>
               </tr>
             ))}
@@ -115,49 +118,51 @@ export default async function GiftsPage({ searchParams }: { searchParams: Promis
       </div>
       <Pager path="/admin/gifts" params={params} page={paging.page} total={total} size={SIZE} />
 
-      <section className="admin-card">
-        <h2 className="admin-card__title">Record a gift brought in</h2>
-        <p className="admin-card__hint">For food, clothes or cash that arrived without a pledge. It is saved as received.</p>
-        {params.error && <p className="notice">{ERRORS[params.error] ?? "Please check the form."}</p>}
-        <form className="admin-form" action={addGift}>
-          <input type="hidden" name="outreachId" value={outreachId ?? ""} />
-          <div className="field field--half">
-            <label className="field__label" htmlFor="category">
-              Kind
-            </label>
-            <select className="field__input" id="category" name="category" required>
-              {Object.entries(GIFT_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field field--half">
-            <label className="field__label" htmlFor="quantity">
-              Quantity <span className="field__optional">(food and clothes)</span>
-            </label>
-            <input className="field__input" id="quantity" name="quantity" type="text" placeholder="For example 3 bags" />
-          </div>
-          <div className="field">
-            <label className="field__label" htmlFor="description">
-              What was given, and by whom if known
-            </label>
-            <input className="field__input" id="description" name="description" type="text" />
-          </div>
-          <div className="field field--half">
-            <label className="field__label" htmlFor="amount">
-              Amount in naira <span className="field__optional">(cash only)</span>
-            </label>
-            <input className="field__input" id="amount" name="amount" type="text" inputMode="numeric" />
-          </div>
-          <div className="admin-form__actions">
-            <button className="admin-button admin-button--primary" type="submit">
-              Save gift
-            </button>
-          </div>
-        </form>
-      </section>
+      <CanEdit area="gifts">
+        <section className="admin-card">
+          <h2 className="admin-card__title">Record a gift brought in</h2>
+          <p className="admin-card__hint">For food, clothes or cash that arrived without a pledge. It is saved as received.</p>
+          {params.error && <p className="notice">{ERRORS[params.error] ?? "Please check the form."}</p>}
+          <form className="admin-form" action={addGift}>
+            <input type="hidden" name="outreachId" value={outreachId ?? ""} />
+            <div className="field field--half">
+              <label className="field__label" htmlFor="category">
+                Kind
+              </label>
+              <select className="field__input" id="category" name="category" required>
+                {Object.entries(GIFT_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field field--half">
+              <label className="field__label" htmlFor="quantity">
+                Quantity <span className="field__optional">(food and clothes)</span>
+              </label>
+              <input className="field__input" id="quantity" name="quantity" type="text" placeholder="For example 3 bags" />
+            </div>
+            <div className="field">
+              <label className="field__label" htmlFor="description">
+                What was given, and by whom if known
+              </label>
+              <input className="field__input" id="description" name="description" type="text" />
+            </div>
+            <div className="field field--half">
+              <label className="field__label" htmlFor="amount">
+                Amount in naira <span className="field__optional">(cash only)</span>
+              </label>
+              <input className="field__input" id="amount" name="amount" type="text" inputMode="numeric" />
+            </div>
+            <div className="admin-form__actions">
+              <button className="admin-button admin-button--primary" type="submit">
+                Save gift
+              </button>
+            </div>
+          </form>
+        </section>
+      </CanEdit>
     </>
   );
 }

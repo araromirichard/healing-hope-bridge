@@ -50,11 +50,13 @@ enum GiftStatus {
 }
 
 /// OWNER is the super admin. MEDICAL_LEAD (one person) checks in blood donors.
+/// OVERSEER opens every page but can change nothing.
 /// Everyone else is DESK, and what they can open comes from their team role.
 /// COORDINATOR is no longer given out and is treated like DESK.
 enum AdminRole {
   OWNER
   MEDICAL_LEAD
+  OVERSEER
   COORDINATOR
   DESK
 }

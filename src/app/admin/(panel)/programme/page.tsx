@@ -1,7 +1,8 @@
+import { CanEdit } from "@/components/admin/CanEdit";
 import type { ProgrammeArea, VolunteerTeam } from "@prisma/client";
 import { ICON_NAMES } from "@/components/Icon";
 import { FrenchFields, NAME_AND_DESCRIPTION } from "@/components/admin/FrenchFields";
-import { requireAdmin } from "@/lib/auth";
+import { requireViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { deleteArea, deleteTeam, saveArea, saveTeam } from "./actions";
 
@@ -98,7 +99,7 @@ function TeamForm({ team }: { team?: VolunteerTeam }) {
 }
 
 export default async function ProgrammePage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
-  await requireAdmin("programme");
+  await requireViewer("programme");
   const query = await searchParams;
   const [areas, teams] = await Promise.all([db.programmeArea.findMany({ orderBy: { order: "asc" } }), db.volunteerTeam.findMany({ orderBy: { order: "asc" } })]);
 
@@ -117,20 +118,28 @@ export default async function ProgrammePage({ searchParams }: { searchParams: Pr
         <h2 className="admin-card__title">What we do</h2>
         <p className="admin-card__hint">These standing areas appear on the home page and under “What we do”.</p>
         {areas.map((area) => (
-          <AreaForm key={area.id} area={area} />
+          <CanEdit area="programme" locked key={area.id}>
+            <AreaForm area={area} />
+          </CanEdit>
         ))}
-        <h3 className="admin-card__subtitle">Add an area</h3>
-        <AreaForm />
+        <CanEdit area="programme">
+          <h3 className="admin-card__subtitle">Add an area</h3>
+          <AreaForm />
+        </CanEdit>
       </section>
 
       <section className="admin-card" id="teams">
         <h2 className="admin-card__title">Volunteer teams</h2>
         <p className="admin-card__hint">Shown under “Be a volunteer” and offered on the sign-up form, unless unticked. You can assign volunteers to any team.</p>
         {teams.map((team) => (
-          <TeamForm key={team.id} team={team} />
+          <CanEdit area="programme" locked key={team.id}>
+            <TeamForm team={team} />
+          </CanEdit>
         ))}
-        <h3 className="admin-card__subtitle">Add a team</h3>
-        <TeamForm />
+        <CanEdit area="programme">
+          <h3 className="admin-card__subtitle">Add a team</h3>
+          <TeamForm />
+        </CanEdit>
       </section>
     </>
   );

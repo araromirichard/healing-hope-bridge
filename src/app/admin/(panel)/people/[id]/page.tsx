@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { DONATION_LABELS, DONOR_STATUS_LABELS, GIFT_LABELS, SCREENING_LABELS, personInclude } from "@/lib/admin";
 import { audit } from "@/lib/audit";
-import { can, requireAdmin } from "@/lib/auth";
+import { can, requireAdmin, requireViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { displayPhone } from "@/lib/phone";
@@ -33,7 +33,7 @@ async function deletePerson(form: FormData) {
 }
 
 export default async function PersonPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; saved?: string; note?: string }> }) {
-  const admin = await requireAdmin("people");
+  const admin = await requireViewer("people");
   const { id } = await params;
   const { error, saved, note } = await searchParams;
   const person = await db.person.findUnique({ where: { id }, include: personInclude() });

@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "./db";
-import { dashboardOpen } from "./team-access";
+import { dashboardOpen, isBuiltIn } from "./team-access";
 
 const COOKIE = "hhb_session";
 const MAX_AGE_SECONDS = 8 * 60 * 60; // one working day
@@ -37,7 +37,9 @@ type WithRole = { role: AdminRole; teamRole?: { access: string[] } | null };
 
 const isArea = (value: string): value is Area => (AREAS as readonly string[]).includes(value);
 
+/** What a login can open and change. An overseer changes nothing; see `canView`. */
 export function accessOf(admin: WithRole): Access[] {
+  if (admin.role === "OVERSEER") return [];
   if (admin.role === "OWNER") return [...AREAS, "checkIn", "owner"];
   if (admin.role === "MEDICAL_LEAD") return ["patients", "checkIn"];
   // Admins without a team role (from before roles existed) register patients only.
@@ -49,11 +51,14 @@ export function accessOf(admin: WithRole): Access[] {
 
 export const can = (admin: WithRole, access: Access) => accessOf(admin).includes(access);
 
-export const ROLE_LABELS: Record<AdminRole, string> = { OWNER: "Super admin", MEDICAL_LEAD: "Medical lead", COORDINATOR: "Admin", DESK: "Admin" };
+/** What a login can open. The same as what it can change, except that an overseer opens everything. */
+export const canView = (admin: WithRole, access: Access) => admin.role === "OVERSEER" || can(admin, access);
+
+export const ROLE_LABELS: Record<AdminRole, string> = { OWNER: "Super admin", MEDICAL_LEAD: "Medical lead", OVERSEER: "Overseer", COORDINATOR: "Admin", DESK: "Admin" };
 
 /** The name shown for a login's role: the built-in role, or their team role. */
 export const roleName = (admin: WithRole & { teamRole?: { name?: string; access: string[] } | null }) =>
-  admin.role === "OWNER" || admin.role === "MEDICAL_LEAD" ? ROLE_LABELS[admin.role] : (admin.teamRole?.name ?? "Admin");
+  isBuiltIn(admin.role) ? ROLE_LABELS[admin.role] : (admin.teamRole?.name ?? "Admin");
 
 /** Every dashboard page in menu order, with what it needs. */
 export const PAGES: { href: string; label: string; access: Access }[] = [
@@ -76,7 +81,7 @@ export const PAGES: { href: string; label: string; access: Access }[] = [
 ];
 
 /** Where a login lands after signing in, or when sent away from a page it cannot open. */
-export const homeFor = (admin: WithRole) => PAGES.find((page) => can(admin, page.access))?.href ?? "/admin/account";
+export const homeFor = (admin: WithRole) => PAGES.find((page) => canView(admin, page.access))?.href ?? "/admin/account";
 
 function secret() {
   const value = process.env.SESSION_SECRET;
@@ -123,10 +128,16 @@ export const getAdmin = cache(async (): Promise<SignedInAdmin | null> => {
 });
 
 /**
- * Guards a dashboard page or server action. Call it at the top of every one:
- * the layout check alone does not protect actions or route handlers.
+ * Guards a server action, or a page that is only for making changes. Call it at
+ * the top of every one: the layout check alone does not protect actions or
+ * route handlers. An overseer is always turned away.
  */
-export async function requireAdmin(access?: Access): Promise<SignedInAdmin> {
+export const requireAdmin = (access?: Access) => guard(can, access);
+
+/** Guards a page or download that changes nothing. Never use it in a server action: it lets overseers in. */
+export const requireViewer = (access: Access) => guard(canView, access);
+
+async function guard(allows: typeof can, access?: Access): Promise<SignedInAdmin> {
   const admin = await getAdmin();
   if (!admin) redirect("/admin/login");
   if (access) {
@@ -134,7 +145,7 @@ export async function requireAdmin(access?: Access): Promise<SignedInAdmin> {
     if (admin.tempPasswordExpiresAt) redirect("/admin/account?first=1");
     // Outside outreach-day hours, only the super admin (or someone they extended) gets in.
     if (!(await dashboardOpen(admin))) redirect("/admin/closed");
-    if (!can(admin, access)) redirect(`${homeFor(admin)}?denied=1`);
+    if (!allows(admin, access)) redirect(`${homeFor(admin)}?denied=1`);
   }
   return admin;
 }

@@ -13,7 +13,7 @@ const back = (message: string, ok = false): never => redirect(`/admin/roles?${ok
 const ticked = (form: FormData): Area[] => AREAS.filter((area) => form.getAll("access").includes(area));
 
 /** Built-in names cannot be reused, so nobody mistakes a team role for one. */
-const RESERVED = ["super admin", "owner", "medical lead"];
+const RESERVED = ["super admin", "owner", "medical lead", "overseer"];
 
 function checkName(name: string) {
   if (!name) back("Give the role a name.");
