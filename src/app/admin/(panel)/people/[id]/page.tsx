@@ -211,7 +211,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
         {person.participations.length === 0 ? (
           <p className="admin-table__muted">Not signed up for an outreach.</p>
         ) : (
-          <table className="admin-table">
+          <table className="admin-table admin-table--stack">
             <thead>
               <tr>
                 <th>Outreach</th>
@@ -238,7 +238,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
                       </div>
                     )}
                   </td>
-                  <td>{p.checkedInAt ? formatDateTime(p.checkedInAt) : ""}</td>
+                  <td data-label="Checked in">{p.checkedInAt ? formatDateTime(p.checkedInAt) : ""}</td>
                 </tr>
               ))}
             </tbody>
