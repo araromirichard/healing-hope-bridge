@@ -78,6 +78,12 @@ test.describe("overseer", () => {
 
     const upload = await page.request.post("/admin/media/upload", { multipart: { file: { name: "a.jpg", mimeType: "image/jpeg", buffer: Buffer.from("x") } } });
     expect(upload.status()).toBe(403);
+    // The address that opens a pop-up opens nothing for an overseer.
+    await page.goto("/admin/users?add=1");
+    await expect(page.getByRole("heading", { name: "Team logins" })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /^(Edit |Add a login)/ })).toHaveCount(0);
+
     for (const path of ["/admin/outreaches/new", "/admin/people/import"]) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/admin\?denied=1$/);
@@ -88,7 +94,8 @@ test.describe("overseer", () => {
     const email = `peek-${stamp}@e2e.test`;
     const owner = await browser.newPage({ storageState: storageState("owner") });
     await owner.goto("/admin/users");
-    const add = owner.locator(".admin-card", { hasText: "Add a login" });
+    await owner.getByRole("link", { name: "Add a login" }).click();
+    const add = owner.getByRole("dialog", { name: "Add a login" });
     await add.getByLabel("Email").fill(email);
     await add.getByLabel("Role").selectOption({ label: "Overseer" });
     await add.getByRole("button", { name: "Create login and send welcome email" }).click();

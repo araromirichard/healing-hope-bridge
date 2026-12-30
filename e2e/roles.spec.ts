@@ -1,6 +1,6 @@
 import { storageState } from "./env";
 import { expect, freshAddress, test, VISITOR } from "./fixtures";
-import { addLogin } from "./helpers";
+import { addLogin, editLogin, loginRow } from "./helpers";
 
 // Team roles the super admin creates, and what a login with one can open.
 
@@ -73,11 +73,11 @@ test.describe("dashboard access", () => {
     await addLogin(page, browser, { name: `Val ${stamp}`, email, role: roleName, password });
 
     // Any time: no outreach-day hours for this login.
-    await page.goto("/admin/users");
-    const card = page.locator(".admin-card", { hasText: email });
+    const card = await editLogin(page, email);
     await card.getByLabel(/Can sign in any time/).check();
     await card.getByRole("button", { name: "Save" }).click();
-    await expect(page.locator(".admin-card", { hasText: email })).toContainText("can sign in any time");
+    await expect(card).toHaveCount(0);
+    await expect(await loginRow(page, email)).toContainText("Any time");
 
     const theirs = await browser.newContext({ storageState: VISITOR, extraHTTPHeaders: { "x-forwarded-for": freshAddress() } });
     const them = await theirs.newPage();
