@@ -1,8 +1,8 @@
 import Link from "next/link";
 
-/** Horizontal bars. A row may carry a link to the people it counts. */
-export function Bars({ rows }: { rows: ([string, number] | [string, number, string | undefined])[] }) {
-  const max = Math.max(1, ...rows.map(([, count]) => count));
+/** Horizontal bars. A row may carry a link to the people it counts. Give two lists the same `max` to compare them. */
+export function Bars({ rows, max: scale = 1 }: { rows: ([string, number] | [string, number, string | undefined])[]; max?: number }) {
+  const max = Math.max(1, scale, ...rows.map(([, count]) => count));
   if (rows.length === 0) return <p className="admin-table__muted">Nothing yet.</p>;
   return (
     <div className="admin-bars">

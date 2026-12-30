@@ -31,7 +31,9 @@
   background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.5rem;
 
   &__title { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: 1.35rem; color: var(--charcoal); margin-bottom: 1rem; }
+  /* Sits under a title. For text that follows content, use __note. */
   &__hint { color: var(--muted); font-size: .9rem; margin: -.5rem 0 1rem; }
+  &__note { color: var(--muted); font-size: .85rem; line-height: 1.5; margin-top: 1rem; max-width: 60ch; text-wrap: pretty; }
 }
 
 .admin-stats {
@@ -39,10 +41,40 @@
 
   &__tile { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem 1.25rem; }
   &__value { display: block; font-family: var(--font-display); font-weight: 800; font-size: 2.6rem; line-height: 1; color: var(--charcoal); }
-  &__label { font-size: .82rem; font-weight: 600; color: var(--muted); }
-  &__note { display: block; margin-top: .3rem; font-size: .78rem; line-height: 1.4; color: var(--muted); }
+  &__label { display: block; margin-top: .35rem; font-size: .82rem; font-weight: 600; line-height: 1.35; text-wrap: balance; color: var(--muted); }
+  &__note { display: block; margin-top: .3rem; font-size: .78rem; line-height: 1.4; text-wrap: balance; color: var(--muted); }
   &__heading { margin-bottom: .6rem; font-size: 1rem; }
   &__tile--accent &__value { color: var(--red); }
+  &__tile--tip { position: relative; }
+  /* Keeps an info icon on the same line as the last word. */
+  &__label-end { white-space: nowrap; }
+}
+
+/* ---------- info icon and tooltip ---------- */
+.info-tip {
+  &__button { display: inline-flex; vertical-align: -.2em; margin: -.35rem -.35rem -.35rem 0; padding: .35rem; border: 0; background: none; color: var(--muted); cursor: help; }
+  &__button:hover, &__button[aria-describedby] { color: var(--navy); }
+  &__icon { width: 1rem; height: 1rem; }
+  &__text {
+    position: absolute; z-index: 10; bottom: calc(100% + .5rem); left: -1px; right: -1px; padding: .85rem calc(1.25rem + 1px); border-radius: 8px;
+    background: var(--charcoal); color: var(--white); font-size: .8rem; font-weight: 500; line-height: 1.5; text-align: left; text-wrap: pretty; white-space: normal;
+  }
+  /* Lets the pointer reach the tooltip from the icon without closing it. */
+  &__text::before { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 7.5rem; }
+}
+
+/* ---------- key figures ---------- */
+.key-figures {
+  display: grid; gap: 2rem;
+
+  &__heading { margin-bottom: .85rem; font-size: 1rem; line-height: 1.3; }
+  &__heading--small { margin: 1.5rem 0 .75rem; font-size: .9rem; }
+  &__breakdown { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem 1rem; align-items: start; }
+  /* Columns start in line with the tiles above and the fields below; this keeps the counts clear of the next column. */
+  &__column { @media (min-width: 1000px) { &:not(:last-child) { padding-right: 1.5rem; } } }
+  &__targets { padding-top: 1.5rem; border-top: 1px solid var(--line); }
+  .admin-stats { margin-bottom: 0; }
+  .notice { margin-bottom: 1rem; }
 }
 
 .admin-card__title--small { font-size: .95rem; margin-top: 1.25rem; }
@@ -112,6 +144,7 @@
   &--danger:hover { background: var(--red); color: var(--white); }
   &--on { background: var(--charcoal); color: var(--white); }
   &__group { display: flex; flex-wrap: wrap; gap: .35rem; }
+  &__group--after { margin-top: 1.25rem; }
 }
 
 .admin-pager { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1rem; font-size: .9rem; color: var(--muted); }

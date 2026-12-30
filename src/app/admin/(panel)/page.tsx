@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Bars } from "@/components/admin/Bars";
+import { InfoTip } from "@/components/admin/InfoTip";
 import { KeyFigures } from "@/components/admin/KeyFigures";
 import { LiveRefresh } from "@/components/admin/LiveRefresh";
 import { OutreachPicker } from "@/components/admin/OutreachPicker";
@@ -85,9 +86,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       ) : (
         <>
           <KeyFigures title="Key figures for this outreach" id="key-figures" figures={keyFigures(participations, stats, [selected])}>
-            {params.targetsSaved && <p className="notice notice--success">Targets saved.</p>}
-            {params.targetsError && <p className="notice">{params.targetsError}</p>}
             {canEnterFigures && (
+              <>
+              {params.targetsSaved && <p className="notice notice--success">Targets saved.</p>}
+              {params.targetsError && <p className="notice">{params.targetsError}</p>}
               <form className="admin-form" action={saveTargets}>
                 <input type="hidden" name="outreachId" value={selected.id} />
                 <div className="field field--half">
@@ -108,6 +110,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                   </button>
                 </div>
               </form>
+              </>
             )}
           </KeyFigures>
 
@@ -179,7 +182,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 ]}
               />
               {seesPeople && (
-              <p className="admin-button__group">
+              <p className="admin-button__group admin-button__group--after">
                   <a className="admin-button" href={donorsLink({ outcome: "DONATED" }, "export")!}>
                     Donated (CSV)
                   </a>
@@ -257,9 +260,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <span className="admin-stats__value">{volunteersOnRecord}</span>
             <span className="admin-stats__label">Standing volunteers</span>
           </div>
-          <div className="admin-stats__tile">
+          <div className="admin-stats__tile admin-stats__tile--tip">
             <span className="admin-stats__value">{subscribers}</span>
-            <span className="admin-stats__label">Asked to stay in touch</span>
+            <span className="admin-stats__label">
+              Stay in{" "}
+              <span className="admin-stats__label-end">
+                touch{" "}
+                <InfoTip label="What stay in touch means">People who left only a phone number or email on the Stay in touch page. Those who agreed to be contacted when they signed up are not counted here.</InfoTip>
+              </span>
+            </span>
           </div>
           <div className="admin-stats__tile">
             <span className="admin-stats__value">{openEnquiries}</span>
