@@ -1,4 +1,4 @@
-import { AGE_RANGE_LABELS, AGE_RANGES, type AgeRange, BLOOD_GROUPS, GENOTYPES, PATIENT_SERVICE_LABELS, type PatientService, SEX_LABELS, SEXES, type Sex, joinName } from "@/lib/validation";
+import { AGE_RANGE_LABELS, AGE_RANGES, OLD_AGE_RANGES, type AgeRange, BLOOD_GROUPS, GENOTYPES, PATIENT_SERVICE_LABELS, type PatientService, SEX_LABELS, SEXES, type Sex, joinName } from "@/lib/validation";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { DONATION_LABELS, DONOR_STATUS_LABELS, GIFT_LABELS, SCREENING_LABELS, personInclude } from "@/lib/admin";
@@ -184,7 +184,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
             {text("address", "Address", person.address)}
             {choice("sex", "Sex", person.sex, SEXES.map((s) => [s, SEX_LABELS[s]] as const))}
             {text("age", "Age", person.age === null ? "" : String(person.age), { inputMode: "numeric" })}
-            {choice("ageRange", "Age range", person.ageRange, AGE_RANGES.map((r) => [r, AGE_RANGE_LABELS[r]] as const))}
+            {choice("ageRange", "Age range", person.ageRange, [...AGE_RANGES, ...OLD_AGE_RANGES.filter((r) => r === person.ageRange)].map((r) => [r, AGE_RANGE_LABELS[r]] as const))}
             {choice("bloodGroup", "Blood group", person.bloodGroup, BLOOD_GROUPS.map((b) => [b, b] as const))}
             {choice("genotype", "Genotype", person.genotype, GENOTYPES.map((g) => [g, g] as const))}
             {person.volunteer && (

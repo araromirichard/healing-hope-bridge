@@ -83,31 +83,34 @@ model ProgrammeArea {
 }
 
 model Outreach {
-  id          String         @id @default(cuid())
-  slug        String         @unique
-  title       String
-  headline    String?
-  tagline     String?
-  description String
-  startsAt    DateTime
-  endsAt      DateTime
-  venueName   String
-  address     String
-  mapUrl      String?
-  flyerUrl    String?
-  partners    String?
+  id             String         @id @default(cuid())
+  slug           String         @unique
+  title          String
+  headline       String?
+  tagline        String?
+  description    String
+  startsAt       DateTime
+  endsAt         DateTime
+  venueName      String
+  address        String
+  mapUrl         String?
+  flyerUrl       String?
+  partners       String?
   /// Each of these is a list of { "title": "...", "text": "..." }.
-  reasons     Json           @default("[]")
-  steps       Json           @default("[]")
-  faq         Json           @default("[]")
-  eligibility String[]
-  prepare     String[]
-  dropOffInfo String?
-  status      OutreachStatus @default(DRAFT)
+  reasons        Json           @default("[]")
+  steps          Json           @default("[]")
+  faq            Json           @default("[]")
+  eligibility    String[]
+  prepare        String[]
+  dropOffInfo    String?
+  status         OutreachStatus @default(DRAFT)
+  /// What the team hopes for, shown next to the actual figures on the dashboard only.
+  targetVisitors Int?
+  targetDonors   Int?
   /// French versions of the text fields above, where provided: { "name": "…", … }
-  fr          Json?
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  fr             Json?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 
   services       OutreachService[]
   participations Participation[]
@@ -143,6 +146,8 @@ model VolunteerTeam {
   name        String          @unique
   description String
   order       Int             @default(0)
+  /// Offered to visitors on the site and the sign-up form. The team can still assign people when false.
+  isPublic    Boolean         @default(true)
   /// French versions of the text fields above, where provided: { "name": "…", … }
   fr          Json?
   preferredBy Volunteer[]
@@ -277,28 +282,28 @@ model Enquiry {
 }
 
 model AdminUser {
-  id                String          @id @default(cuid())
-  name              String
-  email             String          @unique
-  passwordHash      String
-  role              AdminRole       @default(DESK)
-  isActive          Boolean         @default(true)
-  lastLoginAt       DateTime?
-  createdAt         DateTime        @default(now())
+  id                    String          @id @default(cuid())
+  name                  String
+  email                 String          @unique
+  passwordHash          String
+  role                  AdminRole       @default(DESK)
+  isActive              Boolean         @default(true)
+  lastLoginAt           DateTime?
+  createdAt             DateTime        @default(now())
   /// Sessions started before this moment are no longer accepted (set when the password changes).
-  sessionsValidFrom DateTime?
+  sessionsValidFrom     DateTime?
   /// Set while the login still has the temporary password it was sent: it stops
   /// working at this time, and must be changed before any page opens.
   tempPasswordExpiresAt DateTime?
   /// Lets this login use the dashboard outside outreach-day hours, until this time. Set by the super admin.
   accessExtendedUntil   DateTime?
   /// Not limited to outreach-day hours: can sign in and use the dashboard at any time.
-  anyTime               Boolean   @default(false)
+  anyTime               Boolean         @default(false)
   /// For DESK logins: the team role (Counsellor, Media, …) that says which pages they can open.
-  teamRoleId        String?
-  teamRole          TeamRole?       @relation(fields: [teamRoleId], references: [id], onDelete: SetNull)
-  auditLogs         AuditLog[]
-  passwordResets    PasswordReset[]
+  teamRoleId            String?
+  teamRole              TeamRole?       @relation(fields: [teamRoleId], references: [id], onDelete: SetNull)
+  auditLogs             AuditLog[]
+  passwordResets        PasswordReset[]
 }
 
 /// A team role the super admin creates, such as Counsellor or Media, and the

@@ -141,7 +141,8 @@ export async function getPublicOutreaches(locale: Locale = "en") {
 export const getProgrammeAreas = async (locale: Locale = "en") =>
   (await db.programmeArea.findMany({ orderBy: { order: "asc" } })).map((area) => localise(area, locale, TRANSLATABLE.area));
 
+/** The teams visitors can join. Teams kept off the site are only for the dashboard. */
 export const getVolunteerTeams = async (locale: Locale = "en") =>
-  (await db.volunteerTeam.findMany({ orderBy: { order: "asc" } })).map((team) => localise(team, locale, TRANSLATABLE.team));
+  (await db.volunteerTeam.findMany({ where: { isPublic: true }, orderBy: { order: "asc" } })).map((team) => localise(team, locale, TRANSLATABLE.team));
 
 export const isOver = (outreach: { endsAt: Date }, now = new Date()) => outreach.endsAt < now;

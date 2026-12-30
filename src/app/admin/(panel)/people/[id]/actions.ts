@@ -8,7 +8,7 @@ import { audit } from "@/lib/audit";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { normalisePhone } from "@/lib/phone";
-import { AGE_RANGES, BLOOD_GROUPS, GENOTYPES, SEXES, joinName } from "@/lib/validation";
+import { AGE_RANGES, OLD_AGE_RANGES, BLOOD_GROUPS, GENOTYPES, SEXES, joinName } from "@/lib/validation";
 
 /** Fields the super admin can correct, as the form names them. */
 const PERSON_FIELDS = ["fullName", "firstName", "middleName", "lastName", "email", "phone", "address", "sex", "age", "ageRange", "bloodGroup", "genotype", "futureContact"] as const;
@@ -104,7 +104,7 @@ export async function updatePerson(form: FormData) {
         else data.sex = v || null;
         break;
       case "ageRange":
-        if (!oneOf(AGE_RANGES, v)) errors.push("Choose an age range from the list.");
+        if (!oneOf([...AGE_RANGES, ...OLD_AGE_RANGES], v)) errors.push("Choose an age range from the list.");
         else data.ageRange = v || null;
         break;
       case "bloodGroup":

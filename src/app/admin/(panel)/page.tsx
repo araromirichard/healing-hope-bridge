@@ -1,56 +1,39 @@
 import Link from "next/link";
+import { Bars } from "@/components/admin/Bars";
+import { KeyFigures } from "@/components/admin/KeyFigures";
 import { LiveRefresh } from "@/components/admin/LiveRefresh";
 import { OutreachPicker } from "@/components/admin/OutreachPicker";
 import { GIFT_LABELS, donationOutcome, pickOutreach, signUpsByDay } from "@/lib/admin";
+import { wasThere } from "@/lib/attendance";
 import { can, requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, formatDateCompact, formatTime } from "@/lib/format";
+import { keyFigures } from "@/lib/key-figures";
 import { TIME_ZONE } from "@/lib/site";
-import { saveDayFigures } from "./actions";
+import { saveDayFigures, saveTargets } from "./actions";
 import { DAY_FIGURES } from "./day-figures";
-import { AGE_RANGE_LABELS, AGE_RANGES, PATIENT_SERVICES, PATIENT_SERVICE_LABELS } from "@/lib/validation";
+import { PATIENT_SERVICES, PATIENT_SERVICE_LABELS } from "@/lib/validation";
 
-/** Horizontal bars. A row may carry a link to the people it counts. */
-function Bars({ rows }: { rows: ([string, number] | [string, number, string | undefined])[] }) {
-  const max = Math.max(1, ...rows.map(([, count]) => count));
-  if (rows.length === 0) return <p className="admin-table__muted">Nothing yet.</p>;
-  return (
-    <div className="admin-bars">
-      {rows.map(([label, count, href]) => (
-        <div className="admin-bars__row" key={label}>
-          {href ? (
-            <Link className="admin-bars__label admin-bars__label--link" href={href}>
-              {label}
-            </Link>
-          ) : (
-            <span className="admin-bars__label">{label}</span>
-          )}
-          <span className="admin-bars__track">
-            <span className="admin-bars__fill" style={{ width: `${(count / max) * 100}%` }} />
-          </span>
-          <span className="admin-bars__count">{count}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ outreach?: string; denied?: string; figuresSaved?: string; figuresError?: string; figuresNote?: string }> }) {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ outreach?: string; denied?: string; figuresSaved?: string; figuresError?: string; figuresNote?: string; targetsSaved?: string; targetsError?: string }> }) {
   const admin = await requireAdmin("dashboard");
   const params = await searchParams;
   const { outreaches, selected } = await pickOutreach(params.outreach);
 
-  const [people, volunteersOnRecord, subscribers, openEnquiries] = await Promise.all([
+  const [people, volunteersOnRecord, subscribers, openEnquiries, allRows, allStats] = await Promise.all([
     db.person.count(),
     db.volunteer.count(),
     db.subscriber.count({ where: { unsubscribedAt: null } }),
     db.enquiry.count({ where: { status: "NEW" } }),
+    db.participation.findMany({
+      select: { isDonor: true, isVolunteer: true, isPatient: true, donorStatus: true, screeningStatus: true, donationStatus: true, firstTimeDonor: true, person: { select: { age: true, ageRange: true } }, assignedTeam: { select: { name: true } } },
+    }),
+    db.impactStat.findMany({ select: { label: true, value: true } }),
   ]);
 
   const outreachId = selected?.id;
   const [participations, gifts, stats] = outreachId
     ? await Promise.all([
-        db.participation.findMany({ where: { outreachId }, include: { person: { select: { bloodGroup: true, ageRange: true } }, assignedTeam: true } }),
+        db.participation.findMany({ where: { outreachId }, include: { person: { select: { bloodGroup: true, age: true, ageRange: true } }, assignedTeam: true } }),
         db.gift.findMany({ where: { outreachId } }),
         db.impactStat.findMany({ where: { outreachId } }),
       ])
@@ -64,7 +47,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     !seesPeople ? undefined : `/admin/people${view === "export" ? "/export" : ""}?${new URLSearchParams({ outreach: outreachId ?? "all", type: "donor", ...filter })}`;
 
   const donors = participations.filter((p) => p.isDonor);
-  const volunteers = participations.filter((p) => p.isVolunteer);
   const patients = participations.filter((p) => p.isPatient);
   const arrived = donors.filter((p) => p.donorStatus === "ATTENDED");
   const now = new Date();
@@ -102,30 +84,41 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <p className="notice notice--info">No outreach has been set up yet.</p>
       ) : (
         <>
+          <KeyFigures title="Key figures for this outreach" id="key-figures" figures={keyFigures(participations, stats, [selected])}>
+            {params.targetsSaved && <p className="notice notice--success">Targets saved.</p>}
+            {params.targetsError && <p className="notice">{params.targetsError}</p>}
+            {canEnterFigures && (
+              <form className="admin-form" action={saveTargets}>
+                <input type="hidden" name="outreachId" value={selected.id} />
+                <div className="field field--half">
+                  <label className="field__label" htmlFor="target-visitors">
+                    Target visitors
+                  </label>
+                  <input className="field__input" id="target-visitors" name="targetVisitors" inputMode="numeric" defaultValue={selected.targetVisitors ?? ""} autoComplete="off" />
+                </div>
+                <div className="field field--half">
+                  <label className="field__label" htmlFor="target-donors">
+                    Target blood donors (minimum)
+                  </label>
+                  <input className="field__input" id="target-donors" name="targetDonors" inputMode="numeric" defaultValue={selected.targetDonors ?? ""} autoComplete="off" />
+                </div>
+                <div className="admin-form__actions">
+                  <button className="admin-button admin-button--primary" type="submit">
+                    Save targets
+                  </button>
+                </div>
+              </form>
+            )}
+          </KeyFigures>
+
           <div className="admin-stats">
-            <div className="admin-stats__tile admin-stats__tile--accent">
-              <span className="admin-stats__value">{donors.length}</span>
-              <span className="admin-stats__label">Blood donors pledged</span>
-            </div>
             <div className="admin-stats__tile">
-              <span className="admin-stats__value">{donors.filter((p) => p.firstTimeDonor).length}</span>
-              <span className="admin-stats__label">First-time donors</span>
-            </div>
-            <div className="admin-stats__tile">
-              <span className="admin-stats__value">{volunteers.length}</span>
-              <span className="admin-stats__label">Volunteers</span>
-            </div>
-            <div className="admin-stats__tile">
-              <span className="admin-stats__value">{participations.filter((p) => p.checkedInAt).length}</span>
-              <span className="admin-stats__label">Checked in</span>
+              <span className="admin-stats__value">{participations.filter(wasThere).length}</span>
+              <span className="admin-stats__label">People who came, in any role</span>
             </div>
             <div className="admin-stats__tile">
               <span className="admin-stats__value">{arrived.length}</span>
-              <span className="admin-stats__label">Donors arrived</span>
-            </div>
-            <div className="admin-stats__tile">
-              <span className="admin-stats__value">{patients.length}</span>
-              <span className="admin-stats__label">Patients registered</span>
+              <span className="admin-stats__label">Donors who arrived to donate</span>
             </div>
             <div className="admin-stats__tile">
               <span className="admin-stats__value">{participations.filter((p) => p.isWalkIn).length}</span>
@@ -207,13 +200,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                   ["Both", patients.filter((p) => PATIENT_SERVICES.every((s) => p.patientServices.includes(s))).length],
                 ]}
               />
-              <h3 className="admin-card__title admin-card__title--small">By age range</h3>
-              <Bars
-                rows={[
-                  ...AGE_RANGES.map((range): [string, number] => [AGE_RANGE_LABELS[range], patients.filter((p) => p.person.ageRange === range).length]).filter(([, n]) => n > 0),
-                  ...(patients.some((p) => !p.person.ageRange) ? [["Not given", patients.filter((p) => !p.person.ageRange).length] as [string, number]] : []),
-                ]}
-              />
             </section>
           </div>
 
@@ -221,10 +207,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <section className="admin-card">
               <h2 className="admin-card__title">Donors by blood group</h2>
               <Bars rows={count(donors, (p) => p.person.bloodGroup ?? "Not sure")} />
-            </section>
-            <section className="admin-card">
-              <h2 className="admin-card__title">Volunteers by team</h2>
-              <Bars rows={count(volunteers, (p) => p.assignedTeam?.name ?? "Not assigned")} />
             </section>
             <section className="admin-card">
               <h2 className="admin-card__title">Gifts</h2>
@@ -257,6 +239,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </div>
         </>
       )}
+
+      <KeyFigures title="Key figures across all outreaches" id="all-figures" figures={keyFigures(allRows, allStats, outreaches)} />
 
       <section className="admin-card">
         <h2 className="admin-card__title">The programme, across all outreaches</h2>

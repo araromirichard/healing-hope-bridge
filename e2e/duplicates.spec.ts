@@ -35,7 +35,7 @@ test.describe("possible duplicates", () => {
     await page.getByLabel("Phone number").fill(`0802${stamp}`);
     await page.getByLabel("Email").fill(`zara-${stamp}@e2e.test`);
     await page.getByLabel("Gender").selectOption("FEMALE");
-    await page.getByLabel("Age range").selectOption("25-34");
+    await page.getByLabel("Age range").selectOption("20-30");
     await page.getByLabel("Medical treatment").check();
     await page.getByLabel("The person agreed to their details being kept for this outreach.").check();
     await page.getByRole("button", { name: "Register patient" }).click();

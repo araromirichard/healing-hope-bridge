@@ -40,6 +40,8 @@
   &__tile { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1rem 1.25rem; }
   &__value { display: block; font-family: var(--font-display); font-weight: 800; font-size: 2.6rem; line-height: 1; color: var(--charcoal); }
   &__label { font-size: .82rem; font-weight: 600; color: var(--muted); }
+  &__note { display: block; margin-top: .3rem; font-size: .78rem; line-height: 1.4; color: var(--muted); }
+  &__heading { margin-bottom: .6rem; font-size: 1rem; }
   &__tile--accent &__value { color: var(--red); }
 }
 

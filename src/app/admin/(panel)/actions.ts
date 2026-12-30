@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { audit } from "@/lib/audit";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { target } from "@/lib/form";
 import { DAY_FIGURES } from "./day-figures";
 
 /**
@@ -43,4 +44,20 @@ export async function saveDayFigures(form: FormData) {
   revalidatePath("/admin");
   revalidatePath("/admin/impact");
   back({ figuresSaved: changes.map((c) => c.label).join(", ") });
+}
+
+/** Saves what the team hoped for at one outreach. An emptied box removes the target. Dashboard only. */
+export async function saveTargets(form: FormData) {
+  const admin = await requireAdmin("results");
+  const outreachId = String(form.get("outreachId") ?? "");
+  if (!(await db.outreach.findUnique({ where: { id: outreachId } }))) redirect("/admin");
+  const back = (params: Record<string, string>) => redirect(`/admin?${new URLSearchParams({ outreach: outreachId, ...params })}#key-figures`);
+
+  const data = { targetVisitors: target(form, "targetVisitors"), targetDonors: target(form, "targetDonors") };
+  if (data.targetVisitors === undefined || data.targetDonors === undefined) back({ targetsError: "Enter each target as a whole number, or leave it empty." });
+
+  await db.outreach.update({ where: { id: outreachId }, data });
+  await audit(admin.id, "targets-saved", "Outreach", outreachId, `Visitors: ${data.targetVisitors ?? "none"} · Donors: ${data.targetDonors ?? "none"}`);
+  revalidatePath("/admin");
+  back({ targetsSaved: "1" });
 }

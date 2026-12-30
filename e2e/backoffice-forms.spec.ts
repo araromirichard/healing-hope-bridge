@@ -120,6 +120,18 @@ test.describe("programme areas and volunteer teams", () => {
     await expect(page.getByText("Saved.")).toBeVisible();
     await expect(formWith(page, renamed)).toHaveCount(1);
 
+    // Kept off the site, but still there to assign volunteers to.
+    await formWith(page, renamed).getByLabel("Visitors can choose this team when they sign up").uncheck();
+    await formWith(page, renamed).getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Saved.")).toBeVisible();
+    await eventually(page, "/get-involved", async () => {
+      await page.getByLabel("Volunteer", { exact: true }).check();
+      await expect(page.getByLabel("Which team would you like to join?").locator("option", { hasText: renamed })).toHaveCount(0, { timeout: 1000 });
+    });
+    await page.goto("/admin/volunteers");
+    await expect(page.locator("#add").getByLabel("Station").locator("option", { hasText: renamed })).toHaveCount(1);
+    await page.goto("/admin/programme");
+
     await formWith(page, renamed).getByRole("button", { name: "Remove" }).click();
     await expect(formWith(page, renamed)).toHaveCount(0);
     await page.goto("/volunteer");
@@ -219,9 +231,9 @@ test.describe("check-in desk", () => {
     const row = page.locator(".checkin__person", { hasText: name });
     await expect(row).toHaveCount(1);
 
-    await row.getByRole("button", { name: "Checked in ✓ (undo)" }).click();
-    await expect(row.getByRole("button", { name: "Check in", exact: true })).toBeVisible();
-    await row.getByRole("button", { name: "Check in", exact: true }).click();
+    await row.getByRole("button", { name: "Checked in as donor ✓ (undo)" }).click();
+    await expect(row.getByRole("button", { name: "Check in as donor", exact: true })).toBeVisible();
+    await row.getByRole("button", { name: "Check in as donor", exact: true }).click();
     await expect(row).toContainText("Arrived");
 
     await row.getByRole("button", { name: "No-show", exact: true }).click();
@@ -240,22 +252,72 @@ test.describe("check-in desk", () => {
     // Marking someone who was checked in as a no-show takes the check-in away.
     await row.getByRole("button", { name: "No-show", exact: true }).click();
     await expect(row).toContainText("Donor · No-show");
-    await expect(row.getByRole("button", { name: "Check in", exact: true })).toBeVisible();
+    await expect(row.getByRole("button", { name: "Check in as donor", exact: true })).toBeVisible();
     await expect(row).not.toContainText("Arrived");
 
     // Taking the no-show back leaves them expected, not arrived.
     await row.getByRole("button", { name: "No-show ✓" }).click();
     await expect(row).toContainText("Donor · Pledged");
-    await expect(row.getByRole("button", { name: "Check in", exact: true })).toBeVisible();
+    await expect(row.getByRole("button", { name: "Check in as donor", exact: true })).toBeVisible();
     await expect(row).not.toContainText("Arrived");
 
     // Checking in someone marked as a no-show clears the no-show.
     await row.getByRole("button", { name: "No-show", exact: true }).click();
     await expect(row).toContainText("Donor · No-show");
-    await row.getByRole("button", { name: "Check in", exact: true }).click();
+    await row.getByRole("button", { name: "Check in as donor", exact: true }).click();
     await expect(row).toContainText("Donor · Attended");
     await expect(row).toContainText("Arrived");
     await expect(row.getByRole("button", { name: "No-show", exact: true })).toBeVisible();
+  });
+
+  test("checking in as a volunteer does not check someone in as a donor", async ({ page, browser }) => {
+    const owner = await browser.newPage({ storageState: storageState("owner") });
+    const outreachId = await createOutreach(owner, { title: `Roles ${stamp()}`, slug: `roles-${stamp()}`, date: "2026-03-14", status: "Completed" });
+    await owner.close();
+    const name = `Both Roles${stamp()}`;
+    await addWalkIn(page, outreachId, { name, phone: phone(), volunteer: true });
+    await page.goto(`/admin/check-in?outreach=${outreachId}`);
+    const row = page.locator(".checkin__person", { hasText: name });
+    const did = (label: string) => page.locator(".admin-bars__row", { has: page.getByText(label, { exact: true }) });
+    await row.getByRole("button", { name: "Checked in as donor ✓ (undo)" }).click();
+    await row.getByRole("button", { name: "Check in as volunteer" }).click();
+    await expect(row.getByRole("button", { name: "Check in as donor", exact: true })).toBeVisible();
+    await expect(row).toContainText("Donor · Pledged");
+    await expect(did("Volunteer only")).toContainText("1");
+
+    await row.getByRole("button", { name: "Check in as donor", exact: true }).click();
+    await expect(did("Donor + volunteer")).toContainText("1");
+
+    // Undoing one role leaves the other.
+    await row.getByRole("button", { name: "Checked in as donor ✓ (undo)" }).click();
+    await expect(row.getByRole("button", { name: "Checked in as volunteer ✓ (undo)" })).toBeVisible();
+    await expect(did("Volunteer only")).toContainText("1");
+    await expect(row).toContainText("Arrived");
+  });
+
+  test("a no-show donor who volunteered counts as having come, without a check-in", async ({ page, browser }) => {
+    const owner = await browser.newPage({ storageState: storageState("owner") });
+    // Long past, so it never becomes the default outreach other tests rely on.
+    const outreachId = await createOutreach(owner, { title: `Counts ${stamp()}`, slug: `counts-${stamp()}`, date: "2026-03-07", status: "Completed" });
+    await owner.close();
+    const name = `Served Donor${stamp()}`;
+    await addWalkIn(page, outreachId, { name, phone: phone(), volunteer: true });
+    await page.goto(`/admin/check-in?outreach=${outreachId}`);
+    const row = page.locator(".checkin__person", { hasText: name });
+    const tile = (label: string) => page.locator(".admin-stats__tile", { has: page.getByText(label, { exact: true }) });
+
+    await row.getByRole("button", { name: "No-show", exact: true }).click();
+    await expect(tile("Did not come").locator(".admin-stats__value")).toHaveText("1");
+    await expect(tile("Came").locator(".admin-stats__value")).toHaveText("0");
+
+    await row.getByRole("button", { name: "Check in as volunteer" }).click();
+    await expect(row.getByRole("button", { name: "Checked in as volunteer ✓ (undo)" })).toBeVisible();
+    await expect(row).toContainText("Donor · No-show");
+    await expect(row).not.toContainText("Arrived");
+    await expect(tile("Came").locator(".admin-stats__value")).toHaveText("1");
+    await expect(tile("Did not come").locator(".admin-stats__value")).toHaveText("0");
+    await expect(tile("Blood donors")).toContainText("0 arrived to donate · 1 no-show · 0 not recorded");
+    await page.screenshot({ path: test.info().outputPath("check-in.png"), fullPage: true });
   });
 
   test("an arrived donor's screening, donation and package are recorded", async ({ page }) => {
@@ -284,7 +346,7 @@ test.describe("check-in desk", () => {
     await row.getByRole("button", { name: "No-show", exact: true }).click();
     await expect(row).not.toContainText("Screening:");
     await expect(row.getByRole("button", { name: "Donated", exact: true })).toHaveCount(0);
-    await row.getByRole("button", { name: "Check in", exact: true }).click();
+    await row.getByRole("button", { name: "Check in as donor", exact: true }).click();
     await expect(row).toContainText("Screening: Not screened · Donation: Not started · Package: Not collected");
   });
 
@@ -338,8 +400,8 @@ test.describe("check-in desk", () => {
     await page.goto(`/admin/check-in?q=${encodeURIComponent(name)}`);
     const row = page.locator(".checkin__person", { hasText: name });
     await expect(row).toContainText("Volunteer");
-    await row.getByRole("button", { name: "Mark served" }).click();
-    await expect(row.getByRole("button", { name: "Served ✓" })).toBeVisible();
+    await row.getByRole("button", { name: "Check in as volunteer" }).click();
+    await expect(row.getByRole("button", { name: "Checked in as volunteer ✓ (undo)" })).toBeVisible();
   });
 
   test("the walk-in form explains its problems", async ({ page }) => {
@@ -499,8 +561,8 @@ test.describe("results, photos and thank-you messages for a past outreach", () =
     await expect(page.locator(".checkin__person", { hasText: donor })).toContainText("Donor · Attended");
     const helper = `Results Helper${s}`;
     await addWalkIn(page, id, { name: helper, phone: phone(), donor: false, volunteer: true });
-    await page.locator(".checkin__person", { hasText: helper }).getByRole("button", { name: "Mark served" }).click();
-    await expect(page.locator(".checkin__person", { hasText: helper }).getByRole("button", { name: "Served ✓" })).toBeVisible();
+    await page.locator(".checkin__person", { hasText: helper }).getByRole("button", { name: "Check in as volunteer" }).click();
+    await expect(page.locator(".checkin__person", { hasText: helper }).getByRole("button", { name: "Checked in as volunteer ✓ (undo)" })).toBeVisible();
 
     await page.goto(`/admin/impact?outreach=${id}`);
     await page.getByRole("button", { name: "Fill in from check-in records" }).click();

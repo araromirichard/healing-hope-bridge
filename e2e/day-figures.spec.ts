@@ -38,6 +38,30 @@ test.describe("services on the day", () => {
     await expect(page.locator("input[value='Breast examinations']")).toHaveCount(1);
   });
 
+  test("targets are saved beside the actual figures", async ({ page }) => {
+    await page.goto(`/admin?outreach=${outreachId}`);
+    const card = page.locator("#key-figures");
+    await expect(card).toContainText("Target: not set");
+    await card.getByLabel("Target visitors").fill("three");
+    await card.getByRole("button", { name: "Save targets" }).click();
+    await expect(page.getByText("Enter each target as a whole number")).toBeVisible();
+    await card.getByLabel("Target visitors").fill("300");
+    await card.getByRole("button", { name: "Save targets" }).click();
+    await expect(page.getByText("Targets saved.")).toBeVisible();
+    await expect(card.locator(".admin-stats__tile", { hasText: "Registered visitors" })).toContainText("Target: 300");
+    await expect(page.locator("#all-figures")).toContainText("Eye checks");
+
+    // The outreach's own form holds the same targets, and can change them.
+    await page.goto(`/admin/outreaches/${outreachId}`);
+    await expect(page.locator("#targetVisitors")).toHaveValue("300");
+    await page.locator("#targetDonors").fill("20");
+    await page.getByRole("button", { name: "Save outreach" }).click();
+    await expect(page).toHaveURL(/saved=1/);
+    await page.goto(`/admin?outreach=${outreachId}`);
+    await expect(card.locator(".admin-stats__tile", { hasText: "Gave blood" })).toContainText("Target: at least 20");
+    await expect(card.locator(".admin-stats__tile", { hasText: "Registered visitors" })).toContainText("Target: 300");
+  });
+
   test("only changed figures are saved, and an emptied box removes one", async ({ page }) => {
     await page.goto(`/admin?outreach=${outreachId}`);
     const form = page.locator("#figures form");

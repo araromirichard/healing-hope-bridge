@@ -188,7 +188,7 @@ describe("patientSchema", () => {
     phone: "0803 123 4567",
     address: "",
     sex: "FEMALE",
-    ageRange: "25-34",
+    ageRange: "20-30",
     services: ["COUNSELLING"],
     consent: true,
     futureContact: false,

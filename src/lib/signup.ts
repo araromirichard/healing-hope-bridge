@@ -65,7 +65,7 @@ export async function recordSignup(
 
     // The volunteer profile belongs to the programme, with or without an outreach.
     if (wants("volunteer")) {
-      const teamId = input.teamId && (await tx.volunteerTeam.findUnique({ where: { id: input.teamId } })) ? input.teamId : null;
+      const teamId = input.teamId && (await tx.volunteerTeam.findFirst({ where: { id: input.teamId, isPublic: true } })) ? input.teamId : null;
       const profile = {
         preferredTeamId: teamId,
         isHealthProfessional: input.isHealthProfessional,
