@@ -6,7 +6,7 @@ import { ICON_NAMES } from "@/components/Icon";
 import { audit } from "@/lib/audit";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { frenchFields, int, str } from "@/lib/form";
+import { checked, frenchFields, int, str } from "@/lib/form";
 import { slugify } from "@/lib/lines";
 
 const done = (hash: string, error?: string): never => {
@@ -50,7 +50,7 @@ export async function saveTeam(form: FormData) {
   if (!name || !description) done("teams", "A team needs a name and a description.");
   const clash = await db.volunteerTeam.findUnique({ where: { name } });
   if (clash && clash.id !== id) done("teams", "There is already a team with that name.");
-  const data = { name, description, order: int(form, "order"), fr: frenchFields(form, { text: ["name", "description"] }) };
+  const data = { name, description, order: int(form, "order"), isPublic: checked(form, "isPublic"), fr: frenchFields(form, { text: ["name", "description"] }) };
   if (id) await db.volunteerTeam.update({ where: { id }, data });
   else await db.volunteerTeam.create({ data });
   await audit(admin.id, id ? "team-updated" : "team-added", "VolunteerTeam", id || null, name);

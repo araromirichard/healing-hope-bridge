@@ -16,7 +16,7 @@ async function register(page: Page, outreachId: string, last: string, phone: str
   await page.getByLabel("Email").fill(`tolu-${last.toLowerCase()}@e2e.test`);
   await page.getByLabel("Address").fill("4 Bode Thomas, Surulere");
   await page.getByLabel("Gender").selectOption("MALE");
-  await page.getByLabel("Age range").selectOption("25-34");
+  await page.getByLabel("Age range").selectOption("20-30");
   await page.getByLabel("Counselling").check();
   await page.getByLabel("The person agreed to their details being kept for this outreach.").check();
   await page.getByRole("button", { name: "Register patient" }).click();

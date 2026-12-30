@@ -28,7 +28,7 @@ test.describe("patients", () => {
     await page.getByLabel("Email").fill(`patient-${stamp}@e2e.test`);
     await page.getByLabel("Address").fill("12 Ajose Street, Lekki");
     await page.getByLabel("Gender").selectOption("FEMALE");
-    await page.getByLabel("Age range").selectOption("35-44");
+    await page.getByLabel("Age range").selectOption("31-40");
     await page.getByLabel("Counselling").check();
     await page.getByLabel("Medical treatment").check();
     await page.getByLabel("The person agreed to their details being kept for this outreach.").check();
@@ -37,7 +37,7 @@ test.describe("patients", () => {
 
     await page.goto(`/admin/patients?outreach=${outreachId}`);
     const row = page.locator("tr", { hasText: `Patient${stamp}` });
-    await expect(row).toContainText("35 to 44");
+    await expect(row).toContainText("31 to 40");
     await expect(row).toContainText("Female");
     await expect(row).toContainText("Counselling");
     await expect(row).toContainText("Medical treatment");
@@ -54,13 +54,13 @@ test.describe("patients", () => {
 
     // The dashboard counts them, by what they came for and their age range.
     await page.goto(`/admin?outreach=${outreachId}`);
-    const tile = page.locator(".admin-stats__tile", { hasText: "Patients registered" });
+    const tile = page.locator("#key-figures .admin-stats__tile", { hasText: "Registered visitors" });
     await expect(tile.locator(".admin-stats__value")).toHaveText("1");
     const card = page.locator(".admin-card", { has: page.getByRole("heading", { name: "Patients", exact: true }) });
     await expect(card.locator(".admin-bars__row", { hasText: "Counselling" }).locator(".admin-bars__count")).toHaveText("1");
     await expect(card.locator(".admin-bars__row", { hasText: "Medical treatment" }).locator(".admin-bars__count")).toHaveText("1");
     await expect(card.locator(".admin-bars__row", { hasText: "Both" }).locator(".admin-bars__count")).toHaveText("1");
-    await expect(card.locator(".admin-bars__row", { hasText: "35" })).toContainText("1");
+    await expect(page.locator("#key-figures .admin-bars__row", { hasText: "31 to 40" })).toContainText("1");
     await expect(page.getByRole("heading", { name: "Blood donation, on the day" })).toBeVisible();
   });
 
@@ -70,7 +70,7 @@ test.describe("patients", () => {
     await page.getByLabel("Last name").fill("Typed");
     await page.getByLabel("Phone number").fill("12345");
     await page.getByLabel("Gender").selectOption("MALE");
-    await page.getByLabel("Age range").selectOption("18-24");
+    await page.getByLabel("Age range").selectOption("20-30");
     await page.getByLabel("The person agreed to their details being kept for this outreach.").check();
     await page.getByRole("button", { name: "Register patient" }).click();
     await expect(page.getByRole("status")).toContainText("Please check the highlighted fields.");

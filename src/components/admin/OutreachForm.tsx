@@ -74,6 +74,13 @@ export function OutreachForm({ outreach }: { outreach?: Outreach }) {
         <input className="field__input" id="endTime" name="endTime" type="time" defaultValue={timeValue(o?.endsAt)} required />
       </Field>
 
+      <Field name="targetVisitors" label="Target visitors" hint="How many visitors you hope to register. Only the team sees this." half>
+        <input className="field__input" id="targetVisitors" name="targetVisitors" inputMode="numeric" defaultValue={o?.targetVisitors ?? ""} autoComplete="off" />
+      </Field>
+      <Field name="targetDonors" label="Target blood donors (minimum)" hint="Leave empty if there is no blood drive. Only the team sees this." half>
+        <input className="field__input" id="targetDonors" name="targetDonors" inputMode="numeric" defaultValue={o?.targetDonors ?? ""} autoComplete="off" />
+      </Field>
+
       <Field name="venueName" label="Venue" half>
         <input className="field__input" id="venueName" name="venueName" defaultValue={o?.venueName ?? "Church of God Mission Int’l, Living Springs"} required />
       </Field>

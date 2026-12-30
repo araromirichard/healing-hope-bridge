@@ -22,7 +22,8 @@ export async function checkIn(form: FormData) {
   await db.participation.update({
     where: { id },
     data: {
-      checkedInAt: undo ? null : (participation.checkedInAt ?? new Date()),
+      // Someone who also served or was seen as a patient was still there.
+      checkedInAt: undo ? (participation.served || participation.isPatient ? participation.checkedInAt : null) : (participation.checkedInAt ?? new Date()),
       // Arriving makes a donor "attended", even one marked as a no-show by
       // mistake; undoing puts an attended donor back to "pledged".
       donorStatus: !participation.isDonor ? participation.donorStatus : undo ? (participation.donorStatus === "ATTENDED" ? "PLEDGED" : participation.donorStatus) : "ATTENDED",
@@ -75,6 +76,8 @@ export async function setDonorDay(form: FormData) {
     data = { donationStatus, ...(donationStatus === "NOT_STARTED" ? {} : { screeningStatus: "PASSED" as const }) };
   } else if (step === "package") {
     data = { packageCollectedAt: value === "1" ? (participation.packageCollectedAt ?? new Date()) : null };
+  } else if (step === "first" && ["yes", "no", ""].includes(value)) {
+    data = { firstTimeDonor: value === "" ? null : value === "yes" };
   } else return;
 
   await db.participation.update({ where: { id }, data });
@@ -82,13 +85,20 @@ export async function setDonorDay(form: FormData) {
   revalidatePath("/admin/check-in");
 }
 
+/** Checks someone in as a volunteer. Says nothing about whether they came to donate. */
 export async function setServed(form: FormData) {
   const admin = await requireAdmin("checkIn");
   const id = String(form.get("participationId") ?? "");
   const served = form.get("served") === "1";
   const participation = await db.participation.findUnique({ where: { id } });
   if (!participation?.isVolunteer) return;
-  await db.participation.update({ where: { id }, data: { served, checkedInAt: served ? (participation.checkedInAt ?? new Date()) : participation.checkedInAt } });
+  // Serving counts as arriving, except for a donor marked as a no-show: they
+  // came to serve but not to donate, and a no-show has no arrival time.
+  const donorNoShow = participation.isDonor && participation.donorStatus === "NO_SHOW";
+  // Taking it back clears the arrival too, unless they were also there as a donor or patient.
+  const thereOtherwise = participation.isPatient || (participation.isDonor && participation.donorStatus === "ATTENDED");
+  const checkedInAt = served ? (donorNoShow ? participation.checkedInAt : (participation.checkedInAt ?? new Date())) : thereOtherwise ? participation.checkedInAt : null;
+  await db.participation.update({ where: { id }, data: { served, checkedInAt } });
   await audit(admin.id, "volunteer-served", "Participation", id, String(served));
   revalidatePath("/admin/check-in");
 }

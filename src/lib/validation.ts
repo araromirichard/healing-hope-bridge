@@ -106,10 +106,17 @@ export const getInvolvedSchema = z.object({
 export type GetInvolvedInput = z.infer<typeof getInvolvedSchema>;
 
 /** Age bands for patients, where the desk asks a range rather than an exact age. */
-export const AGE_RANGES = ["0-12", "13-17", "18-24", "25-34", "35-44", "45-54", "55-64", "65+"] as const;
+export const AGE_RANGES = ["0-12", "13-19", "20-30", "31-40", "41-50", "51+"] as const;
 export type AgeRange = (typeof AGE_RANGES)[number];
-export const AGE_RANGE_LABELS: Record<AgeRange, string> = {
+/** Offered until December 2026. Still on record for people registered before then. */
+export const OLD_AGE_RANGES = ["13-17", "18-24", "25-34", "35-44", "45-54", "55-64", "65+"] as const;
+export const AGE_RANGE_LABELS: Record<AgeRange | (typeof OLD_AGE_RANGES)[number], string> = {
   "0-12": "12 or under",
+  "13-19": "13 to 19",
+  "20-30": "20 to 30",
+  "31-40": "31 to 40",
+  "41-50": "41 to 50",
+  "51+": "Over 50",
   "13-17": "13 to 17",
   "18-24": "18 to 24",
   "25-34": "25 to 34",

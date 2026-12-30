@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { audit } from "@/lib/audit";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { checked, frenchFields, int, optional, safeUrl, str } from "@/lib/form";
+import { checked, frenchFields, int, optional, safeUrl, str, target } from "@/lib/form";
 import { formatDate, formatDateShort, formatTime } from "@/lib/format";
 import { parseLines, parseTitled, slugify } from "@/lib/lines";
 import type { Locale } from "@/lib/i18n/fill";
@@ -46,6 +46,10 @@ export async function saveOutreach(form: FormData) {
   if (!str(form, "venueName") || !str(form, "address")) fail(back, "Enter the venue and its address.");
   if (!str(form, "description", 1000)) fail(back, "Add a short description.");
 
+  const targetVisitors = target(form, "targetVisitors");
+  const targetDonors = target(form, "targetDonors");
+  if (targetVisitors === undefined || targetDonors === undefined) fail(back, "Enter each target as a whole number, or leave it empty.");
+
   const clash = await db.outreach.findUnique({ where: { slug } });
   if (clash && clash.id !== id) fail(back, "Another outreach already uses that web address.");
 
@@ -64,6 +68,8 @@ export async function saveOutreach(form: FormData) {
     partners: optional(form, "partners", 200),
     dropOffInfo: optional(form, "dropOffInfo", 400),
     status,
+    targetVisitors,
+    targetDonors,
     reasons: parseTitled(str(form, "reasons", 4000)),
     steps: parseTitled(str(form, "steps", 4000)),
     faq: parseTitled(str(form, "faq", 8000)),

@@ -8,6 +8,12 @@ export const int = (form: FormData, name: string, fallback = 0) => {
   const n = Number(str(form, name, 12));
   return Number.isInteger(n) ? n : fallback;
 };
+/** A target: a whole number, null when left empty, or undefined when it is not one. */
+export const target = (form: FormData, name: string): number | null | undefined => {
+  const raw = str(form, name, 20).replace(/[,\s]/g, "");
+  if (raw === "") return null;
+  return /^\d{1,7}$/.test(raw) ? Number(raw) : undefined;
+};
 export const checked = (form: FormData, name: string) => form.get(name) === "on";
 
 /** Only http(s) links and site-relative paths are accepted for links and images. */

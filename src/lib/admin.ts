@@ -18,7 +18,7 @@ export const GIFT_LABELS: Record<GiftCategory, string> = { FOOD: "Food", CLOTHES
 
 /** Outreaches for the dashboard's picker, and the one currently selected. */
 export async function pickOutreach(requestedId?: string) {
-  const outreaches = await db.outreach.findMany({ orderBy: { startsAt: "desc" }, select: { id: true, title: true, startsAt: true, endsAt: true, status: true } });
+  const outreaches = await db.outreach.findMany({ orderBy: { startsAt: "desc" }, select: { id: true, title: true, startsAt: true, endsAt: true, status: true, targetVisitors: true, targetDonors: true } });
   const now = new Date();
   const upcoming = [...outreaches].reverse().find((o) => o.endsAt >= now && o.status !== "DRAFT");
   const selected = outreaches.find((o) => o.id === requestedId) ?? upcoming ?? outreaches[0] ?? null;

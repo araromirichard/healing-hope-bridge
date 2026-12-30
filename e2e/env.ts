@@ -3,7 +3,7 @@
  * (hhb_test, on the local Docker Postgres from `npm run db:up`), which is
  * emptied and re-seeded before every run. Nothing here is a real secret.
  */
-export const PORT = 3200;
+export const PORT = Number(process.env.E2E_PORT ?? 3200);
 export const BASE_URL = `http://localhost:${PORT}`;
 
 export const TEST_DATABASE_URL = process.env.E2E_DATABASE_URL ?? "postgresql://hhb:hhb_local@localhost:5434/hhb_test";

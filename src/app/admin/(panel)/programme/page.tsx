@@ -78,6 +78,10 @@ function TeamForm({ team }: { team?: VolunteerTeam }) {
         </label>
         <input className="field__input" id={`team-description-${key}`} name="description" defaultValue={team?.description} required />
       </div>
+      <label className="field__check">
+        <input type="checkbox" name="isPublic" defaultChecked={team?.isPublic ?? true} />
+        <span>Visitors can choose this team when they sign up</span>
+      </label>
       <FrenchFields fields={NAME_AND_DESCRIPTION} value={team?.fr} idPrefix={`team-${key}`} />
       <div className="admin-form__actions">
         <button className="admin-button admin-button--primary" type="submit">
@@ -121,7 +125,7 @@ export default async function ProgrammePage({ searchParams }: { searchParams: Pr
 
       <section className="admin-card" id="teams">
         <h2 className="admin-card__title">Volunteer teams</h2>
-        <p className="admin-card__hint">Shown under “Be a volunteer” and offered on the sign-up form.</p>
+        <p className="admin-card__hint">Shown under “Be a volunteer” and offered on the sign-up form, unless unticked. You can assign volunteers to any team.</p>
         {teams.map((team) => (
           <TeamForm key={team.id} team={team} />
         ))}
