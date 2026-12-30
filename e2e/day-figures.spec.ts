@@ -62,6 +62,23 @@ test.describe("services on the day", () => {
     await expect(card.locator(".admin-stats__tile", { hasText: "Registered visitors" })).toContainText("Target: 300");
   });
 
+  test("the stay-in-touch figure is explained by a tooltip", async ({ page }) => {
+    await page.goto("/admin");
+    const icon = page.getByRole("button", { name: "What stay in touch means" });
+    const tip = page.getByRole("tooltip");
+    await expect(tip).toHaveCount(0);
+    await icon.hover();
+    await expect(tip).toContainText("Stay in touch page");
+    await tip.hover();
+    await expect(tip).toBeVisible();
+    await page.mouse.move(0, 0);
+    await expect(tip).toHaveCount(0);
+    await icon.focus();
+    await expect(tip).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(tip).toHaveCount(0);
+  });
+
   test("only changed figures are saved, and an emptied box removes one", async ({ page }) => {
     await page.goto(`/admin?outreach=${outreachId}`);
     const form = page.locator("#figures form");
