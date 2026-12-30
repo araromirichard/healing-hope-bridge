@@ -1,6 +1,8 @@
-import { USERS, storageState } from "./env";
+import type { Locator } from "@playwright/test";
+import { PrismaClient } from "@prisma/client";
+import { TEST_DATABASE_URL, USERS, storageState } from "./env";
 import { expect, freshAddress, test, VISITOR } from "./fixtures";
-import { addLogin } from "./helpers";
+import { addLogin, editLogin, loginRow } from "./helpers";
 
 const stamp = String(Date.now()).slice(-7);
 
@@ -26,11 +28,12 @@ test.describe("team logins", () => {
     await expect(them).toHaveURL(/\/admin\/patients$/, { timeout: 20_000 });
 
     // ...until an Owner deactivates them, which applies to their open session too.
-    const card = page.locator(".admin-card", { hasText: email });
+    const card = await editLogin(page, email);
     await card.getByLabel("Can sign in", { exact: true }).uncheck();
     await card.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText(`Saved changes for New Desk ${stamp}.`)).toBeVisible();
-    await expect(page.locator(".admin-card", { hasText: email })).toContainText("Deactivated");
+    await expect(card).toHaveCount(0);
+    await expect(await loginRow(page, email)).toContainText("Deactivated");
 
     await them.goto("/admin/check-in");
     await expect(them).toHaveURL(/\/admin\/login$/);
@@ -38,13 +41,14 @@ test.describe("team logins", () => {
   });
 
   test("an Owner changes a role and resets a password", async ({ page, browser }) => {
-    const card = page.locator(".admin-card", { hasText: email });
-    await page.goto("/admin/users");
+    const card = await editLogin(page, email);
     // Too short: past the browser's own check, refused by the server.
     await card.locator("form").first().evaluate((form: HTMLFormElement) => (form.noValidate = true));
     await card.getByLabel(/New password/).fill("short");
     await card.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText("Passwords need at least 12 characters.")).toBeVisible();
+    // The pop-up stays open and says why, keeping what was typed.
+    await expect(card.getByRole("alert")).toHaveText("Passwords need at least 12 characters.");
+    await expect(card.getByLabel(/New password/)).toHaveValue("short");
 
     const newPassword = "another-long-password";
     // The medical lead role is taken (by the test medical lead), so it is not offered.
@@ -78,18 +82,51 @@ test.describe("team logins", () => {
 
   test("an email can only have one login", async ({ page }) => {
     await page.goto("/admin/users");
-    const add = page.locator(".admin-card", { hasText: "Add a login" });
+    await page.getByRole("link", { name: "Add a login" }).click();
+    const add = page.getByRole("dialog", { name: "Add a login" });
     await add.getByLabel("Email").fill(USERS.desk.email);
     await add.getByRole("button", { name: "Create login and send welcome email" }).click();
-    await expect(page.getByText("Someone already has a login with that email.")).toBeVisible();
+    await expect(add.getByRole("alert")).toHaveText("Someone already has a login with that email.");
+    await expect(add.getByLabel("Email")).toHaveValue(USERS.desk.email);
   });
 
   test("an Owner cannot remove their own Owner access", async ({ page }) => {
-    await page.goto("/admin/users");
-    const mine = page.locator(".admin-card", { hasText: USERS.owner.email });
+    const mine = await editLogin(page, USERS.owner.email);
     await mine.getByLabel("Role").selectOption({ label: "Admin" });
     await mine.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText("You cannot remove your own Owner access.")).toBeVisible();
+    await expect(mine.getByRole("alert")).toContainText("You cannot remove your own Owner access.");
+  });
+
+  test("the pop-up closes without saving, and the table keeps its page", async ({ page }) => {
+    // Enough logins for a second page. They are deactivated, so they sort last.
+    const db = new PrismaClient({ datasourceUrl: TEST_DATABASE_URL });
+    await db.adminUser.createMany({ data: Array.from({ length: 21 }, (_, i) => ({ name: `Zz Paged ${stamp} ${String(i).padStart(2, "0")}`, email: `paged-${i}-${stamp}@e2e.test`, role: "OVERSEER" as const, isActive: false, passwordHash: "-" })) });
+    await db.$disconnect();
+    await page.goto("/admin/users");
+    await expect(page.locator(".admin-table--middle tbody tr")).toHaveCount(20);
+
+    const last = `paged-20-${stamp}@e2e.test`;
+    const row = await loginRow(page, last);
+    const table = page.url();
+    expect(table).toMatch(/page=\d+$/);
+    for (const close of [(d: Locator) => d.getByRole("button", { name: "Cancel" }).click(), (d: Locator) => d.getByRole("button", { name: "Close" }).click(), () => page.keyboard.press("Escape")]) {
+      const edit = row.getByRole("link", { name: /^Edit / });
+      await edit.click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel("Name").fill("Not saved");
+      await close(dialog);
+      await expect(dialog).toHaveCount(0);
+      await expect(page).toHaveURL(table);
+      await expect(edit).toBeFocused();
+    }
+    await expect(row).toContainText(`Zz Paged ${stamp} 20`);
+
+    await row.getByRole("link", { name: /^Edit / }).click();
+    await page.getByRole("dialog").getByLabel("Name").fill(`Zz Renamed ${stamp}`);
+    await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText(`Saved changes for Zz Renamed ${stamp}.`)).toBeVisible();
+    await expect(page).toHaveURL(/users\?page=\d+&saved=/);
+    await expect(page.locator("tr", { hasText: last })).toContainText(`Zz Renamed ${stamp}`);
   });
 });
 

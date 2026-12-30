@@ -108,6 +108,14 @@
   tr:last-child td { border-bottom: 0; }
   &__strong { font-weight: 700; color: var(--charcoal); }
   &__muted { color: var(--muted); font-size: .85rem; }
+  /* Rows that end in a button: everything lines up with it. */
+  &--middle td { vertical-align: middle; white-space: nowrap; }
+  &--middle td:not(:first-child) div.admin-table__muted { white-space: normal; min-width: 11rem; text-wrap: balance; }
+  &--middle td:first-child div.admin-table__muted { width: max-content; max-width: 15rem; white-space: normal; overflow-wrap: anywhere; }
+  &--labels td:first-child { white-space: nowrap; }
+  /* Stays in view when the table is wider than the screen. */
+  .admin-table__action { position: sticky; right: 0; background: var(--white); text-align: right; }
+  &__action .admin-button:not(:hover) { color: var(--charcoal); }
   &__empty { padding: 2rem 1rem; text-align: center; color: var(--muted); }
   a { color: var(--red); font-weight: 600; }
 }
@@ -141,6 +149,30 @@
   &--inline { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; }
   &--inline .field { flex: 1 1 160px; }
 }
+
+/* ---------- a form in a window over the page ---------- */
+.admin-modal {
+  width: min(42rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: 0;
+  border: 0; border-radius: var(--radius); background: var(--white); color: var(--ink);
+  box-shadow: 0 30px 80px rgba(13, 30, 54, .35); overflow: hidden;
+
+  &::backdrop { background: rgba(13, 30, 54, .55); }
+  &[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+
+  &__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--line); }
+  &__title { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: 1.35rem; line-height: 1.2; color: var(--charcoal); overflow-wrap: anywhere; }
+  &__title:focus { outline: none; }
+  /* The cross itself, not its larger tap area, sits on the form's right edge. */
+  &__close { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: -.5rem -12px -.5rem 0; border: 0; border-radius: 8px; background: none; color: var(--charcoal); cursor: pointer; }
+  &__close:hover { background: var(--sky-soft); }
+  &__body { padding: 1.5rem; overflow-y: auto; overscroll-behavior: contain; }
+  &__hint { color: var(--muted); font-size: .9rem; }
+  &__actions { justify-content: flex-end; }
+  &__section { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+  &__section .admin-modal__hint { margin-bottom: 1rem; }
+  &__subtitle { font-weight: 800; color: var(--charcoal); margin-bottom: .25rem; }
+}
+html:has(.admin-modal[open]) { overflow: hidden; }
 
 .admin-button {
   font: 700 .82rem/1 var(--font-body); padding: .55rem .9rem; border-radius: 8px; border: 1.5px solid var(--charcoal);

@@ -1,29 +1,15 @@
 import { CanEdit } from "@/components/admin/CanEdit";
+import { Modal } from "@/components/admin/Modal";
+import { Pager, pageFrom, slice } from "@/components/admin/Pager";
 import Link from "next/link";
 import { ROLE_LABELS, can, requireViewer, roleName } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { isBuiltIn } from "@/lib/team-access";
-import { extendAccess, extendEveryone, inviteUser, resendTemporaryPassword, updateUser } from "./actions";
+import { AddLoginForm, EditLogin, type RoleOption } from "./LoginForms";
+import { extendEveryone } from "./actions";
 
 export const metadata = { title: "Team logins" };
-
-/** The role picker: the two built-in roles, then every team role. Medical lead is left out while someone else holds it. */
-function RoleSelect({ id, value, leadTaken, teamRoles }: { id: string; value?: string; leadTaken: boolean; teamRoles: { id: string; name: string }[] }) {
-  return (
-    <select className="field__input" id={id} name="role" defaultValue={value ?? (teamRoles[0] ? `team:${teamRoles[0].id}` : "")} required>
-      {!value && !teamRoles.length && <option value="">Create a team role first</option>}
-      {teamRoles.map((role) => (
-        <option key={role.id} value={`team:${role.id}`}>
-          {role.name}
-        </option>
-      ))}
-      {(!leadTaken || value === "MEDICAL_LEAD") && <option value="MEDICAL_LEAD">{ROLE_LABELS.MEDICAL_LEAD}</option>}
-      <option value="OVERSEER">{ROLE_LABELS.OVERSEER}</option>
-      <option value="OWNER">{ROLE_LABELS.OWNER}</option>
-    </select>
-  );
-}
 
 /** "2026-12-19T16:00" in Lagos, for a datetime-local input. */
 const lagosInput = (d: Date) => new Date(d.getTime() + 3600e3).toISOString().slice(0, 16);
@@ -32,16 +18,47 @@ const lagosInput = (d: Date) => new Date(d.getTime() + 3600e3).toISOString().sli
 const roleValue = (user: { role: string; teamRoleId: string | null }, adminRoleId?: string) =>
   isBuiltIn(user.role) ? user.role : user.teamRoleId ? `team:${user.teamRoleId}` : adminRoleId ? `team:${adminRoleId}` : undefined;
 
-export default async function UsersPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
+const SIZE = 20;
+
+/** When a login can use the dashboard, for the Access column. */
+function accessLabel(user: { role: string; isActive: boolean; anyTime: boolean; accessExtendedUntil: Date | null }, now: Date) {
+  if (!user.isActive) return <span className="admin-badge admin-badge--red">Deactivated</span>;
+  if (isBuiltIn(user.role) || user.anyTime) return "Any time";
+  return (
+    <>
+      Outreach days only
+      {user.accessExtendedUntil && user.accessExtendedUntil > now && <div className="admin-table__muted">Extended until {formatDateTime(user.accessExtendedUntil)}</div>}
+    </>
+  );
+}
+
+export default async function UsersPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; page?: string; edit?: string; add?: string }> }) {
   const admin = await requireViewer("owner");
-  const [users, teamRoles, query] = await Promise.all([
-    db.adminUser.findMany({ include: { teamRole: true }, orderBy: [{ isActive: "desc" }, { name: "asc" }] }),
+  const editable = can(admin, "owner");
+  const query = await searchParams;
+  const total = await db.adminUser.count();
+  const paging = slice(pageFrom(query.page), total, SIZE);
+  const [users, teamRoles, lead, editing] = await Promise.all([
+    db.adminUser.findMany({ include: { teamRole: true }, orderBy: [{ isActive: "desc" }, { name: "asc" }, { id: "asc" }], skip: paging.skip, take: paging.take }),
     db.teamRole.findMany({ orderBy: { name: "asc" } }),
-    searchParams,
+    db.adminUser.findFirst({ where: { role: "MEDICAL_LEAD" }, select: { id: true } }),
+    editable && query.edit ? db.adminUser.findUnique({ where: { id: query.edit } }) : null,
   ]);
-  const leadTaken = users.some((u) => u.role === "MEDICAL_LEAD");
   const now = new Date();
   const adminRoleId = teamRoles.find((r) => r.name === "Admin")?.id;
+  const adding = editable && !editing && query.add !== undefined;
+
+  // Medical lead is left out while someone else holds it.
+  const roles: RoleOption[] = [
+    ...teamRoles.map((role): RoleOption => [`team:${role.id}`, role.name]),
+    ...(!lead || lead.id === editing?.id ? [["MEDICAL_LEAD", ROLE_LABELS.MEDICAL_LEAD] as RoleOption] : []),
+    ["OVERSEER", ROLE_LABELS.OVERSEER],
+    ["OWNER", ROLE_LABELS.OWNER],
+  ];
+  const href = (extra?: string) => {
+    const search = [paging.page > 1 && `page=${paging.page}`, extra].filter(Boolean).join("&");
+    return `/admin/users${search ? `?${search}` : ""}`;
+  };
 
   return (
     <>
@@ -50,144 +67,89 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           <h1 className="admin-head__title">Team logins</h1>
           <p className="admin-head__sub">Give each person their own login. Never share one between people.</p>
         </div>
+        {editable && (
+          <Link className="admin-button admin-button--primary" href={href("add=1")} scroll={false}>
+            Add a login
+          </Link>
+        )}
       </header>
       {query.error && <p className="notice">{query.error}</p>}
-      {query.saved && <p className="notice notice--success">{query.saved}</p>}
+      {query.saved && (
+        <p className="notice notice--success" role="status">
+          {query.saved}
+        </p>
+      )}
 
-      {users.map((user) => (
-        <section className="admin-card" key={user.id}>
-          <h2 className="admin-card__title">
-            {user.name} {user.id === admin.id && <span className="admin-badge">You</span>} {!user.isActive && <span className="admin-badge admin-badge--red">Deactivated</span>}
-          </h2>
-          <p className="admin-card__hint">
-            {roleName(user)} · {user.email} · {user.lastLoginAt ? `last signed in ${formatDateTime(user.lastLoginAt)}` : "never signed in"}
-            {user.tempPasswordExpiresAt &&
-              (user.tempPasswordExpiresAt > now ? ` · temporary password until ${formatDateTime(user.tempPasswordExpiresAt)}` : " · temporary password expired")}
-            {isBuiltIn(user.role) && user.role !== "OWNER" && " · can sign in any time"}
-            {!isBuiltIn(user.role) &&
-              (user.anyTime
-                ? " · can sign in any time"
-                : user.accessExtendedUntil && user.accessExtendedUntil > now
-                  ? ` · access extended until ${formatDateTime(user.accessExtendedUntil)}`
-                  : " · outreach-day hours only")}
-          </p>
-          <CanEdit area="owner">
-            <form className="admin-form" action={updateUser}>
-              <input type="hidden" name="id" value={user.id} />
-              <div className="field field--half">
-                <label className="field__label" htmlFor={`email-${user.id}`}>
-                  Email
-                </label>
-                <input className="field__input" id={`email-${user.id}`} name="email" type="email" autoComplete="off" defaultValue={user.email} required />
-              </div>
-              <div className="field field--half">
-                <label className="field__label" htmlFor={`role-${user.id}`}>
-                  Role
-                </label>
-                <RoleSelect id={`role-${user.id}`} value={roleValue(user, adminRoleId)} leadTaken={leadTaken} teamRoles={teamRoles} />
-              </div>
-              <div className="field field--half">
-                <label className="field__label" htmlFor={`password-${user.id}`}>
-                  New password <span className="field__optional">(leave empty to keep)</span>
-                </label>
-                <input className="field__input" id={`password-${user.id}`} name="password" type="password" autoComplete="new-password" minLength={12} />
-              </div>
-              <div className="field">
-                <label className="field__check">
-                  <input type="checkbox" name="isActive" defaultChecked={user.isActive} />
-                  <span>Can sign in</span>
-                </label>
-                {!isBuiltIn(user.role) && (
-                  <label className="field__check">
-                    <input type="checkbox" name="anyTime" defaultChecked={user.anyTime} />
-                    <span>Can sign in any time, not only 8 am to 4 pm on outreach days</span>
-                  </label>
-                )}
-              </div>
-              <div className="admin-form__actions">
-                <button className="admin-button admin-button--primary" type="submit">
-                  Save
-                </button>
-              </div>
-            </form>
-          </CanEdit>
-          {can(admin, "owner") && user.id !== admin.id && (
-            <div className="admin-form">
-              {!isBuiltIn(user.role) && (
-                <form className="admin-form admin-form--inline" action={extendAccess}>
-                  <input type="hidden" name="id" value={user.id} />
-                  <div className="field">
-                    <label className="field__label" htmlFor={`until-${user.id}`}>
-                      Extend access until (Lagos time)
-                    </label>
-                    <input
-                      className="field__input"
-                      id={`until-${user.id}`}
-                      name="until"
-                      type="datetime-local"
-                      defaultValue={user.accessExtendedUntil && user.accessExtendedUntil > now ? lagosInput(user.accessExtendedUntil) : undefined}
-                    />
-                  </div>
-                  <button className="admin-button" type="submit">
-                    Extend access
-                  </button>
-                  {user.accessExtendedUntil && user.accessExtendedUntil > now && (
-                    <button className="admin-button" type="submit" name="end" value="1" formNoValidate>
-                      End extension
-                    </button>
+      <div className="admin-table__wrap">
+        <table className="admin-table admin-table--middle">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Role</th>
+              <th>Last signed in</th>
+              <th>Access</th>
+              {editable && <th className="admin-table__action" aria-label="Edit" />}
+            </tr>
+          </thead>
+          <tbody>
+            {users.map((user) => (
+              <tr key={user.id}>
+                <td>
+                  <span className="admin-table__strong">{user.name}</span> {user.id === admin.id && <span className="admin-badge">You</span>}
+                  <div className="admin-table__muted">{user.email}</div>
+                </td>
+                <td>{roleName(user)}</td>
+                <td>
+                  {user.lastLoginAt ? formatDateTime(user.lastLoginAt) : <span className="admin-table__muted">Never</span>}
+                  {user.tempPasswordExpiresAt && (
+                    <div className="admin-table__muted">{user.tempPasswordExpiresAt > now ? `Temporary password until ${formatDateTime(user.tempPasswordExpiresAt)}` : "Temporary password expired"}</div>
                   )}
-                </form>
-              )}
-              <form action={resendTemporaryPassword}>
-                <input type="hidden" name="id" value={user.id} />
-                <button className="admin-button" type="submit">
-                  Send new temporary password
-                </button>
-              </form>
-            </div>
-          )}
-        </section>
-      ))}
+                </td>
+                <td>{accessLabel(user, now)}</td>
+                {editable && (
+                  <td className="admin-table__action">
+                    <Link className="admin-button" href={href(`edit=${user.id}`)} scroll={false} aria-label={`Edit ${user.name}`}>
+                      Edit
+                    </Link>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Pager path="/admin/users" params={{}} page={paging.page} total={total} size={SIZE} />
 
-      <CanEdit area="owner">
-        <section className="admin-card">
-          <h2 className="admin-card__title">Add a login</h2>
-          <p className="admin-card__hint">
-            They are emailed a welcome with a temporary password that works for 24 hours, and choose their own password when they first sign in.
-          </p>
-          <form className="admin-form" action={inviteUser}>
-            <div className="field field--half">
-              <label className="field__label" htmlFor="email">
-                Email
-              </label>
-              <input className="field__input" id="email" name="email" type="email" autoComplete="off" required />
-            </div>
-            <div className="field field--half">
-              <label className="field__label" htmlFor="role-new">
-                Role
-              </label>
-              <RoleSelect id="role-new" leadTaken={leadTaken} teamRoles={teamRoles} />
-            </div>
-            <div className="field field--half">
-              <label className="field__label" htmlFor="name">
-                Name <span className="field__optional">(optional)</span>
-              </label>
-              <input className="field__input" id="name" name="name" />
-            </div>
-            <div className="admin-form__actions">
-              <button className="admin-button admin-button--primary" type="submit">
-                Create login and send welcome email
-              </button>
-            </div>
-          </form>
-        </section>
-      </CanEdit>
+      {editing && (
+        <Modal key={editing.id} title={`Edit ${editing.name}`} closeHref={href()}>
+          <EditLogin
+            login={{
+              id: editing.id,
+              name: editing.name,
+              email: editing.email,
+              role: roleValue(editing, adminRoleId) ?? "",
+              isActive: editing.isActive,
+              anyTime: editing.anyTime,
+              extendedUntil: editing.accessExtendedUntil && editing.accessExtendedUntil > now ? lagosInput(editing.accessExtendedUntil) : null,
+              isSelf: editing.id === admin.id,
+              hasHours: !isBuiltIn(editing.role),
+            }}
+            roles={roles}
+            page={paging.page}
+          />
+        </Modal>
+      )}
+      {adding && (
+        <Modal key="add" title="Add a login" closeHref={href()}>
+          <AddLoginForm roles={roles} />
+        </Modal>
+      )}
 
-      <section className="admin-card">
+      <section className="admin-card admin-card--gap">
         <h2 className="admin-card__title">Team access hours</h2>
         <p className="admin-card__hint">
           Team roles can use the dashboard only on outreach days, from 8:00 am to 4:00 pm. The super admin, the Medical lead and overseers can sign in at any time. Outside those hours they see a “dashboard
-          closed” page. Extend access for one person on their card above, or for everyone here.
+          closed” page. Extend access for one person with Edit in the table, or for everyone here.
         </p>
         <CanEdit area="owner">
           <form className="admin-form admin-form--inline" action={extendEveryone}>
@@ -209,7 +171,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
       <section className="admin-card">
         <h2 className="admin-card__title">What each role can do</h2>
-        <table className="admin-table">
+        <table className="admin-table admin-table--labels">
           <tbody>
             <tr>
               <td className="admin-table__strong">{ROLE_LABELS.OWNER}</td>

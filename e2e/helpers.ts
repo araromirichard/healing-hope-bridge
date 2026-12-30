@@ -26,6 +26,25 @@ export async function createOutreach(page: Page, outreach: NewOutreach) {
   return new URL(page.url()).pathname.split("/").pop()!;
 }
 
+/** A login's row under Team logins, on whichever page of the table it is. */
+export async function loginRow(owner: Page, email: string) {
+  await owner.goto("/admin/users");
+  const row = owner.locator(".admin-table--middle tbody tr", { hasText: email });
+  for (let page = 2; !(await row.count()); page++) {
+    await owner.getByRole("link", { name: "Next" }).click();
+    await expect(owner.locator(".admin-pager")).toContainText(`Page ${page} of`);
+  }
+  return row;
+}
+
+/** Opens the pop-up for changing a login. */
+export async function editLogin(owner: Page, email: string) {
+  await (await loginRow(owner, email)).getByRole("link", { name: /^Edit / }).click();
+  const dialog = owner.getByRole("dialog", { name: /^Edit / });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
 /**
  * Adds a login the way the super admin does: email, role and name, then a
  * welcome email with a temporary password (read back from the activity log,
@@ -34,7 +53,8 @@ export async function createOutreach(page: Page, outreach: NewOutreach) {
  */
 export async function addLogin(owner: Page, browser: Browser, login: { name: string; email: string; role: string; password: string }) {
   await owner.goto("/admin/users");
-  const add = owner.locator(".admin-card", { hasText: "Add a login" });
+  await owner.getByRole("link", { name: "Add a login" }).click();
+  const add = owner.getByRole("dialog", { name: "Add a login" });
   await add.getByLabel("Email").fill(login.email);
   await add.getByLabel("Role").selectOption({ label: login.role });
   await add.getByLabel("Name").fill(login.name);
@@ -46,8 +66,7 @@ export async function addLogin(owner: Page, browser: Browser, login: { name: str
   const temporary = /Temporary password: (\S+)/.exec(welcome)![1];
 
   if (login.role !== "Super admin") {
-    await owner.goto("/admin/users");
-    const card = owner.locator(".admin-card", { hasText: login.email });
+    const card = await editLogin(owner, login.email);
     await card.getByLabel("Extend access until").fill("2099-01-01T12:00");
     await card.getByRole("button", { name: "Extend access" }).click();
     await expect(owner.getByText(`${login.name} can use the dashboard until`)).toBeVisible();
