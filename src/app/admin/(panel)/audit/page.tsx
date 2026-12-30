@@ -1,5 +1,5 @@
 import { Pager, pageFrom, slice } from "@/components/admin/Pager";
-import { requireAdmin } from "@/lib/auth";
+import { can, requireViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { displayPhone } from "@/lib/phone";
@@ -7,9 +7,11 @@ import { displayPhone } from "@/lib/phone";
 export const metadata = { title: "Activity log" };
 
 const SIZE = 50;
+/** Kept whole in the log when they could not be emailed, so they may hold a working password or reset link. */
+const SIGN_IN_MESSAGES = ["teamLogin", "passwordReset"];
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<{ q?: string; page?: string; mpage?: string }> }) {
-  await requireAdmin("owner");
+  const owner = can(await requireViewer("owner"), "owner");
   const params = await searchParams;
   const q = (params.q ?? "").trim().slice(0, 100);
   const messageWhere = q ? { OR: [{ recipient: { contains: q, mode: "insensitive" as const } }, { template: { contains: q, mode: "insensitive" as const } }] } : {};
@@ -98,7 +100,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
                   <td>
                     <span className={m.status === "sent" ? "admin-badge admin-badge--green" : m.status === "failed" ? "admin-badge admin-badge--red" : "admin-badge admin-badge--amber"}>{m.status.replace("-", " ")}</span>
                   </td>
-                  <td className="admin-table__muted admin-table__message">{m.body}</td>
+                  <td className="admin-table__muted admin-table__message">{!owner && SIGN_IN_MESSAGES.includes(m.template) ? "Hidden: messages with sign-in details are only for the super admin." : m.body}</td>
                 </tr>
               ))}
             </tbody>

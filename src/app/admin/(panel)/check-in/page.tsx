@@ -1,9 +1,10 @@
+import { CanEdit } from "@/components/admin/CanEdit";
 import { Bars } from "@/components/admin/Bars";
 import { OutreachPicker } from "@/components/admin/OutreachPicker";
 import { Pager, pageFrom, slice } from "@/components/admin/Pager";
 import { DONATION_LABELS, DONOR_STATUS_LABELS, SCREENING_LABELS, peopleWhere, pickOutreach } from "@/lib/admin";
 import { attendance } from "@/lib/attendance";
-import { requireAdmin } from "@/lib/auth";
+import { can, requireViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatTime } from "@/lib/format";
 import { displayPhone } from "@/lib/phone";
@@ -28,7 +29,7 @@ const DAY_STEPS = [
 ] as const;
 
 export default async function CheckInPage({ searchParams }: { searchParams: Promise<{ outreach?: string; q?: string; denied?: string; page?: string }> }) {
-  await requireAdmin("checkIn");
+  const editable = can(await requireViewer("checkIn"), "checkIn");
   const params = await searchParams;
   const { outreaches, selected } = await pickOutreach(params.outreach);
   const q = (params.q ?? "").slice(0, 100);
@@ -143,7 +144,7 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
       </form>
 
       <div className="checkin__list">
-        {participations.length === 0 && <p className="notice notice--info">{q ? "No one matches. Add them as a walk-in below." : "No one has signed up for this outreach yet."}</p>}
+        {participations.length === 0 && <p className="notice notice--info">{q ? (editable ? "No one matches. Add them as a walk-in below." : "No one matches.") : "No one has signed up for this outreach yet."}</p>}
         {participations.map((p) => {
           // A donor is checked in as a donor only once they come to donate, whatever else they came for.
           const here = p.isDonor ? p.donorStatus === "ATTENDED" : p.checkedInAt !== null;
@@ -168,53 +169,61 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
                 </div>
               )}
             </div>
-            <div className="admin-button__group checkin__actions">
-              {(p.isDonor || !p.isVolunteer) && (
-                <form action={checkIn}>
-                  <input type="hidden" name="participationId" value={p.id} />
-                  {here && <input type="hidden" name="undo" value="1" />}
-                  <button className={here ? "admin-button admin-button--on" : "admin-button admin-button--primary"} type="submit">
-                    {p.isDonor ? (here ? "Checked in as donor ✓ (undo)" : "Check in as donor") : here ? "Checked in ✓ (undo)" : "Check in"}
-                  </button>
-                </form>
-              )}
-              {p.isDonor &&
-                OUTCOMES.map((status) => (
-                  <form action={setDonorStatus} key={status}>
+            {!editable && (p.isVolunteer || p.firstTimeDonor !== null) && (
+              // Overseers have no buttons, which is where the rest of the team reads these.
+              <div className="checkin__meta">
+                {[p.isVolunteer && (p.served ? "Checked in as volunteer" : "Not checked in as volunteer"), p.isDonor && p.firstTimeDonor !== null && (p.firstTimeDonor ? "First-time donor" : "Has given before")].filter(Boolean).join(" · ")}
+              </div>
+            )}
+            {editable && (
+              <div className="admin-button__group checkin__actions">
+                {(p.isDonor || !p.isVolunteer) && (
+                  <form action={checkIn}>
                     <input type="hidden" name="participationId" value={p.id} />
-                    <input type="hidden" name="status" value={p.donorStatus === status ? "PLEDGED" : status} />
-                    <button className={p.donorStatus === status ? "admin-button admin-button--on" : "admin-button"} type="submit">
-                      {DONOR_STATUS_LABELS[status]}
-                      {p.donorStatus === status ? " ✓" : ""}
+                    {here && <input type="hidden" name="undo" value="1" />}
+                    <button className={here ? "admin-button admin-button--on" : "admin-button admin-button--primary"} type="submit">
+                      {p.isDonor ? (here ? "Checked in as donor ✓ (undo)" : "Check in as donor") : here ? "Checked in ✓ (undo)" : "Check in"}
                     </button>
                   </form>
-                ))}
-              {p.isDonor &&
-                p.donorStatus === "ATTENDED" &&
-                DAY_STEPS.map(({ step, value, off, label }) => {
-                  const on = step === "screening" ? p.screeningStatus === value : step === "donation" ? p.donationStatus === value : step === "first" ? p.firstTimeDonor === (value === "yes") : Boolean(p.packageCollectedAt);
-                  return (
-                    <form action={setDonorDay} key={`${step}-${value}`}>
+                )}
+                {p.isDonor &&
+                  OUTCOMES.map((status) => (
+                    <form action={setDonorStatus} key={status}>
                       <input type="hidden" name="participationId" value={p.id} />
-                      <input type="hidden" name="step" value={step} />
-                      <input type="hidden" name="value" value={on ? off : value} />
-                      <button className={on ? "admin-button admin-button--on" : "admin-button"} type="submit">
-                        {label}
-                        {on ? " ✓" : ""}
+                      <input type="hidden" name="status" value={p.donorStatus === status ? "PLEDGED" : status} />
+                      <button className={p.donorStatus === status ? "admin-button admin-button--on" : "admin-button"} type="submit">
+                        {DONOR_STATUS_LABELS[status]}
+                        {p.donorStatus === status ? " ✓" : ""}
                       </button>
                     </form>
-                  );
-                })}
-              {p.isVolunteer && (
-                <form action={setServed}>
-                  <input type="hidden" name="participationId" value={p.id} />
-                  <input type="hidden" name="served" value={p.served ? "0" : "1"} />
-                  <button className={p.served ? "admin-button admin-button--on" : "admin-button admin-button--primary"} type="submit">
-                    {p.served ? "Checked in as volunteer ✓ (undo)" : "Check in as volunteer"}
-                  </button>
-                </form>
-              )}
-            </div>
+                  ))}
+                {p.isDonor &&
+                  p.donorStatus === "ATTENDED" &&
+                  DAY_STEPS.map(({ step, value, off, label }) => {
+                    const on = step === "screening" ? p.screeningStatus === value : step === "donation" ? p.donationStatus === value : step === "first" ? p.firstTimeDonor === (value === "yes") : Boolean(p.packageCollectedAt);
+                    return (
+                      <form action={setDonorDay} key={`${step}-${value}`}>
+                        <input type="hidden" name="participationId" value={p.id} />
+                        <input type="hidden" name="step" value={step} />
+                        <input type="hidden" name="value" value={on ? off : value} />
+                        <button className={on ? "admin-button admin-button--on" : "admin-button"} type="submit">
+                          {label}
+                          {on ? " ✓" : ""}
+                        </button>
+                      </form>
+                    );
+                  })}
+                {p.isVolunteer && (
+                  <form action={setServed}>
+                    <input type="hidden" name="participationId" value={p.id} />
+                    <input type="hidden" name="served" value={p.served ? "0" : "1"} />
+                    <button className={p.served ? "admin-button admin-button--on" : "admin-button admin-button--primary"} type="submit">
+                      {p.served ? "Checked in as volunteer ✓ (undo)" : "Check in as volunteer"}
+                    </button>
+                  </form>
+                )}
+              </div>
+            )}
           </article>
           );
         })}
@@ -222,11 +231,13 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
 
       <Pager path="/admin/check-in" params={params} page={paging.page} total={matching} size={SIZE} />
 
-      <section className="admin-card checkin__walkin">
-        <h2 className="admin-card__title">Add a walk-in</h2>
-        <p className="admin-card__hint">For someone who came without signing up. If their phone number is already on record, their existing details are used.</p>
-        <WalkInForm outreachId={outreachId} />
-      </section>
+      <CanEdit area="checkIn">
+        <section className="admin-card checkin__walkin">
+          <h2 className="admin-card__title">Add a walk-in</h2>
+          <p className="admin-card__hint">For someone who came without signing up. If their phone number is already on record, their existing details are used.</p>
+          <WalkInForm outreachId={outreachId} />
+        </section>
+      </CanEdit>
     </>
   );
 }

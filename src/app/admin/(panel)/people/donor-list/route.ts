@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { ATTENDANCE_LABELS, DONATION_LABELS, SCREENING_LABELS } from "@/lib/admin";
 import { audit } from "@/lib/audit";
-import { requireAdmin } from "@/lib/auth";
+import { requireViewer } from "@/lib/auth";
 import { toCsv } from "@/lib/csv";
 import { db } from "@/lib/db";
 import { formatSheetDate } from "@/lib/google-form-import";
@@ -18,7 +18,7 @@ const EMAIL_STATUS: Record<string, string> = { sent: "Sent", failed: "Failed", "
  * they got on the day. Coordinators and Owners only; every download is logged.
  */
 export async function GET(request: Request) {
-  const admin = await requireAdmin("people");
+  const admin = await requireViewer("people");
   const outreachId = new URL(request.url).searchParams.get("outreach") ?? "";
   const outreach = await db.outreach.findUnique({ where: { id: outreachId }, select: { id: true, slug: true, title: true } });
   if (!outreach) notFound();

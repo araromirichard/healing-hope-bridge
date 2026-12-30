@@ -1,6 +1,6 @@
 import { pickOutreach, volunteerWhere } from "@/lib/admin";
 import { audit } from "@/lib/audit";
-import { requireAdmin } from "@/lib/auth";
+import { requireViewer } from "@/lib/auth";
 import { toCsv } from "@/lib/csv";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
@@ -12,7 +12,7 @@ import { displayPhone } from "@/lib/phone";
  * Every export is logged.
  */
 export async function GET(request: Request) {
-  const admin = await requireAdmin("volunteers");
+  const admin = await requireViewer("volunteers");
   const params = Object.fromEntries(new URL(request.url).searchParams);
   const { selected } = await pickOutreach(params.outreach);
   const outreach = params.outreach === "all" ? null : selected;

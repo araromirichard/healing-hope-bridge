@@ -1,8 +1,9 @@
+import { CanEdit } from "@/components/admin/CanEdit";
 import Link from "next/link";
 import { OutreachPicker } from "@/components/admin/OutreachPicker";
 import { Pager, pageFrom, slice } from "@/components/admin/Pager";
 import { peopleWhere, pickOutreach } from "@/lib/admin";
-import { can, requireAdmin } from "@/lib/auth";
+import { canView, requireViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatTime } from "@/lib/format";
 import { displayPhone } from "@/lib/phone";
@@ -14,7 +15,7 @@ export const metadata = { title: "Patients" };
 const SIZE = 50;
 
 export default async function PatientsPage({ searchParams }: { searchParams: Promise<{ outreach?: string; q?: string; denied?: string; page?: string }> }) {
-  const admin = await requireAdmin("patients");
+  const admin = await requireViewer("patients");
   const params = await searchParams;
   const { outreaches, selected } = await pickOutreach(params.outreach);
   const q = (params.q ?? "").slice(0, 100);
@@ -40,7 +41,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
     db.participation.count({ where: { outreachId, isPatient: true, patientServices: { has: "COUNSELLING" } } }),
     db.participation.count({ where: { outreachId, isPatient: true, patientServices: { has: "MEDICAL" } } }),
   ]);
-  const canOpen = can(admin, "people");
+  const canOpen = canView(admin, "people");
 
   return (
     <>
@@ -69,13 +70,15 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
         </div>
       </div>
 
-      <section className="admin-card">
-        <h2 className="admin-card__title">Register a patient</h2>
-        <p className="admin-card__hint">
-          For someone who came for counselling or medical treatment. If their phone number is already on record, their record is updated with these details.
-        </p>
-        <PatientForm outreachId={outreachId} />
-      </section>
+      <CanEdit area="patients">
+        <section className="admin-card">
+          <h2 className="admin-card__title">Register a patient</h2>
+          <p className="admin-card__hint">
+            For someone who came for counselling or medical treatment. If their phone number is already on record, their record is updated with these details.
+          </p>
+          <PatientForm outreachId={outreachId} />
+        </section>
+      </CanEdit>
 
       <form className="admin-filters" method="get">
         <input type="hidden" name="outreach" value={outreachId} />

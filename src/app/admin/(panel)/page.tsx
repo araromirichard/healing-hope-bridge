@@ -6,7 +6,7 @@ import { LiveRefresh } from "@/components/admin/LiveRefresh";
 import { OutreachPicker } from "@/components/admin/OutreachPicker";
 import { GIFT_LABELS, donationOutcome, pickOutreach, signUpsByDay } from "@/lib/admin";
 import { wasThere } from "@/lib/attendance";
-import { can, requireAdmin } from "@/lib/auth";
+import { can, canView, requireViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDate, formatDateCompact, formatTime } from "@/lib/format";
 import { keyFigures } from "@/lib/key-figures";
@@ -16,7 +16,7 @@ import { DAY_FIGURES } from "./day-figures";
 import { PATIENT_SERVICES, PATIENT_SERVICE_LABELS } from "@/lib/validation";
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ outreach?: string; denied?: string; figuresSaved?: string; figuresError?: string; figuresNote?: string; targetsSaved?: string; targetsError?: string }> }) {
-  const admin = await requireAdmin("dashboard");
+  const admin = await requireViewer("dashboard");
   const params = await searchParams;
   const { outreaches, selected } = await pickOutreach(params.outreach);
 
@@ -43,7 +43,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const canEnterFigures = can(admin, "results");
   // The People list (or its CSV) of this outreach's donors, narrowed down.
   // Links into People and its CSVs carry personal details: only for logins with People access.
-  const seesPeople = can(admin, "people");
+  const seesPeople = canView(admin, "people");
   const donorsLink = (filter: { status?: string; outcome?: string }, view: "list" | "export" = "list") =>
     !seesPeople ? undefined : `/admin/people${view === "export" ? "/export" : ""}?${new URLSearchParams({ outreach: outreachId ?? "all", type: "donor", ...filter })}`;
 
@@ -275,7 +275,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <span className="admin-stats__label">New enquiries</span>
           </div>
         </div>
-        {can(admin, "people") && (
+        {canView(admin, "people") && (
           <p>
             <Link className="admin-button" href="/admin/people">
               See everyone

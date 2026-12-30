@@ -1,5 +1,6 @@
+import { CanEdit } from "@/components/admin/CanEdit";
 import type { TeamRole } from "@prisma/client";
-import { AREAS, AREA_LABELS, requireAdmin } from "@/lib/auth";
+import { AREAS, AREA_LABELS, requireViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { deleteRole, saveRole } from "./actions";
 
@@ -40,7 +41,7 @@ function RoleForm({ role, holders }: { role?: TeamRole; holders?: number }) {
 }
 
 export default async function RolesPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
-  await requireAdmin("owner");
+  await requireViewer("owner");
   const [roles, query] = await Promise.all([db.teamRole.findMany({ include: { _count: { select: { users: true } } }, orderBy: { name: "asc" } }), searchParams]);
 
   return (
@@ -56,7 +57,7 @@ export default async function RolesPage({ searchParams }: { searchParams: Promis
 
       <p className="notice notice--info">
         Checking in blood donors is only for the Medical lead (and the super admin). Settings, team logins, roles and the activity log are only for the super
-        admin. Neither can be given to a team role.
+        admin. Neither can be given to a team role. An overseer can open every page but change nothing.
       </p>
 
       {roles.map((role) => (
@@ -67,14 +68,18 @@ export default async function RolesPage({ searchParams }: { searchParams: Promis
               {role._count.users} login{role._count.users === 1 ? "" : "s"}
             </span>
           </h2>
-          <RoleForm role={role} holders={role._count.users} />
+          <CanEdit area="owner" locked>
+            <RoleForm role={role} holders={role._count.users} />
+          </CanEdit>
         </section>
       ))}
 
-      <section className="admin-card">
-        <h2 className="admin-card__title">Create a role</h2>
-        <RoleForm />
-      </section>
+      <CanEdit area="owner">
+        <section className="admin-card">
+          <h2 className="admin-card__title">Create a role</h2>
+          <RoleForm />
+        </section>
+      </CanEdit>
     </>
   );
 }

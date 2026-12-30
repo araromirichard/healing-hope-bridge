@@ -1,7 +1,8 @@
+import { CanEdit } from "@/components/admin/CanEdit";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { audit } from "@/lib/audit";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, requireViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { safeUrl, str } from "@/lib/form";
 import { templates } from "@/lib/mail/templates";
@@ -114,7 +115,7 @@ const FIELDS: { title: string; hint?: string; fields: [SettingKey, string, strin
 ];
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; note?: string }> }) {
-  await requireAdmin("owner");
+  await requireViewer("owner");
   const [settings, query] = await Promise.all([getSettings(), searchParams]);
   const provider = mailProvider();
 
@@ -134,17 +135,19 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             ? "Email is not connected. Confirmations, alerts, reminders and password-reset links are only recorded in the activity log until it is."
             : `Email is sent through ${PROVIDER_NAMES[provider]}, from ${process.env.MAIL_FROM}.`}
         </p>
-        <form className="admin-form admin-form--inline" action={sendTest}>
-          <div className="field field--grow">
-            <label className="field__label" htmlFor="test-to">
-              Send a test email to
-            </label>
-            <input className="field__input" id="test-to" name="to" type="email" autoComplete="off" required />
-          </div>
-          <button className="admin-button" type="submit">
-            Send test email
-          </button>
-        </form>
+        <CanEdit area="owner">
+          <form className="admin-form admin-form--inline" action={sendTest}>
+            <div className="field field--grow">
+              <label className="field__label" htmlFor="test-to">
+                Send a test email to
+              </label>
+              <input className="field__input" id="test-to" name="to" type="email" autoComplete="off" required />
+            </div>
+            <button className="admin-button" type="submit">
+              Send test email
+            </button>
+          </form>
+        </CanEdit>
       </section>
 
       <section className="admin-card" id="sms">
@@ -154,51 +157,55 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             ? "SMS is not connected. Texts are only recorded in the activity log, for the team to call or text by hand. To connect BulkSMSLive, set BULKSMSLIVE_API_KEY and SMS_SENDER_NAME in the hosting settings."
             : `Texts are sent through BulkSMSLive, from ${process.env.SMS_SENDER_NAME}. Each text uses units on the BulkSMSLive account.`}
         </p>
-        <form className="admin-form admin-form--inline" action={sendTestSms}>
-          <div className="field field--grow">
-            <label className="field__label" htmlFor="test-sms-to">
-              Send a test text to
-            </label>
-            <input className="field__input" id="test-sms-to" name="to" type="tel" inputMode="tel" autoComplete="off" required />
-          </div>
-          <button className="admin-button" type="submit">
-            Send test text
-          </button>
-        </form>
+        <CanEdit area="owner">
+          <form className="admin-form admin-form--inline" action={sendTestSms}>
+            <div className="field field--grow">
+              <label className="field__label" htmlFor="test-sms-to">
+                Send a test text to
+              </label>
+              <input className="field__input" id="test-sms-to" name="to" type="tel" inputMode="tel" autoComplete="off" required />
+            </div>
+            <button className="admin-button" type="submit">
+              Send test text
+            </button>
+          </form>
+        </CanEdit>
       </section>
 
-      <form action={saveSettings}>
-        {FIELDS.map((group) => (
-          <section className="admin-card" key={group.title}>
-            <h2 className="admin-card__title">{group.title}</h2>
-            {group.hint && <p className="admin-card__hint">{group.hint}</p>}
-            <div className="admin-form">
-              {group.fields.map(([key, label, hint]) => (
-                <div className={group.fields.length === 1 ? "field" : "field field--half"} key={key}>
-                  <label className="field__label" htmlFor={key}>
-                    {label}
-                  </label>
-                  <input className="field__input" id={key} name={key} defaultValue={settings[key]} autoComplete="off" />
-                  {hint && <p className="field__hint">{hint}</p>}
-                </div>
-              ))}
+      <CanEdit area="owner" locked>
+        <form action={saveSettings}>
+          {FIELDS.map((group) => (
+            <section className="admin-card" key={group.title}>
+              <h2 className="admin-card__title">{group.title}</h2>
+              {group.hint && <p className="admin-card__hint">{group.hint}</p>}
+              <div className="admin-form">
+                {group.fields.map(([key, label, hint]) => (
+                  <div className={group.fields.length === 1 ? "field" : "field field--half"} key={key}>
+                    <label className="field__label" htmlFor={key}>
+                      {label}
+                    </label>
+                    <input className="field__input" id={key} name={key} defaultValue={settings[key]} autoComplete="off" />
+                    {hint && <p className="field__hint">{hint}</p>}
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+          <section className="admin-card">
+            <h2 className="admin-card__title">Most-needed items</h2>
+            <p className="admin-card__hint">One per line. Shown under “Ways to give”. Leave empty to hide.</p>
+            <div className="field">
+              <label className="visually-hidden" htmlFor="mostNeededItems">
+                Most-needed items
+              </label>
+              <textarea className="field__input" id="mostNeededItems" name="mostNeededItems" rows={5} defaultValue={settings.mostNeededItems} />
             </div>
           </section>
-        ))}
-        <section className="admin-card">
-          <h2 className="admin-card__title">Most-needed items</h2>
-          <p className="admin-card__hint">One per line. Shown under “Ways to give”. Leave empty to hide.</p>
-          <div className="field">
-            <label className="visually-hidden" htmlFor="mostNeededItems">
-              Most-needed items
-            </label>
-            <textarea className="field__input" id="mostNeededItems" name="mostNeededItems" rows={5} defaultValue={settings.mostNeededItems} />
-          </div>
-        </section>
-        <button className="admin-button admin-button--primary" type="submit">
-          Save settings
-        </button>
-      </form>
+          <button className="admin-button admin-button--primary" type="submit">
+            Save settings
+          </button>
+        </form>
+      </CanEdit>
     </>
   );
 }

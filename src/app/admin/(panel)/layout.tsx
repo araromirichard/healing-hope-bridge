@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Brand } from "@/components/Brand";
-import { PAGES, can, homeFor, requireAdmin, roleName } from "@/lib/auth";
+import { PAGES, canView, homeFor, requireAdmin, roleName } from "@/lib/auth";
 import { dashboardOpen } from "@/lib/team-access";
 import { logout } from "../login/actions";
 import { AdminNav } from "./AdminNav";
@@ -15,7 +15,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const admin = await requireAdmin();
   // While the dashboard is closed to them, or they still have a temporary password, only My account is offered.
   const usable = !admin.tempPasswordExpiresAt && (await dashboardOpen(admin));
-  const links = [...PAGES.filter((item) => usable && can(admin, item.access)).map(({ href, label }) => ({ href, label })), { href: "/admin/account", label: "My account" }];
+  const links = [...PAGES.filter((item) => usable && canView(admin, item.access)).map(({ href, label }) => ({ href, label })), { href: "/admin/account", label: "My account" }];
 
   return (
     <div className="admin">
@@ -35,7 +35,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </Link>
         </div>
       </aside>
-      <main className="admin__main">{children}</main>
+      <main className="admin__main">
+        {admin.role === "OVERSEER" && usable && <p className="notice notice--info admin__view-only">View only. You can see everything, but change nothing except your own password.</p>}
+        {children}
+      </main>
     </div>
   );
 }

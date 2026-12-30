@@ -1,5 +1,6 @@
+import { CanEdit } from "@/components/admin/CanEdit";
 import Link from "next/link";
-import { requireAdmin } from "@/lib/auth";
+import { requireViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { findDuplicatePairs } from "@/lib/duplicates";
 import { formatDateCompact } from "@/lib/format";
@@ -9,7 +10,7 @@ import { keepSeparate, mergeDuplicate, undoKeepSeparate } from "./actions";
 export const metadata = { title: "Possible duplicates" };
 
 export default async function DuplicatesPage({ searchParams }: { searchParams: Promise<{ merged?: string; person?: string; separate?: string; error?: string }> }) {
-  await requireAdmin("owner");
+  await requireViewer("owner");
   const params = await searchParams;
   const [people, decisions] = await Promise.all([
     db.person.findMany({
@@ -63,55 +64,57 @@ export default async function DuplicatesPage({ searchParams }: { searchParams: P
             <h2 className="admin-card__title">
               <span className={confidence === "likely" ? "admin-badge admin-badge--red" : "admin-badge admin-badge--amber"}>{confidence === "likely" ? "Very likely the same" : "Check"}</span> {reasons.join(" · ")}
             </h2>
-            <form action={mergeDuplicate}>
-              <input type="hidden" name="a" value={a} />
-              <input type="hidden" name="b" value={b} />
-              <div className="admin-table__wrap">
-                <table className="admin-table">
-                  <thead>
-                    <tr>
-                      <th>Keep</th>
-                      <th>Name</th>
-                      <th>Phone</th>
-                      <th>Email</th>
-                      <th>Taking part</th>
-                      <th>Added</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {records.map((p, i) => (
-                      <tr key={p.id}>
-                        <td>
-                          <input type="radio" name="keep" value={p.id} aria-label={`Keep ${p.fullName} (${p.reference})`} defaultChecked={i === suggested} />
-                        </td>
-                        <td>
-                          <Link className="admin-table__strong" href={`/admin/people/${p.id}`}>
-                            {p.fullName}
-                          </Link>
-                          <div className="admin-table__muted">{p.reference}</div>
-                        </td>
-                        <td>{p.phone ? displayPhone(p.phone) : <span className="admin-table__muted">None</span>}</td>
-                        <td>{p.email ?? <span className="admin-table__muted">None</span>}</td>
-                        <td>
-                          {parts(p) || <span className="admin-table__muted">No sign-ups</span>}
-                          {p.volunteer && <div className="admin-table__muted">Volunteer{p.volunteer.preferredTeam ? ` · ${p.volunteer.preferredTeam.name}` : ""}</div>}
-                          {p._count.gifts > 0 && <div className="admin-table__muted">{p._count.gifts} gift(s)</div>}
-                        </td>
-                        <td>{formatDateCompact(p.createdAt)}</td>
+            <CanEdit area="owner" locked>
+              <form action={mergeDuplicate}>
+                <input type="hidden" name="a" value={a} />
+                <input type="hidden" name="b" value={b} />
+                <div className="admin-table__wrap">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Keep</th>
+                        <th>Name</th>
+                        <th>Phone</th>
+                        <th>Email</th>
+                        <th>Taking part</th>
+                        <th>Added</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="admin-button__group">
-                <button className="admin-button admin-button--primary" type="submit">
-                  Merge into one
-                </button>
-                <button className="admin-button" type="submit" formAction={keepSeparate}>
-                  Keep separate
-                </button>
-              </p>
-            </form>
+                    </thead>
+                    <tbody>
+                      {records.map((p, i) => (
+                        <tr key={p.id}>
+                          <td>
+                            <input type="radio" name="keep" value={p.id} aria-label={`Keep ${p.fullName} (${p.reference})`} defaultChecked={i === suggested} />
+                          </td>
+                          <td>
+                            <Link className="admin-table__strong" href={`/admin/people/${p.id}`}>
+                              {p.fullName}
+                            </Link>
+                            <div className="admin-table__muted">{p.reference}</div>
+                          </td>
+                          <td>{p.phone ? displayPhone(p.phone) : <span className="admin-table__muted">None</span>}</td>
+                          <td>{p.email ?? <span className="admin-table__muted">None</span>}</td>
+                          <td>
+                            {parts(p) || <span className="admin-table__muted">No sign-ups</span>}
+                            {p.volunteer && <div className="admin-table__muted">Volunteer{p.volunteer.preferredTeam ? ` · ${p.volunteer.preferredTeam.name}` : ""}</div>}
+                            {p._count.gifts > 0 && <div className="admin-table__muted">{p._count.gifts} gift(s)</div>}
+                          </td>
+                          <td>{formatDateCompact(p.createdAt)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="admin-button__group">
+                  <button className="admin-button admin-button--primary" type="submit">
+                    Merge into one
+                  </button>
+                  <button className="admin-button" type="submit" formAction={keepSeparate}>
+                    Keep separate
+                  </button>
+                </p>
+              </form>
+            </CanEdit>
           </section>
         );
       })}
@@ -123,12 +126,14 @@ export default async function DuplicatesPage({ searchParams }: { searchParams: P
             {decisions.map((d) => (
               <li key={d.id}>
                 {d.personA.fullName} ({d.personA.reference}) and {d.personB.fullName} ({d.personB.reference}){" "}
-                <form action={undoKeepSeparate} className="admin-form--inline">
-                  <input type="hidden" name="id" value={d.id} />
-                  <button className="admin-button" type="submit">
-                    Review again
-                  </button>
-                </form>
+                <CanEdit area="owner">
+                  <form action={undoKeepSeparate} className="admin-form--inline">
+                    <input type="hidden" name="id" value={d.id} />
+                    <button className="admin-button" type="submit">
+                      Review again
+                    </button>
+                  </form>
+                </CanEdit>
               </li>
             ))}
           </ul>

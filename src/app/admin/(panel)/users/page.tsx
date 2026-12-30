@@ -1,7 +1,9 @@
+import { CanEdit } from "@/components/admin/CanEdit";
 import Link from "next/link";
-import { ROLE_LABELS, requireAdmin, roleName } from "@/lib/auth";
+import { ROLE_LABELS, can, requireViewer, roleName } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
+import { isBuiltIn } from "@/lib/team-access";
 import { extendAccess, extendEveryone, inviteUser, resendTemporaryPassword, updateUser } from "./actions";
 
 export const metadata = { title: "Team logins" };
@@ -17,6 +19,7 @@ function RoleSelect({ id, value, leadTaken, teamRoles }: { id: string; value?: s
         </option>
       ))}
       {(!leadTaken || value === "MEDICAL_LEAD") && <option value="MEDICAL_LEAD">{ROLE_LABELS.MEDICAL_LEAD}</option>}
+      <option value="OVERSEER">{ROLE_LABELS.OVERSEER}</option>
       <option value="OWNER">{ROLE_LABELS.OWNER}</option>
     </select>
   );
@@ -27,10 +30,10 @@ const lagosInput = (d: Date) => new Date(d.getTime() + 3600e3).toISOString().sli
 
 /** The picker's value for a login: "OWNER", "MEDICAL_LEAD", or "team:<id>". Admins from before team roles show as Admin. */
 const roleValue = (user: { role: string; teamRoleId: string | null }, adminRoleId?: string) =>
-  user.role === "OWNER" || user.role === "MEDICAL_LEAD" ? user.role : user.teamRoleId ? `team:${user.teamRoleId}` : adminRoleId ? `team:${adminRoleId}` : undefined;
+  isBuiltIn(user.role) ? user.role : user.teamRoleId ? `team:${user.teamRoleId}` : adminRoleId ? `team:${adminRoleId}` : undefined;
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
-  const admin = await requireAdmin("owner");
+  const admin = await requireViewer("owner");
   const [users, teamRoles, query] = await Promise.all([
     db.adminUser.findMany({ include: { teamRole: true }, orderBy: [{ isActive: "desc" }, { name: "asc" }] }),
     db.teamRole.findMany({ orderBy: { name: "asc" } }),
@@ -60,56 +63,57 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             {roleName(user)} · {user.email} · {user.lastLoginAt ? `last signed in ${formatDateTime(user.lastLoginAt)}` : "never signed in"}
             {user.tempPasswordExpiresAt &&
               (user.tempPasswordExpiresAt > now ? ` · temporary password until ${formatDateTime(user.tempPasswordExpiresAt)}` : " · temporary password expired")}
-            {user.role === "MEDICAL_LEAD" && " · can sign in any time"}
-            {user.role !== "OWNER" &&
-              user.role !== "MEDICAL_LEAD" &&
+            {isBuiltIn(user.role) && user.role !== "OWNER" && " · can sign in any time"}
+            {!isBuiltIn(user.role) &&
               (user.anyTime
                 ? " · can sign in any time"
                 : user.accessExtendedUntil && user.accessExtendedUntil > now
                   ? ` · access extended until ${formatDateTime(user.accessExtendedUntil)}`
                   : " · outreach-day hours only")}
           </p>
-          <form className="admin-form" action={updateUser}>
-            <input type="hidden" name="id" value={user.id} />
-            <div className="field field--half">
-              <label className="field__label" htmlFor={`email-${user.id}`}>
-                Email
-              </label>
-              <input className="field__input" id={`email-${user.id}`} name="email" type="email" autoComplete="off" defaultValue={user.email} required />
-            </div>
-            <div className="field field--half">
-              <label className="field__label" htmlFor={`role-${user.id}`}>
-                Role
-              </label>
-              <RoleSelect id={`role-${user.id}`} value={roleValue(user, adminRoleId)} leadTaken={leadTaken} teamRoles={teamRoles} />
-            </div>
-            <div className="field field--half">
-              <label className="field__label" htmlFor={`password-${user.id}`}>
-                New password <span className="field__optional">(leave empty to keep)</span>
-              </label>
-              <input className="field__input" id={`password-${user.id}`} name="password" type="password" autoComplete="new-password" minLength={12} />
-            </div>
-            <div className="field">
-              <label className="field__check">
-                <input type="checkbox" name="isActive" defaultChecked={user.isActive} />
-                <span>Can sign in</span>
-              </label>
-              {user.role !== "OWNER" && user.role !== "MEDICAL_LEAD" && (
-                <label className="field__check">
-                  <input type="checkbox" name="anyTime" defaultChecked={user.anyTime} />
-                  <span>Can sign in any time, not only 8 am to 4 pm on outreach days</span>
+          <CanEdit area="owner">
+            <form className="admin-form" action={updateUser}>
+              <input type="hidden" name="id" value={user.id} />
+              <div className="field field--half">
+                <label className="field__label" htmlFor={`email-${user.id}`}>
+                  Email
                 </label>
-              )}
-            </div>
-            <div className="admin-form__actions">
-              <button className="admin-button admin-button--primary" type="submit">
-                Save
-              </button>
-            </div>
-          </form>
-          {user.id !== admin.id && (
+                <input className="field__input" id={`email-${user.id}`} name="email" type="email" autoComplete="off" defaultValue={user.email} required />
+              </div>
+              <div className="field field--half">
+                <label className="field__label" htmlFor={`role-${user.id}`}>
+                  Role
+                </label>
+                <RoleSelect id={`role-${user.id}`} value={roleValue(user, adminRoleId)} leadTaken={leadTaken} teamRoles={teamRoles} />
+              </div>
+              <div className="field field--half">
+                <label className="field__label" htmlFor={`password-${user.id}`}>
+                  New password <span className="field__optional">(leave empty to keep)</span>
+                </label>
+                <input className="field__input" id={`password-${user.id}`} name="password" type="password" autoComplete="new-password" minLength={12} />
+              </div>
+              <div className="field">
+                <label className="field__check">
+                  <input type="checkbox" name="isActive" defaultChecked={user.isActive} />
+                  <span>Can sign in</span>
+                </label>
+                {!isBuiltIn(user.role) && (
+                  <label className="field__check">
+                    <input type="checkbox" name="anyTime" defaultChecked={user.anyTime} />
+                    <span>Can sign in any time, not only 8 am to 4 pm on outreach days</span>
+                  </label>
+                )}
+              </div>
+              <div className="admin-form__actions">
+                <button className="admin-button admin-button--primary" type="submit">
+                  Save
+                </button>
+              </div>
+            </form>
+          </CanEdit>
+          {can(admin, "owner") && user.id !== admin.id && (
             <div className="admin-form">
-              {user.role !== "OWNER" && user.role !== "MEDICAL_LEAD" && (
+              {!isBuiltIn(user.role) && (
                 <form className="admin-form admin-form--inline" action={extendAccess}>
                   <input type="hidden" name="id" value={user.id} />
                   <div className="field">
@@ -145,58 +149,62 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         </section>
       ))}
 
-      <section className="admin-card">
-        <h2 className="admin-card__title">Add a login</h2>
-        <p className="admin-card__hint">
-          They are emailed a welcome with a temporary password that works for 24 hours, and choose their own password when they first sign in.
-        </p>
-        <form className="admin-form" action={inviteUser}>
-          <div className="field field--half">
-            <label className="field__label" htmlFor="email">
-              Email
-            </label>
-            <input className="field__input" id="email" name="email" type="email" autoComplete="off" required />
-          </div>
-          <div className="field field--half">
-            <label className="field__label" htmlFor="role-new">
-              Role
-            </label>
-            <RoleSelect id="role-new" leadTaken={leadTaken} teamRoles={teamRoles} />
-          </div>
-          <div className="field field--half">
-            <label className="field__label" htmlFor="name">
-              Name <span className="field__optional">(optional)</span>
-            </label>
-            <input className="field__input" id="name" name="name" />
-          </div>
-          <div className="admin-form__actions">
-            <button className="admin-button admin-button--primary" type="submit">
-              Create login and send welcome email
-            </button>
-          </div>
-        </form>
-      </section>
+      <CanEdit area="owner">
+        <section className="admin-card">
+          <h2 className="admin-card__title">Add a login</h2>
+          <p className="admin-card__hint">
+            They are emailed a welcome with a temporary password that works for 24 hours, and choose their own password when they first sign in.
+          </p>
+          <form className="admin-form" action={inviteUser}>
+            <div className="field field--half">
+              <label className="field__label" htmlFor="email">
+                Email
+              </label>
+              <input className="field__input" id="email" name="email" type="email" autoComplete="off" required />
+            </div>
+            <div className="field field--half">
+              <label className="field__label" htmlFor="role-new">
+                Role
+              </label>
+              <RoleSelect id="role-new" leadTaken={leadTaken} teamRoles={teamRoles} />
+            </div>
+            <div className="field field--half">
+              <label className="field__label" htmlFor="name">
+                Name <span className="field__optional">(optional)</span>
+              </label>
+              <input className="field__input" id="name" name="name" />
+            </div>
+            <div className="admin-form__actions">
+              <button className="admin-button admin-button--primary" type="submit">
+                Create login and send welcome email
+              </button>
+            </div>
+          </form>
+        </section>
+      </CanEdit>
 
       <section className="admin-card">
         <h2 className="admin-card__title">Team access hours</h2>
         <p className="admin-card__hint">
-          Team roles can use the dashboard only on outreach days, from 8:00 am to 4:00 pm. The super admin and the Medical lead can sign in at any time. Outside those hours they see a “dashboard
+          Team roles can use the dashboard only on outreach days, from 8:00 am to 4:00 pm. The super admin, the Medical lead and overseers can sign in at any time. Outside those hours they see a “dashboard
           closed” page. Extend access for one person on their card above, or for everyone here.
         </p>
-        <form className="admin-form admin-form--inline" action={extendEveryone}>
-          <div className="field">
-            <label className="field__label" htmlFor="until-all">
-              Extend everyone until (Lagos time)
-            </label>
-            <input className="field__input" id="until-all" name="until" type="datetime-local" />
-          </div>
-          <button className="admin-button" type="submit">
-            Extend for everyone
-          </button>
-          <button className="admin-button" type="submit" name="end" value="1" formNoValidate>
-            End all extensions
-          </button>
-        </form>
+        <CanEdit area="owner">
+          <form className="admin-form admin-form--inline" action={extendEveryone}>
+            <div className="field">
+              <label className="field__label" htmlFor="until-all">
+                Extend everyone until (Lagos time)
+              </label>
+              <input className="field__input" id="until-all" name="until" type="datetime-local" />
+            </div>
+            <button className="admin-button" type="submit">
+              Extend for everyone
+            </button>
+            <button className="admin-button" type="submit" name="end" value="1" formNoValidate>
+              End all extensions
+            </button>
+          </form>
+        </CanEdit>
       </section>
 
       <section className="admin-card">
@@ -210,6 +218,10 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             <tr>
               <td className="admin-table__strong">{ROLE_LABELS.MEDICAL_LEAD}</td>
               <td>Checks in blood donors and records their day, adds walk-ins, and registers patients. Can sign in at any time. Only one person holds this role.</td>
+            </tr>
+            <tr>
+              <td className="admin-table__strong">{ROLE_LABELS.OVERSEER}</td>
+              <td>Opens every page and downloads the lists, but cannot add, change, send or remove anything. Can sign in at any time.</td>
             </tr>
             <tr>
               <td className="admin-table__strong">Team roles</td>

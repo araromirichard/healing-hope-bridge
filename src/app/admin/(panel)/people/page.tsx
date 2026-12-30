@@ -1,6 +1,7 @@
+import { CanEdit } from "@/components/admin/CanEdit";
 import Link from "next/link";
 import { DONATION_OUTCOMES, DONOR_STATUS_LABELS, GIFT_LABELS, donationOutcome, parsePeopleFilter, peopleWhere, personInclude, pickOutreach } from "@/lib/admin";
-import { requireAdmin } from "@/lib/auth";
+import { requireViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDateCompact } from "@/lib/format";
 import { displayPhone } from "@/lib/phone";
@@ -11,7 +12,7 @@ const OUTCOME_BADGES = { DONATED: "Donated", DEFERRED: "Deferred", NOT_COMPLETED
 export const metadata = { title: "People" };
 
 export default async function PeoplePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireAdmin("people");
+  await requireViewer("people");
   const params = await searchParams;
   const requested = typeof params.outreach === "string" ? params.outreach : undefined;
   const { outreaches, selected } = await pickOutreach(requested);
@@ -61,9 +62,11 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
           </p>
         </div>
         <div className="admin-head__actions">
-          <Link className="admin-button" href="/admin/people/import">
-            Import answers
-          </Link>
+          <CanEdit area="people">
+            <Link className="admin-button" href="/admin/people/import">
+              Import answers
+            </Link>
+          </CanEdit>
           {outreachId && (
             <a className="admin-button" href={`/admin/people/donor-list?outreach=${outreachId}`}>
               Donor list for hospital

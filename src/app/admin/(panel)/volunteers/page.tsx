@@ -1,8 +1,9 @@
+import { CanEdit } from "@/components/admin/CanEdit";
 import Link from "next/link";
 import { OutreachPicker } from "@/components/admin/OutreachPicker";
 import { Pager, pageFrom, slice } from "@/components/admin/Pager";
 import { pickOutreach, volunteerWhere } from "@/lib/admin";
-import { requireAdmin } from "@/lib/auth";
+import { requireViewer } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { displayPhone } from "@/lib/phone";
 import { SendButton } from "@/components/admin/SendButton";
@@ -13,7 +14,7 @@ export const metadata = { title: "Volunteers" };
 const SIZE = 50;
 
 export default async function VolunteersPage({ searchParams }: { searchParams: Promise<{ outreach?: string; health?: string; q?: string; added?: string; error?: string; thanked?: string; thankError?: string; page?: string; spage?: string }> }) {
-  await requireAdmin("volunteers");
+  await requireViewer("volunteers");
   const params = await searchParams;
   const { outreaches, selected } = await pickOutreach(params.outreach);
   const healthOnly = params.health === "1";
@@ -53,74 +54,76 @@ export default async function VolunteersPage({ searchParams }: { searchParams: P
       {params.added && <p className="notice notice--success">{params.added}</p>}
       {params.error && <p className="notice">{params.error}</p>}
 
-      {selected && (
-        <section className="admin-card" id="thanks">
-          <h2 className="admin-card__title">Thank volunteers</h2>
-          {params.thanked && <p className="notice notice--success">Thank-you sent: {params.thanked}.</p>}
-          {params.thankError && <p className="notice">{params.thankError}</p>}
-          <p className="admin-card__hint">
-            Thanks all {volunteerTotal} volunteers in {selected.title}, naming the station they served at: by email, and by text once SMS is connected under Settings. Anyone already thanked is skipped, so it is safe to press again.
-          </p>
-          <form action={thankVolunteers}>
-            <input type="hidden" name="outreachId" value={selected.id} />
-            <SendButton className="admin-button admin-button--primary" disabled={volunteerTotal === 0}>
-              Send thank-you to volunteers
-            </SendButton>
+      <CanEdit area="volunteers">
+        {selected && (
+          <section className="admin-card" id="thanks">
+            <h2 className="admin-card__title">Thank volunteers</h2>
+            {params.thanked && <p className="notice notice--success">Thank-you sent: {params.thanked}.</p>}
+            {params.thankError && <p className="notice">{params.thankError}</p>}
+            <p className="admin-card__hint">
+              Thanks all {volunteerTotal} volunteers in {selected.title}, naming the station they served at: by email, and by text once SMS is connected under Settings. Anyone already thanked is skipped, so it is safe to press again.
+            </p>
+            <form action={thankVolunteers}>
+              <input type="hidden" name="outreachId" value={selected.id} />
+              <SendButton className="admin-button admin-button--primary" disabled={volunteerTotal === 0}>
+                Send thank-you to volunteers
+              </SendButton>
+            </form>
+          </section>
+        )}
+
+        <section className="admin-card" id="add">
+          <h2 className="admin-card__title">Add a volunteer</h2>
+          <p className="admin-card__hint">For someone serving at a station, such as counselling or media. No login is made: they do not use the dashboard.</p>
+          <form className="admin-form" action={addVolunteer}>
+            {selected && <input type="hidden" name="outreachId" value={selected.id} />}
+            <div className="field field--half">
+              <label className="field__label" htmlFor="volunteer-name">
+                Name
+              </label>
+              <input className="field__input" id="volunteer-name" name="fullName" autoComplete="off" required />
+            </div>
+            <div className="field field--half">
+              <label className="field__label" htmlFor="volunteer-email">
+                Email
+              </label>
+              <input className="field__input" id="volunteer-email" name="email" type="email" autoComplete="off" required />
+            </div>
+            <div className="field field--half">
+              <label className="field__label" htmlFor="volunteer-team">
+                Station
+              </label>
+              <select className="field__input" id="volunteer-team" name="teamId" required defaultValue="">
+                <option value="" disabled>
+                  Choose
+                </option>
+                {teams.map((team) => (
+                  <option key={team.id} value={team.id}>
+                    {team.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              {selected && (
+                <label className="field__check">
+                  <input type="checkbox" name="serving" defaultChecked />
+                  <span>Serving at {selected.title}</span>
+                </label>
+              )}
+              <label className="field__check">
+                <input type="checkbox" name="consent" required />
+                <span>They agreed to their details being kept and to hear about future outreaches.</span>
+              </label>
+            </div>
+            <div className="admin-form__actions">
+              <button className="admin-button admin-button--primary" type="submit">
+                Add volunteer
+              </button>
+            </div>
           </form>
         </section>
-      )}
-
-      <section className="admin-card" id="add">
-        <h2 className="admin-card__title">Add a volunteer</h2>
-        <p className="admin-card__hint">For someone serving at a station, such as counselling or media. No login is made: they do not use the dashboard.</p>
-        <form className="admin-form" action={addVolunteer}>
-          {selected && <input type="hidden" name="outreachId" value={selected.id} />}
-          <div className="field field--half">
-            <label className="field__label" htmlFor="volunteer-name">
-              Name
-            </label>
-            <input className="field__input" id="volunteer-name" name="fullName" autoComplete="off" required />
-          </div>
-          <div className="field field--half">
-            <label className="field__label" htmlFor="volunteer-email">
-              Email
-            </label>
-            <input className="field__input" id="volunteer-email" name="email" type="email" autoComplete="off" required />
-          </div>
-          <div className="field field--half">
-            <label className="field__label" htmlFor="volunteer-team">
-              Station
-            </label>
-            <select className="field__input" id="volunteer-team" name="teamId" required defaultValue="">
-              <option value="" disabled>
-                Choose
-              </option>
-              {teams.map((team) => (
-                <option key={team.id} value={team.id}>
-                  {team.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            {selected && (
-              <label className="field__check">
-                <input type="checkbox" name="serving" defaultChecked />
-                <span>Serving at {selected.title}</span>
-              </label>
-            )}
-            <label className="field__check">
-              <input type="checkbox" name="consent" required />
-              <span>They agreed to their details being kept and to hear about future outreaches.</span>
-            </label>
-          </div>
-          <div className="admin-form__actions">
-            <button className="admin-button admin-button--primary" type="submit">
-              Add volunteer
-            </button>
-          </div>
-        </form>
-      </section>
+      </CanEdit>
 
       <p className="admin-head__actions">
         <a className="admin-button" href={`/admin/volunteers/export?${new URLSearchParams({ outreach: selected?.id ?? "all", ...(healthOnly ? { health: "1" } : {}), ...(q ? { q } : {}) })}`}>
@@ -190,20 +193,22 @@ export default async function VolunteersPage({ searchParams }: { searchParams: P
                       <td>{v.preferredTeam?.name ?? <span className="admin-table__muted">Anywhere</span>}</td>
                       <td>{v.isHealthProfessional ? (v.profession ?? "Health professional") : ""}</td>
                       <td>
-                        <form className="admin-form admin-form--inline" action={assignTeam}>
-                          <input type="hidden" name="participationId" value={part.id} />
-                          <select className="field__input" name="teamId" defaultValue={part.assignedTeamId ?? ""} aria-label={`Team for ${v.person.fullName}`}>
-                            <option value="">Not assigned</option>
-                            {teams.map((team) => (
-                              <option key={team.id} value={team.id}>
-                                {team.name}
-                              </option>
-                            ))}
-                          </select>
-                          <button className="admin-button" type="submit">
-                            Save
-                          </button>
-                        </form>
+                        <CanEdit area="volunteers" locked>
+                          <form className="admin-form admin-form--inline" action={assignTeam}>
+                            <input type="hidden" name="participationId" value={part.id} />
+                            <select className="field__input" name="teamId" defaultValue={part.assignedTeamId ?? ""} aria-label={`Team for ${v.person.fullName}`}>
+                              <option value="">Not assigned</option>
+                              {teams.map((team) => (
+                                <option key={team.id} value={team.id}>
+                                  {team.name}
+                                </option>
+                              ))}
+                            </select>
+                            <button className="admin-button" type="submit">
+                              Save
+                            </button>
+                          </form>
+                        </CanEdit>
                       </td>
                       <td>{part.served ? <span className="admin-badge admin-badge--green">Served</span> : ""}</td>
                     </tr>
@@ -250,13 +255,15 @@ export default async function VolunteersPage({ searchParams }: { searchParams: P
                   <td>{v.isHealthProfessional ? (v.profession ?? "Health professional") : ""}</td>
                   <td>
                     {selected && v.person.futureContact ? (
-                      <form action={addToOutreach}>
-                        <input type="hidden" name="personId" value={v.personId} />
-                        <input type="hidden" name="outreachId" value={selected.id} />
-                        <button className="admin-button" type="submit">
-                          Add to this outreach
-                        </button>
-                      </form>
+                      <CanEdit area="volunteers">
+                        <form action={addToOutreach}>
+                          <input type="hidden" name="personId" value={v.personId} />
+                          <input type="hidden" name="outreachId" value={selected.id} />
+                          <button className="admin-button" type="submit">
+                            Add to this outreach
+                          </button>
+                        </form>
+                      </CanEdit>
                     ) : (
                       !v.person.futureContact && <span className="admin-table__muted">Did not ask to be contacted</span>
                     )}
